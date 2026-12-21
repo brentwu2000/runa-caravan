@@ -1,7 +1,9 @@
 # 《符文旅團》設計規格（GDD）
 
 本文件是實作依據。標示 **[MVP]** 的內容要在試玩版完成；其餘是完整版範圍，先把資料結構設計成容得下它們。
-所有數值都是起始值，以 `npm run sim` 的結果調整，調整後在 `docs/DECISIONS.md` 記錄。
+所有數值都是起始值，以 `tools/sim.gd`（見 CLAUDE.md 第 3 節）的結果調整，調整後在 `docs/DECISIONS.md` 記錄。
+
+文中的型別區塊用 TypeScript 語法描述**資料形狀**，只是方便閱讀。實作時資料存成 JSON，由 `scripts/data/schema.gd` 驗證，邏輯用 GDScript 撰寫。
 
 ---
 
@@ -563,7 +565,7 @@ MVP 魂卡效果（30 張，示例，其餘依怪物特性自訂，每張必須�
 ### 11.2 存檔
 
 - 每 60 秒與關閉時自動存檔，寫入暫存檔再 rename，避免寫到一半損壞。保留最近 3 份備份。
-- 存檔包含 `schemaVersion`；每次改結構寫 `migrations/<n>.ts`。
+- 存檔包含 `schemaVersion`；每次改結構在 `scripts/core/save_migrations.gd` 加一個 `_migrate_<n>()`。
 - 存檔內記錄 RNG 狀態，讀檔後繼續同一序列。
 
 ---

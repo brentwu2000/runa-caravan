@@ -1,7 +1,10 @@
-node_modules/
-dist/
-coverage/
-src-tauri/target/
-src-tauri/gen/
+# Godot
+.godot/
+*.tmp
+/android/
+/export/
+# gdUnit4 run output
+reports/
+addons/gdUnit4/reports/
+# OS
 .DS_Store
-*.log
