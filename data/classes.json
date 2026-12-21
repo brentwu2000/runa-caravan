@@ -1,0 +1,175 @@
+[
+  {
+    "id": "blade_guard",
+    "name": "劍衛",
+    "name_en": "Blade Guard",
+    "enabled": true,
+    "tier": "base",
+    "unlockLevel": 10,
+    "hpMod": 1.4,
+    "mpMod": 0.7,
+    "baseAps": 1.0,
+    "primaryStats": [
+      "str",
+      "vit"
+    ],
+    "damageType": "physical",
+    "row": "front",
+    "autoAllocate": {
+      "str": 0.5,
+      "vit": 0.3,
+      "agi": 0.1,
+      "dex": 0.1
+    },
+    "weaponTypes": [
+      "sword"
+    ],
+    "role": "前排",
+    "offhandTypes": [
+      "shield"
+    ]
+  },
+  {
+    "id": "arcanist",
+    "name": "秘術師",
+    "name_en": "Arcanist",
+    "enabled": true,
+    "tier": "base",
+    "unlockLevel": 10,
+    "hpMod": 0.8,
+    "mpMod": 1.5,
+    "baseAps": 0.7,
+    "primaryStats": [
+      "int",
+      "dex"
+    ],
+    "damageType": "magic",
+    "row": "back",
+    "autoAllocate": {
+      "int": 0.6,
+      "dex": 0.25,
+      "vit": 0.15
+    },
+    "weaponTypes": [
+      "staff"
+    ],
+    "role": "後排輸出 / 輔助",
+    "offhandTypes": [
+      "orb"
+    ]
+  },
+  {
+    "id": "ranger",
+    "name": "遊獵者",
+    "name_en": "Ranger",
+    "enabled": true,
+    "tier": "base",
+    "unlockLevel": 10,
+    "hpMod": 1.0,
+    "mpMod": 1.0,
+    "baseAps": 1.2,
+    "primaryStats": [
+      "dex",
+      "agi"
+    ],
+    "damageType": "physical",
+    "row": "back",
+    "autoAllocate": {
+      "dex": 0.5,
+      "agi": 0.3,
+      "luk": 0.1,
+      "vit": 0.1
+    },
+    "weaponTypes": [
+      "bow"
+    ],
+    "role": "遠程",
+    "offhandTypes": [
+      "quiver"
+    ]
+  },
+  {
+    "id": "cleric",
+    "name": "聖職者",
+    "name_en": "Cleric",
+    "enabled": false,
+    "tier": "base",
+    "unlockLevel": 10,
+    "hpMod": 1.0,
+    "mpMod": 1.3,
+    "baseAps": 0.8,
+    "primaryStats": [
+      "int",
+      "vit"
+    ],
+    "damageType": "magic",
+    "row": "back",
+    "autoAllocate": {
+      "int": 0.5,
+      "vit": 0.3,
+      "dex": 0.2
+    },
+    "weaponTypes": [
+      "staff"
+    ],
+    "role": "補師 / 混合",
+    "offhandTypes": [
+      "orb"
+    ]
+  },
+  {
+    "id": "shadowstep",
+    "name": "影行者",
+    "name_en": "Shadowstep",
+    "enabled": false,
+    "tier": "base",
+    "unlockLevel": 10,
+    "hpMod": 0.9,
+    "mpMod": 0.9,
+    "baseAps": 1.4,
+    "primaryStats": [
+      "agi",
+      "luk"
+    ],
+    "damageType": "physical",
+    "row": "front",
+    "autoAllocate": {
+      "agi": 0.5,
+      "luk": 0.3,
+      "str": 0.2
+    },
+    "weaponTypes": [
+      "sword"
+    ],
+    "role": "刺殺 / 持續傷害"
+  },
+  {
+    "id": "artificer",
+    "name": "機關師",
+    "name_en": "Artificer",
+    "enabled": false,
+    "tier": "base",
+    "unlockLevel": 10,
+    "hpMod": 1.1,
+    "mpMod": 1.0,
+    "baseAps": 0.9,
+    "primaryStats": [
+      "dex",
+      "luk"
+    ],
+    "damageType": "physical",
+    "row": "back",
+    "autoAllocate": {
+      "dex": 0.5,
+      "luk": 0.3,
+      "vit": 0.2
+    },
+    "weaponTypes": [
+      "bow"
+    ],
+    "role": "召喚 / 經濟",
+    "offhandTypes": [
+      "quiver"
+    ]
+  }
+]

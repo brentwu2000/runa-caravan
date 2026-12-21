@@ -12,3 +12,25 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-21 | 工具共用邏輯放 `tools/ip_matcher.gd`、`tools/lint_rules.gd`、`tools/file_walk.gd`（class_name），由 gdUnit4 測試 | `-s` 腳本本身難以單元測試，抽出 RefCounted 類別才能測 |
 | 2026-12-21 | `check.sh` 第一步先跑 `godot --headless --import` | 讓 class_name 全域類別在 `-s` 工具腳本中可用 |
 | 2026-12-21 | `check` 新增 `tools/parse_check.gd`：逐一 `load()` 腳本並以 `can_instantiate()` 判定 | Godot 的 `--import` / `--check-only` 遇到解析或型別錯誤時仍回傳 0，否則未被測試載入的腳本錯誤會漏網 |
+| 2026-12-21 | Rng 方法名用 `next_float()`（ROADMAP 寫 `float()`），另加 `float_range`、`weighted_index` | `float` 是 GDScript 內建型別名，不能當方法名 |
+| 2026-12-21 | `weighted` 分布誤差以「百分點」計（\|觀測比例 − 期望比例\| < 0.01） | 相對誤差在 p=0.1、10 萬次下約 1σ，會讓測試結果取決於種子 |
+| 2026-12-21 | 百分比數值一律存成小數（+2% → 0.02）；`stat` 效果計算為 `(base + Σadd) × (1 + Σmul)` | GDD 只寫「先加後乘」，乘法項以加總後的百分比套用最簡單 |
+| 2026-12-21 | Effect 的 `value`、trigger 的 `chance`、action 的 `multiplier`/`value` 可填數字或 Scaling `{base, perLevel}`，值 = base + perLevel × (等級 − 1) | 被動技能「+2%/級」與 war_cry「20%（+2%/級）」需要隨等級成長 |
+| 2026-12-21 | 主動技能自身 effects 中的 `trigger on: skillCast` 表示「施放此技能時」；`on: hit` 表示「此技能命中時」 | GDD 的 Effect DSL 沒有「施放時效果」，用既有 trigger 表達免得新增 kind |
+| 2026-12-21 | 擴充 DSL：狀態加 `stun`、`mark`；Action 加 `shield`（arcane_shield）與 summon `count`；applyStatus 加 `durationSec`/`value`/`target`/`radius`；trigger 加 `everyN`、`threshold`（`on: hpBelow`）、`death`、`when {attackElement, targetStatus}`；damageVs filter 加 `status` 且各條件可填陣列 | 用來表達 GDD 技能、魂卡與怪物能力中既有的描述（暈眩、弱點標記、護盾、分裂、每擊殺 10 隻、地屬性攻擊、對束縛目標） |
+| 2026-12-21 | 技能加 `chainTargets`（雷鏈 ×3）、`statusStacks`（毒箭 2 層）、`healThreshold`（治療施放條件，預設 0.6） | GDD 表格有此資訊但 4.1 型別沒有欄位 |
+| 2026-12-21 | 技能 MP 消耗（GDD 未給）暫定 6–20 起、每級 +0.5–2 | 先給合理值，M3 用 sim 調整 |
+| 2026-12-21 | 新增 `regions.json`（GDD 7.2）與 `drop_tables.json`（每個 tier 一張：tier_normal/elite/boss/mvp，含裝備、符文、材料、魂卡機率） | 地圖的 regionId 與怪物的 dropTableId 需要外鍵目標；GDD 沒定義 DropTable 形狀 |
+| 2026-12-21 | `cards.json` 先建 40 張（30 隻 + 10 個 MVP 空殼）；GDD 列出的 10 張有效果，其餘 `effects: []`、`slot: any`，M5 補齊 | 怪物 cardId 外鍵需要卡片存在；卡片效果設計屬於 M5 |
+| 2026-12-21 | 怪物能力：great_mochi 50% 血召喚 8 隻 `mini_mochi`、ancient_mossking 每 15 秒全隊束縛 2 秒、fern_sprite 每 5 秒替友軍回 5%、獨眼野豬隊長每 20 秒叫 2 隻野豬兵、毒傘菇命中 20% 上毒、孢子球死亡時毒爆、樹皮甲蟲防禦 +50%、蘑菇長老每 8 秒範圍上 2 層毒；summonId 暫不做外鍵檢查 | 把 GDD 外型描述中的行為轉成資料；召喚物定義屬於 M3 |
+| 2026-12-21 | 金箔麻糬用 `variantOf {monsterIds, chance: 0.005}` 取代一般麻糬，不放進地圖 spawns；擊殺噴金幣以 economy goldFind +9（×10）表達 | 對應 GDD「0.5% 取代一般麻糬出現」 |
+| 2026-12-21 | 地圖 spawns 權重、精英怪放進 spawns（精英波從 tier=elite 的項目抽）、elementBias 由 spawns 推導 | GDD 7.3 只給 boss/mvp，沒給生成表 |
+| 2026-12-21 | 6.4 的 MVP 空殼加 `shell: true`，等級依所屬區域暫定 | 完整版才實作，先讓外鍵與命名到位 |
+| 2026-12-21 | GameDb 載入後把所有記錄遞迴設為唯讀（`make_read_only`） | 「唯讀資料庫」；邏輯誤改資料時直接報錯 |
+| 2026-12-21 | 精英波從地圖 spawns 中 tier=elite 的怪抽；地圖沒有精英怪時，從一般怪抽一隻並套用 elite 的 tierMult | wheatfield_1/2、mossgrove_1 沒有該等級的精英怪，GDD 6.3 只給每區 2 隻 |
+| 2026-12-21 | 怪物以自身資料等級出現，地圖 spawns 只放等級與地圖區間相差 ≤ 4 的怪 | 避免低等怪混進高等圖（稽核發現 5 處偏離後調整） |
+| 2026-12-21 | `hpRegenPct` = 每秒回復最大生命的比例；`mpRegen` = 每秒回復點數（GDD 2.2）；`physicalLifesteal` 只對物理傷害、`lifesteal` 對全部傷害 | mossling 卡「每秒 0.5% 最大生命」與 battle_thirst「物理傷害吸血」需要明確語意 |
+| 2026-12-21 | glow_moth 卡用兩條 damageVs（undead、dark），同時符合時疊加為 +40% | DSL 的 filter 是 AND；目前只有完整版 MVP 空殼同時符合，M5 若需要再加 OR 條件 |
+| 2026-12-21 | spore_puff 英文顯示名改為 "Puffball"（id 依 GDD 不變） | 避免英文名與參考作品的同名怪物撞名 |
+| 2026-12-21 | data/*.json 是唯一來源，直接手改（M1 初版由一次性腳本產生，腳本不保留） | 符合 CLAUDE.md 規則 4「JSON 好 diff、好批次調整」 |
+| 2026-12-21 | 存檔時 RNG `seed`/`state` 以字串存（M6 實作） | 64 位元整數經 JSON 會變 float，超過 2^53 失去精度 |

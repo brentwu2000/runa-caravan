@@ -1,0 +1,51 @@
+[
+  {
+    "id": "tier_normal",
+    "equipChance": 0.18,
+    "equipCount": [
+      1,
+      1
+    ],
+    "rareWeightMult": 1,
+    "runeChance": 0,
+    "materialChance": 0.05,
+    "cardChance": 0.0005
+  },
+  {
+    "id": "tier_elite",
+    "equipChance": 1,
+    "equipCount": [
+      1,
+      2
+    ],
+    "rareWeightMult": 3,
+    "runeChance": 0.02,
+    "materialChance": 0,
+    "cardChance": 0.002
+  },
+  {
+    "id": "tier_boss",
+    "equipChance": 1,
+    "equipCount": [
+      3,
+      3
+    ],
+    "rareWeightMult": 10,
+    "runeChance": 0.1,
+    "materialChance": 0,
+    "cardChance": 0.005
+  },
+  {
+    "id": "tier_mvp",
+    "equipChance": 1,
+    "equipCount": [
+      6,
+      6
+    ],
+    "rareWeightMult": 30,
+    "guaranteeMinRarity": "epic",
+    "runeChance": 0.5,
+    "materialChance": 0,
+    "cardChance": 0.0001
+  }
+]

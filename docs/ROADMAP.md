@@ -26,15 +26,15 @@
 
 ## M1 核心資料層
 
-- [ ] `scripts/core/rng.gd`：包裝 `RandomNumberGenerator`，提供 `float() int_range(a,b) pick(arr) weighted(items) chance(p)`，以及 `get_state()/set_state()` 供存檔
-- [ ] `scripts/data/schema.gd`：GDD 中所有資料形狀的驗證函式（Element、Race、Effect、Skill、ClassDef、Monster、MapDef、ItemBase、AffixDef、LegendaryDef、CardDef、RuneDef、DropTable）；整數欄位轉 int；錯誤訊息包含檔名與 JSON 路徑
-- [ ] `scripts/data/db.gd`：載入全部 JSON，提供 `get_monster(id)` 等唯讀查詢
-- [ ] 建立 JSON：`classes.json`（6 職業，3 個 enabled）、`skills.json`（GDD 4.3 共 24 個）、`runes.json`（10 個）、`monsters.json`（GDD 6.3 共 30 隻 + 6.4 空殼）、`maps.json`（GDD 7.3 共 7 張）
-- [ ] `tools/validate.gd`：驗證全部 JSON 並檢查外鍵（地圖引用的怪物、怪物的 cardId、技能的 classId 都存在）
+- [x] `scripts/core/rng.gd`：包裝 `RandomNumberGenerator`，提供 `float()`（實作名 `next_float()`，見 DECISIONS） `int_range(a,b) pick(arr) weighted(items) chance(p)`，以及 `get_state()/set_state()` 供存檔
+- [x] `scripts/data/schema.gd`：GDD 中所有資料形狀的驗證函式（Element、Race、Effect、Skill、ClassDef、Monster、MapDef、ItemBase、AffixDef、LegendaryDef、CardDef、RuneDef、DropTable）；整數欄位轉 int；錯誤訊息包含檔名與 JSON 路徑
+- [x] `scripts/data/db.gd`：載入全部 JSON，提供 `get_monster(id)` 等唯讀查詢
+- [x] 建立 JSON：`classes.json`（6 職業，3 個 enabled）、`skills.json`（GDD 4.3 共 24 個）、`runes.json`（10 個）、`monsters.json`（GDD 6.3 共 30 隻 + 6.4 空殼）、`maps.json`（GDD 7.3 共 7 張）
+- [x] `tools/validate.gd`：驗證全部 JSON 並檢查外鍵（地圖引用的怪物、怪物的 cardId、技能的 classId 都存在）
 
 **驗收**
-- [ ] validate 通過；故意刪一隻被引用的怪物時，會報出是哪張地圖引用了它
-- [ ] rng 測試：同種子產生相同序列；存取 state 後續序列一致；`weighted` 10 萬次抽樣分布誤差 < 1%
+- [x] validate 通過；故意刪一隻被引用的怪物時，會報出是哪張地圖引用了它
+- [x] rng 測試：同種子產生相同序列；存取 state 後續序列一致；`weighted` 10 萬次抽樣分布誤差 < 1%
 
 ---
 

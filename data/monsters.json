@@ -1,0 +1,932 @@
+[
+  {
+    "id": "mochi_strawberry",
+    "name": "草莓大福麻糬",
+    "name_en": "Strawberry Mochi",
+    "tier": "normal",
+    "level": 1,
+    "race": "plant",
+    "element": "none",
+    "size": "small",
+    "behavior": "passive",
+    "shape": "blob",
+    "palette": [
+      "#f7f3ee",
+      "#e8475f",
+      "#f4a6b4"
+    ],
+    "artNote": "白色方圓麻糬，頂端露一點草莓紅，只有眼睛和腮紅，沒有嘴",
+    "dropTableId": "tier_normal",
+    "cardId": "mochi_strawberry_card"
+  },
+  {
+    "id": "mochi_matcha",
+    "name": "抹茶麻糬",
+    "name_en": "Matcha Mochi",
+    "tier": "normal",
+    "level": 3,
+    "race": "plant",
+    "element": "earth",
+    "size": "small",
+    "behavior": "passive",
+    "shape": "blob",
+    "palette": [
+      "#a7c957",
+      "#6a994e",
+      "#f2e8cf"
+    ],
+    "artNote": "抹茶綠，表面撒粉",
+    "dropTableId": "tier_normal",
+    "cardId": "mochi_matcha_card"
+  },
+  {
+    "id": "mochi_sesame",
+    "name": "芝麻麻糬",
+    "name_en": "Sesame Mochi",
+    "tier": "normal",
+    "level": 5,
+    "race": "plant",
+    "element": "dark",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "blob",
+    "palette": [
+      "#3d3a3a",
+      "#1f1d1d",
+      "#bfb8a8"
+    ],
+    "artNote": "黑芝麻色，比較兇的眉毛",
+    "dropTableId": "tier_normal",
+    "cardId": "mochi_sesame_card"
+  },
+  {
+    "id": "dandelion_hare",
+    "name": "蒲公英兔",
+    "name_en": "Dandelion Hare",
+    "tier": "normal",
+    "level": 2,
+    "race": "beast",
+    "element": "wind",
+    "size": "small",
+    "behavior": "passive",
+    "shape": "quad",
+    "palette": [
+      "#e9dcc4",
+      "#fffbe8",
+      "#c9a66b"
+    ],
+    "artNote": "尾巴是一顆蒲公英絨球，受傷時絨毛飄散",
+    "dropTableId": "tier_normal",
+    "cardId": "dandelion_hare_card"
+  },
+  {
+    "id": "straw_chick",
+    "name": "稻草小雞",
+    "name_en": "Straw Chick",
+    "tier": "normal",
+    "level": 2,
+    "race": "beast",
+    "element": "none",
+    "size": "small",
+    "behavior": "passive",
+    "shape": "biped",
+    "palette": [
+      "#e3c16f",
+      "#b8902f",
+      "#f28c28"
+    ],
+    "artNote": "稻草紮成的小雞",
+    "dropTableId": "tier_normal",
+    "cardId": "straw_chick_card"
+  },
+  {
+    "id": "wheat_beetle",
+    "name": "麥穗甲蟲",
+    "name_en": "Wheat Beetle",
+    "tier": "normal",
+    "level": 4,
+    "race": "insect",
+    "element": "earth",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "quad",
+    "palette": [
+      "#d4a64a",
+      "#8a6a26",
+      "#4a3a1a"
+    ],
+    "artNote": "甲殼紋路像麥穗",
+    "dropTableId": "tier_normal",
+    "cardId": "wheat_beetle_card"
+  },
+  {
+    "id": "windmill_moth",
+    "name": "風車蛾",
+    "name_en": "Windmill Moth",
+    "tier": "normal",
+    "level": 6,
+    "race": "insect",
+    "element": "wind",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "flyer",
+    "palette": [
+      "#c8d6e5",
+      "#8395a7",
+      "#576574"
+    ],
+    "artNote": "翅膀是四片風車葉",
+    "dropTableId": "tier_normal",
+    "cardId": "windmill_moth_card"
+  },
+  {
+    "id": "scarecrow_imp",
+    "name": "稻草人小鬼",
+    "name_en": "Scarecrow Imp",
+    "tier": "normal",
+    "level": 8,
+    "race": "humanoid",
+    "element": "none",
+    "size": "medium",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#d9b26f",
+      "#7a5230",
+      "#3b5998"
+    ],
+    "artNote": "掛在木棍上蹦跳",
+    "dropTableId": "tier_normal",
+    "cardId": "scarecrow_imp_card"
+  },
+  {
+    "id": "field_mouse_thief",
+    "name": "偷麥田鼠",
+    "name_en": "Field Mouse Thief",
+    "tier": "normal",
+    "level": 9,
+    "race": "beast",
+    "element": "none",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "quad",
+    "palette": [
+      "#9c8a7a",
+      "#5e4b3c",
+      "#e6d3a3"
+    ],
+    "artNote": "背著一小袋麥子",
+    "dropTableId": "tier_normal",
+    "cardId": "field_mouse_thief_card"
+  },
+  {
+    "id": "clay_jar_slime",
+    "name": "陶甕軟泥",
+    "name_en": "Clay Jar Slime",
+    "tier": "normal",
+    "level": 11,
+    "race": "construct",
+    "element": "earth",
+    "size": "medium",
+    "behavior": "aggressive",
+    "shape": "object",
+    "palette": [
+      "#b5651d",
+      "#7f4512",
+      "#8fbf6a"
+    ],
+    "artNote": "從陶甕口探出的軟泥",
+    "dropTableId": "tier_normal",
+    "cardId": "clay_jar_slime_card"
+  },
+  {
+    "id": "rusty_millstone",
+    "name": "鏽石磨",
+    "name_en": "Rusty Millstone",
+    "tier": "normal",
+    "level": 13,
+    "race": "construct",
+    "element": "earth",
+    "size": "medium",
+    "behavior": "aggressive",
+    "shape": "object",
+    "palette": [
+      "#8d8d8d",
+      "#5a5a5a",
+      "#a0522d"
+    ],
+    "artNote": "會滾動的石磨",
+    "dropTableId": "tier_normal",
+    "cardId": "rusty_millstone_card"
+  },
+  {
+    "id": "gilded_mochi",
+    "name": "金箔麻糬",
+    "name_en": "Gilded Mochi",
+    "tier": "elite",
+    "level": 5,
+    "race": "plant",
+    "element": "holy",
+    "size": "small",
+    "behavior": "passive",
+    "abilities": [
+      {
+        "kind": "economy",
+        "stat": "goldFind",
+        "value": 9
+      }
+    ],
+    "shape": "blob",
+    "palette": [
+      "#ffd700",
+      "#fff4b0",
+      "#c9a227"
+    ],
+    "artNote": "稀有變種，0.5% 取代一般麻糬出現，擊殺噴金幣 ×10",
+    "dropTableId": "tier_elite",
+    "cardId": "gilded_mochi_card",
+    "variantOf": {
+      "monsterIds": [
+        "mochi_strawberry",
+        "mochi_matcha",
+        "mochi_sesame"
+      ],
+      "chance": 0.005
+    }
+  },
+  {
+    "id": "scarecrow_captain",
+    "name": "稻草人隊長",
+    "name_en": "Scarecrow Captain",
+    "tier": "elite",
+    "level": 12,
+    "race": "humanoid",
+    "element": "none",
+    "size": "medium",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#c9a15b",
+      "#6b4226",
+      "#8b0000"
+    ],
+    "artNote": "戴破草帽、拿乾草叉",
+    "dropTableId": "tier_elite",
+    "cardId": "scarecrow_captain_card"
+  },
+  {
+    "id": "windmill_keeper",
+    "name": "磨坊守衛",
+    "name_en": "Windmill Keeper",
+    "tier": "boss",
+    "level": 14,
+    "race": "construct",
+    "element": "wind",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#8b5a2b",
+      "#d2b48c",
+      "#4a4a4a"
+    ],
+    "artNote": "區域 Boss，木製機關人",
+    "dropTableId": "tier_boss",
+    "cardId": "windmill_keeper_card"
+  },
+  {
+    "id": "great_mochi",
+    "name": "磨坊之主．大麻糬",
+    "name_en": "Great Mochi, Lord of the Mill",
+    "tier": "mvp",
+    "level": 15,
+    "race": "plant",
+    "element": "none",
+    "size": "large",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "threshold": 0.5,
+        "chance": 1,
+        "action": {
+          "do": "summon",
+          "summonId": "mini_mochi",
+          "durationSec": 60,
+          "count": 8
+        }
+      }
+    ],
+    "shape": "blob",
+    "palette": [
+      "#fbf7f0",
+      "#e0d6c2",
+      "#c8a96a"
+    ],
+    "artNote": "巨大麻糬，戴麵粉袋做的王冠；50% 血量分裂成 8 隻小麻糬",
+    "dropTableId": "tier_mvp",
+    "cardId": "great_mochi_card"
+  },
+  {
+    "id": "toxic_parasol",
+    "name": "毒傘菇",
+    "name_en": "Toxic Parasol",
+    "tier": "normal",
+    "level": 15,
+    "race": "plant",
+    "element": "poison",
+    "size": "small",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.2,
+        "action": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "plant",
+    "palette": [
+      "#7b2cbf",
+      "#c77dff",
+      "#f1e4c3"
+    ],
+    "artNote": "傘蓋有紫色斑點，會噴孢子",
+    "dropTableId": "tier_normal",
+    "cardId": "toxic_parasol_card"
+  },
+  {
+    "id": "mossling",
+    "name": "苔木人",
+    "name_en": "Mossling",
+    "tier": "normal",
+    "level": 17,
+    "race": "plant",
+    "element": "earth",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#6b8e23",
+      "#556b2f",
+      "#8b5a2b"
+    ],
+    "artNote": "小樹樁身體長滿苔，死亡時留下回血苔蘚",
+    "dropTableId": "tier_normal",
+    "cardId": "mossling_card"
+  },
+  {
+    "id": "boarman_grunt",
+    "name": "野豬兵",
+    "name_en": "Boarman Grunt",
+    "tier": "normal",
+    "level": 18,
+    "race": "humanoid",
+    "element": "earth",
+    "size": "medium",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#7a5c3e",
+      "#4a3728",
+      "#a0785a"
+    ],
+    "artNote": "半人半野豬，拿木盾",
+    "dropTableId": "tier_normal",
+    "cardId": "boarman_grunt_card"
+  },
+  {
+    "id": "pinecone_squirrel",
+    "name": "松果松鼠",
+    "name_en": "Pinecone Squirrel",
+    "tier": "normal",
+    "level": 16,
+    "race": "beast",
+    "element": "wind",
+    "size": "small",
+    "behavior": "ranged",
+    "shape": "quad",
+    "palette": [
+      "#b5651d",
+      "#e3a857",
+      "#5c3a1e"
+    ],
+    "artNote": "會丟松果（遠程）",
+    "dropTableId": "tier_normal",
+    "cardId": "pinecone_squirrel_card"
+  },
+  {
+    "id": "glow_moth",
+    "name": "螢光蛾",
+    "name_en": "Glow Moth",
+    "tier": "normal",
+    "level": 19,
+    "race": "insect",
+    "element": "holy",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "flyer",
+    "palette": [
+      "#e9ff70",
+      "#b8e986",
+      "#4f6d7a"
+    ],
+    "artNote": "會發光，夜晚場景照明來源",
+    "dropTableId": "tier_normal",
+    "cardId": "glow_moth_card"
+  },
+  {
+    "id": "bog_frog",
+    "name": "沼澤蛙",
+    "name_en": "Bog Frog",
+    "tier": "normal",
+    "level": 20,
+    "race": "beast",
+    "element": "water",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "quad",
+    "palette": [
+      "#4c956c",
+      "#2c6e49",
+      "#fefee3"
+    ],
+    "artNote": "背上長蓮葉",
+    "dropTableId": "tier_normal",
+    "cardId": "bog_frog_card"
+  },
+  {
+    "id": "vine_snapper",
+    "name": "藤蔓捕手",
+    "name_en": "Vine Snapper",
+    "tier": "normal",
+    "level": 22,
+    "race": "plant",
+    "element": "earth",
+    "size": "medium",
+    "behavior": "aggressive",
+    "shape": "plant",
+    "palette": [
+      "#2d6a4f",
+      "#95d5b2",
+      "#d00000"
+    ],
+    "artNote": "地面伸出的捕蠅草藤",
+    "dropTableId": "tier_normal",
+    "cardId": "vine_snapper_card"
+  },
+  {
+    "id": "hollow_owl",
+    "name": "樹洞貓頭鷹",
+    "name_en": "Hollow Owl",
+    "tier": "normal",
+    "level": 24,
+    "race": "beast",
+    "element": "dark",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "flyer",
+    "palette": [
+      "#5e503f",
+      "#22333b",
+      "#f2c14e"
+    ],
+    "artNote": "只在樹洞地圖出現",
+    "dropTableId": "tier_normal",
+    "cardId": "hollow_owl_card"
+  },
+  {
+    "id": "spore_puff",
+    "name": "孢子球",
+    "name_en": "Puffball",
+    "tier": "normal",
+    "level": 21,
+    "race": "plant",
+    "element": "poison",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "death",
+        "chance": 1,
+        "action": {
+          "do": "damage",
+          "element": "poison",
+          "multiplier": 0.8,
+          "target": "aoe",
+          "radius": 1
+        }
+      }
+    ],
+    "shape": "blob",
+    "palette": [
+      "#b298dc",
+      "#7b5ea7",
+      "#f2e9e4"
+    ],
+    "artNote": "碰到會爆開",
+    "dropTableId": "tier_normal",
+    "cardId": "spore_puff_card"
+  },
+  {
+    "id": "bark_beetle",
+    "name": "樹皮甲蟲",
+    "name_en": "Bark Beetle",
+    "tier": "normal",
+    "level": 26,
+    "race": "insect",
+    "element": "earth",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.5
+      }
+    ],
+    "shape": "quad",
+    "palette": [
+      "#6f4e37",
+      "#3e2723",
+      "#a1887f"
+    ],
+    "artNote": "高防禦",
+    "dropTableId": "tier_normal",
+    "cardId": "bark_beetle_card"
+  },
+  {
+    "id": "fern_sprite",
+    "name": "蕨葉精靈",
+    "name_en": "Fern Sprite",
+    "tier": "normal",
+    "level": 28,
+    "race": "spirit",
+    "element": "wind",
+    "size": "small",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 5,
+        "action": {
+          "do": "heal",
+          "percentMaxHp": 0.05,
+          "target": "party"
+        }
+      }
+    ],
+    "shape": "flyer",
+    "palette": [
+      "#80ed99",
+      "#38a3a5",
+      "#f1faee"
+    ],
+    "artNote": "會替其他怪回血",
+    "dropTableId": "tier_normal",
+    "cardId": "fern_sprite_card"
+  },
+  {
+    "id": "mushroom_elder",
+    "name": "蘑菇長老",
+    "name_en": "Mushroom Elder",
+    "tier": "elite",
+    "level": 25,
+    "race": "plant",
+    "element": "poison",
+    "size": "medium",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 8,
+        "action": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 2,
+          "target": "aoe",
+          "radius": 2
+        }
+      }
+    ],
+    "shape": "plant",
+    "palette": [
+      "#9d4edd",
+      "#e0aaff",
+      "#6b8e23"
+    ],
+    "artNote": "戴苔蘚鬍子的老蘑菇",
+    "dropTableId": "tier_elite",
+    "cardId": "mushroom_elder_card"
+  },
+  {
+    "id": "one_eyed_boar_captain",
+    "name": "獨眼野豬隊長",
+    "name_en": "One-eyed Boar Captain",
+    "tier": "elite",
+    "level": 27,
+    "race": "humanoid",
+    "element": "earth",
+    "size": "large",
+    "behavior": "summoner",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 20,
+        "action": {
+          "do": "summon",
+          "summonId": "boarman_grunt",
+          "durationSec": 30,
+          "count": 2
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": [
+      "#5c4033",
+      "#2f1e14",
+      "#c0c0c0"
+    ],
+    "artNote": "會叫野豬兵增援",
+    "dropTableId": "tier_elite",
+    "cardId": "one_eyed_boar_captain_card"
+  },
+  {
+    "id": "hollow_warden",
+    "name": "樹洞守門者",
+    "name_en": "Hollow Warden",
+    "tier": "boss",
+    "level": 29,
+    "race": "plant",
+    "element": "earth",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#4a3b2a",
+      "#2d6a4f",
+      "#e9c46a"
+    ],
+    "artNote": "區域 Boss",
+    "dropTableId": "tier_boss",
+    "cardId": "hollow_warden_card"
+  },
+  {
+    "id": "ancient_mossking",
+    "name": "苔木古王",
+    "name_en": "Ancient Mossking",
+    "tier": "mvp",
+    "level": 30,
+    "race": "plant",
+    "element": "earth",
+    "size": "large",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 15,
+        "action": {
+          "do": "applyStatus",
+          "status": "bind",
+          "durationSec": 2,
+          "target": "all"
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": [
+      "#344e41",
+      "#588157",
+      "#a3b18a"
+    ],
+    "artNote": "根系纏繞全隊（束縛 2 秒），受火屬性傷害時解除",
+    "dropTableId": "tier_mvp",
+    "cardId": "ancient_mossking_card"
+  },
+  {
+    "id": "sand_whale_saha",
+    "name": "沙鯨．薩哈",
+    "name_en": "Saha the Sand Whale",
+    "tier": "mvp",
+    "level": 45,
+    "race": "beast",
+    "element": "earth",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "quad",
+    "palette": [
+      "#c2955f",
+      "#8a6239",
+      "#f4e1c1"
+    ],
+    "artNote": "赤砂荒原的沙鯨巢穴之主",
+    "dropTableId": "tier_mvp",
+    "cardId": "sand_whale_saha_card",
+    "shell": true
+  },
+  {
+    "id": "abyssal_angler",
+    "name": "深海鮟鱇",
+    "name_en": "Abyssal Angler",
+    "tier": "mvp",
+    "level": 60,
+    "race": "beast",
+    "element": "water",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "flyer",
+    "palette": [
+      "#1b263b",
+      "#415a77",
+      "#ffd166"
+    ],
+    "artNote": "沉沒神殿深處，頭頂提燈的巨魚",
+    "dropTableId": "tier_mvp",
+    "cardId": "abyssal_angler_card",
+    "shell": true
+  },
+  {
+    "id": "nameless_codex",
+    "name": "禁書．無名典",
+    "name_en": "The Nameless Codex",
+    "tier": "mvp",
+    "level": 75,
+    "race": "construct",
+    "element": "dark",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "object",
+    "palette": [
+      "#2b2d42",
+      "#8d99ae",
+      "#ef233c"
+    ],
+    "artNote": "禁書層會自己翻頁的巨書",
+    "dropTableId": "tier_mvp",
+    "cardId": "nameless_codex_card",
+    "shell": true
+  },
+  {
+    "id": "skoll_sunchaser",
+    "name": "斯庫爾",
+    "name_en": "Skoll the Sunchaser",
+    "tier": "mvp",
+    "level": 80,
+    "race": "beast",
+    "element": "fire",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "quad",
+    "palette": [
+      "#f77f00",
+      "#d62828",
+      "#fcbf49"
+    ],
+    "artNote": "追逐太陽的狼，北歐神話",
+    "dropTableId": "tier_mvp",
+    "cardId": "skoll_sunchaser_card",
+    "shell": true
+  },
+  {
+    "id": "hrimthurs_king",
+    "name": "赫列姆．霜巨人王",
+    "name_en": "Hrimthurs, Frost Giant King",
+    "tier": "mvp",
+    "level": 85,
+    "race": "humanoid",
+    "element": "ice",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#caf0f8",
+      "#90e0ef",
+      "#023e8a"
+    ],
+    "artNote": "巨人遺骨間甦醒的霜巨人王",
+    "dropTableId": "tier_mvp",
+    "cardId": "hrimthurs_king_card",
+    "shell": true
+  },
+  {
+    "id": "ash_bishop",
+    "name": "灰燼主教",
+    "name_en": "The Ash Bishop",
+    "tier": "mvp",
+    "level": 95,
+    "race": "undead",
+    "element": "dark",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#3c3c3c",
+      "#8b0000",
+      "#d4d4d4"
+    ],
+    "artNote": "燒毀聖堂裡仍在佈道的主教",
+    "dropTableId": "tier_mvp",
+    "cardId": "ash_bishop_card",
+    "shell": true
+  },
+  {
+    "id": "tiger_granny",
+    "name": "虎姑婆",
+    "name_en": "Tiger Granny",
+    "tier": "mvp",
+    "level": 97,
+    "race": "demon",
+    "element": "dark",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#e76f51",
+      "#264653",
+      "#f4a261"
+    ],
+    "artNote": "台灣民俗，夜市燈籠下的老婦人身影",
+    "dropTableId": "tier_mvp",
+    "cardId": "tiger_granny_card",
+    "shell": true
+  },
+  {
+    "id": "nian_beast",
+    "name": "年獸",
+    "name_en": "Nian Beast",
+    "tier": "mvp",
+    "level": 100,
+    "race": "beast",
+    "element": "fire",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "quad",
+    "palette": [
+      "#d00000",
+      "#ffba08",
+      "#370617"
+    ],
+    "artNote": "東亞民俗，怕紅色與爆竹",
+    "dropTableId": "tier_mvp",
+    "cardId": "nian_beast_card",
+    "shell": true
+  },
+  {
+    "id": "hel_queen",
+    "name": "赫爾．冥界女王",
+    "name_en": "Hel, Queen of the Dead",
+    "tier": "mvp",
+    "level": 100,
+    "race": "undead",
+    "element": "dark",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": [
+      "#6c757d",
+      "#212529",
+      "#e9ecef"
+    ],
+    "artNote": "半身生半身死的冥界女王，北歐神話",
+    "dropTableId": "tier_mvp",
+    "cardId": "hel_queen_card",
+    "shell": true
+  },
+  {
+    "id": "nidr_shadow",
+    "name": "尼德之影",
+    "name_en": "Shadow of Nidr",
+    "tier": "mvp",
+    "level": 110,
+    "race": "demon",
+    "element": "dark",
+    "size": "large",
+    "behavior": "aggressive",
+    "shape": "flyer",
+    "palette": [
+      "#10002b",
+      "#5a189a",
+      "#e0aaff"
+    ],
+    "artNote": "根之裂隙底層啃咬樹根的陰影",
+    "dropTableId": "tier_mvp",
+    "cardId": "nidr_shadow_card",
+    "shell": true
+  }
+]
