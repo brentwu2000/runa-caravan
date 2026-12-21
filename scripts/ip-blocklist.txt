@@ -1,0 +1,73 @@
+# IP 黑名單：一行一個詞，不分大小寫。# 開頭為註解。
+# 英文詞以整字比對（word boundary），中文詞以子字串比對。
+# 只放《仙境傳說 / Ragnarok Online》的原創專有名詞與其常見中譯。
+# 一般英文單字（drops、hornet、paladin、sniper 等）與公共領域神話名詞
+# （Fenrir、Hel、Yggdrasil、Niflheim、Garm、Thanatos 等）不放進來，以免誤判。
+# 新增前先確認不是一般用語。
+
+# 作品與公司
+Ragnarok Online
+仙境傳說
+仙境传说
+Kafra
+卡普拉
+
+# 怪物
+Poring
+Poporing
+波利
+Angeling
+Deviling
+Ghostring
+瘋兔
+Fabre
+Baphomet
+巴風特
+Eddga
+Phreeoni
+Moonlight Flower
+月夜貓
+Golden Thief Bug
+Orc Hero
+Orc Lord
+Stormy Knight
+Turtle General
+Atroce
+
+# 地名
+Rune-Midgarts
+Prontera
+普隆德拉
+Geffen
+吉芬
+Payon
+斐揚
+Morroc
+夢羅克
+艾爾貝塔
+Izlude
+依斯魯得
+Al De Baran
+艾爾帕蘭
+Glast Heim
+Lutie
+Gonryun
+Byalan
+
+# 職業（RO 專屬拼法或組合）
+Swordman
+初心者
+Lord Knight
+High Priest
+High Wizard
+Assassin Cross
+Whitesmith
+
+# 道具與系統專名
+Emperium
+Yggdrasil Berry
+Yggdrasil Seed
+Old Blue Box
+Old Card Album
+Elunium
+Oridecon

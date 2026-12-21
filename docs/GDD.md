@@ -1,0 +1,610 @@
+# 《符文旅團》設計規格（GDD）
+
+本文件是實作依據。標示 **[MVP]** 的內容要在試玩版完成；其餘是完整版範圍，先把資料結構設計成容得下它們。
+所有數值都是起始值，以 `npm run sim` 的結果調整，調整後在 `docs/DECISIONS.md` 記錄。
+
+---
+
+## 1. 世界觀（給文字與命名用）
+
+世界樹「伊格」的根系撐起九塊浮島大陸。千年前的「斷根之災」讓樹根斷裂，魔物從裂隙湧出。
+玩家是流浪旅團的團長，帶著夥伴沿樹根旅行、修補裂隙，最終深入世界樹底層的「終焉之根」。
+
+命名規則：
+- 怪物：日常食物、植物、器物、民俗 + 一個特徵詞（草莓大福麻糬、蒲公英兔、燈籠精）。
+- 地名：自然地貌 + 生活感名詞（風車鎮、樹屋村、駝鈴綠洲）。
+- 不用「X 波利」「X 之城」這類與 RO 對應的構詞。
+
+---
+
+## 2. 角色與屬性 [MVP]
+
+### 2.1 屬性
+
+六項屬性：`str` 力量、`agi` 敏捷、`vit` 體質、`int` 智力、`dex` 靈巧、`luk` 幸運。
+每升一級得 5 點，初始各 5 點。玩家可手動配點，也提供「自動配點」預設方案（每職業一組比例，寫在 classes.json）。
+
+### 2.2 衍生數值
+
+```
+maxHp      = (100 + vit*12 + lv*20) * class.hpMod
+maxMp      = (30 + int*6 + lv*4) * class.mpMod
+atk        = weapon.atk * (1 + refineBonus) + str*2 + dex*0.5        // 物理
+matk       = weapon.matk * (1 + refineBonus) + int*3 + dex*0.3       // 魔法
+def        = sum(armor.def) + vit*1
+mdef       = sum(armor.mdef) + int*0.5
+attacksPerSec = min(5, class.baseAps * (1 + agi*0.01) * (1 + apsBonus))
+hit        = 80 + dex + lv
+flee       = 50 + agi + lv
+critChance = min(0.75, luk*0.003 + dex*0.001 + critBonus)
+critMult   = 1.5 + critDmgBonus
+mpRegen/s  = 1 + int*0.05
+```
+
+### 2.3 門檻被動
+
+單一屬性達 50 / 100 / 150（計入裝備加成）解鎖一個被動。MVP 先做以下 6 個（每屬性 100 的那一個），其餘留資料欄位：
+
+| 屬性 | 門檻 100 被動 |
+| --- | --- |
+| str | 普通攻擊有 15% 機率造成 2 倍傷害 |
+| agi | 攻速超過上限 5 的部分，每 0.1 轉為 1% 閃避 |
+| vit | 生命低於 30% 時每秒回復 3% 最大生命 |
+| int | 技能冷卻 -10% |
+| dex | 無視目標 20% 防禦 |
+| luk | 暴擊時 5% 機率額外掉一次寶 |
+
+### 2.4 等級
+
+- 等級上限 100。升級所需經驗：`xpToNext(lv) = floor(50 * lv^2.2)`。
+- Lv 10 轉基礎職業，Lv 50 轉進階，轉生後 Lv 90 覺醒。
+- 技能點：Lv 2 起每級 1 點。
+- 洗點：「遺忘之泉水」每日免費 1 次，之後花金幣，價格 = `1000 * lv`。
+
+---
+
+## 3. 職業
+
+### 3.1 職業樹
+
+| 基礎（Lv 10） | 進階 A（Lv 50） | 進階 B（Lv 50） | 覺醒 A / B | 定位 |
+| --- | --- | --- | --- | --- |
+| `blade_guard` 劍衛 | `blood_berserker` 血怒戰士 | `oathshield` 盾誓者 | 戰狂 / 不落壁壘 | 前排 |
+| `arcanist` 秘術師 | `elementalist` 元素使 | `chronomancer` 時律師 | 星穹術士 / 永刻賢者 | 後排輸出 / 輔助 |
+| `ranger` 遊獵者 | `hawkeye` 鷹眼射手 | `trapper` 陷阱師 | 天弓 / 荒野之主 | 遠程 |
+| `cleric` 聖職者 | `inquisitor` 審判官 | `invoker` 祈禱師 | 光冕聖騎 / 生命之泉 | 補師 / 混合 |
+| `shadowstep` 影行者 | `severblade` 斷刃 | `venomist` 毒師 | 夜鴉 / 瘟疫領主 | 刺殺 / 持續傷害 |
+| `artificer` 機關師 | `forgewright` 鍛鑄匠 | `puppeteer` 傀儡師 | 神匠 / 機巧軍團長 | 召喚 / 經濟 |
+| 隱藏 `soulbinder` 魂契者 | 魂卡收集冊達 100 張解鎖 | | | 收集黨終局 |
+
+MVP 只做三個基礎職業：`blade_guard`、`arcanist`、`ranger`，其他職業在 classes.json 留空殼（`enabled: false`）。
+
+### 3.2 職業基礎值
+
+| 職業 | hpMod | mpMod | baseAps | 主屬性 | 傷害類型 | 預設站位 |
+| --- | --- | --- | --- | --- | --- | --- |
+| blade_guard | 1.4 | 0.7 | 1.0 | str / vit | 物理 | 前排 |
+| arcanist | 0.8 | 1.5 | 0.7 | int / dex | 魔法 | 後排 |
+| ranger | 1.0 | 1.0 | 1.2 | dex / agi | 物理 | 後排 |
+| cleric | 1.0 | 1.3 | 0.8 | int / vit | 魔法 | 後排 |
+| shadowstep | 0.9 | 0.9 | 1.4 | agi / luk | 物理 | 前排 |
+| artificer | 1.1 | 1.0 | 0.9 | dex / luk | 物理 | 後排 |
+
+### 3.3 副職
+
+覺醒後可選一個其他基礎職業為副職，學該職業 3 個被動。資料上以 `subclass` 欄位表示，MVP 不做。
+
+---
+
+## 4. 技能
+
+### 4.1 技能資料結構
+
+```ts
+type Skill = {
+  id: string; name: string; classId: string;
+  kind: 'active' | 'passive';
+  maxLevel: number;                 // 通常 10
+  requires?: { skillId: string; level: number }[];
+  // active only
+  target?: 'single' | 'aoe' | 'chain' | 'self' | 'party' | 'line';
+  element?: Element;                // 無屬性填 'none'
+  damageType?: 'physical' | 'magic';
+  multiplier?: Scaling;             // 每級傷害倍率，例如 { base: 1.6, perLevel: 0.12 }
+  hits?: number;                    // 多段
+  aoeRadius?: number;               // 戰場單位，工作列寬 1 單位 = 1 格
+  cooldownSec?: number;
+  mpCost?: Scaling;
+  statusChance?: number;            // 附加元素狀態機率
+  effects?: Effect[];               // 共用效果 DSL（見第 8 節）
+  runeSlots?: number;               // 預設 2
+};
+```
+
+### 4.2 自動施放
+
+- 每位角色最多掛 4 個主動技能，依欄位順序判斷：冷卻好、MP 足夠、射程內有目標 → 施放；都不行 → 普通攻擊。
+- 治療類技能另有條件：隊友生命 < 60% 才放。
+
+### 4.3 MVP 技能表
+
+數值是 Lv 1 起始，`perLevel` 為每級增加量。
+
+**劍衛 blade_guard**
+
+| id | 名稱 | 類型 | 目標 | 倍率 | 冷卻 | 說明 |
+| --- | --- | --- | --- | --- | --- | --- |
+| heavy_slash | 重斬 | 主動 | single | 1.8 (+0.15) | 4s | |
+| whirlwind | 旋風斬 | 主動 | aoe r=2 | 1.2 (+0.10) | 7s | |
+| war_cry | 戰吼 | 主動 | party | — | 20s | 全隊攻擊 +20%（+2%/級），8 秒 |
+| shield_bash | 盾擊 | 主動 | single | 1.0 (+0.08) | 10s | 暈眩 1 秒 |
+| sword_mastery | 劍術精通 | 被動 | — | — | — | 攻擊 +2%/級 |
+| iron_wall | 鐵壁 | 被動 | — | — | — | 防禦 +4%/級 |
+| battle_thirst | 嗜戰 | 被動 | — | — | — | 物理傷害吸血 0.5%/級 |
+| counter_stance | 反擊架勢 | 被動 | — | — | — | 被擊中時 2%/級 機率反擊 100% |
+
+**秘術師 arcanist**
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| fireball | 火球 | 主動 | aoe r=1 | fire | 1.6 (+0.12) | 3s | 灼燒機率 25% |
+| ice_spike | 冰錐 | 主動 | single | ice | 1.4 (+0.12) | 3s | 冰凍機率 30% |
+| chain_lightning | 雷鏈 | 主動 | chain ×3 | lightning | 0.9 (+0.08) | 6s | 感電機率 25% |
+| arcane_shield | 秘能護盾 | 主動 | self | — | — | 15s | 吸收 matk×2 傷害 |
+| meditation | 冥想 | 被動 | | | | | MP 回復 +5%/級 |
+| elemental_affinity | 元素親和 | 被動 | | | | | 元素狀態機率 +2%/級 |
+| mana_surge | 法力湧動 | 被動 | | | | | 魔法暴擊 +1%/級 |
+| quick_cast | 快速詠唱 | 被動 | | | | | 冷卻 -1.5%/級 |
+
+**遊獵者 ranger**
+
+| id | 名稱 | 類型 | 目標 | 倍率 | 冷卻 | 說明 |
+| --- | --- | --- | --- | --- | --- | --- |
+| double_shot | 二連矢 | 主動 | single, 2 hits | 0.9 (+0.07) ×2 | 2s | |
+| arrow_rain | 箭雨 | 主動 | aoe r=2, 3 hits | 0.7 (+0.05) | 9s | |
+| venom_arrow | 毒箭 | 主動 | single | 0.8 (+0.06) | 5s | 元素 poison，必定上 2 層毒 |
+| weak_point | 弱點標記 | 主動 | single | — | 12s | 目標受到傷害 +15%（+1%/級），6 秒 |
+| hawk_sight | 鷹眼 | 被動 | | | | 暴擊 +1%/級 |
+| precise_shot | 靈巧射擊 | 被動 | | | | 命中 +3/級 |
+| gale_step | 疾風步 | 被動 | | | | 閃避 +2/級 |
+| hunter_instinct | 獵人本能 | 被動 | | | | 對精英以上傷害 +3%/級 |
+
+### 4.4 技能符文 [MVP 做 10 種]
+
+每個主動技能 2 個符文孔。符文從精英與 MVP 掉落，可隨時拆裝不損毀。
+
+| id | 名稱 | 效果 |
+| --- | --- | --- |
+| split | 分裂 | single 技能變成 3 發，每發倍率 ×0.5 |
+| delay | 延遲 | 命中 2 秒後再爆一次，倍率 ×0.6 |
+| convert_fire / convert_ice / convert_lightning / convert_poison | 元素轉換 | 改變技能元素（4 種算 4 個符文） |
+| trigger | 觸發 | 不再自動施放；改為被擊中時 20% 機率施放，倍率 ×1.4 |
+| spread | 擴散 | aoe 半徑 +1 |
+| echo | 連發 | 15% 機率立刻再施放一次 |
+| leech | 吸血 | 本技能傷害 3% 轉為生命 |
+
+同一技能不可插兩個同 id 符文。`split` 與 `spread` 互斥（資料欄位 `exclusiveWith`）。
+
+---
+
+## 5. 戰鬥模擬 [MVP]
+
+### 5.1 時間與場地
+
+- 固定步長 10 tick/秒。渲染與模擬分離：畫面只讀模擬狀態插值。
+- 場地是一條水平線（工作列），座標 0–40 格。小隊固定在左側 x=4–8，怪物從右側生成並往左走。
+- 小隊 3 人（轉生 1 次後開第 4 格）。前排承受 70% 的怪物仇恨，後排平分剩下 30%。
+- 一波怪 = 3–6 隻一般怪；每 10 波有 1 波精英；地圖進度條滿 → 區域 Boss。
+
+### 5.2 傷害公式
+
+```
+raw      = (damageType == physical ? atk : matk) * skillMultiplier
+mods     = elementMod(attackElem, targetElem) * raceMod * sizeMod * (1 + damageBonus) * markBonus
+defense  = physical ? target.def : target.mdef
+mitig    = 1 - defense / (defense + 500)          // 永遠 < 1
+dmg      = raw * mods * mitig * (isCrit ? critMult : 1) * random(0.95, 1.05)
+hitChance = clamp(0.80 + (attacker.hit - target.flee) / 100, 0.30, 0.99)   // 只影響物理
+```
+
+### 5.3 元素
+
+元素：`none, fire, ice, lightning, water, earth, wind, holy, dark, poison`。
+
+相剋表（攻擊方 → 防守方，未列出 = 1.0，同元素 = 0.75）：
+
+| 攻擊 \ 防守 | ×1.5 | ×0.5 |
+| --- | --- | --- |
+| fire | ice, earth | water |
+| ice | wind, water | fire |
+| lightning | water | earth |
+| water | fire | lightning |
+| earth | lightning | wind |
+| wind | earth | ice |
+| holy | dark | holy (0.25) |
+| dark | holy | dark (0.25) |
+| poison | — | poison (0) |
+
+種族：`beast, plant, insect, undead, demon, humanoid, construct, spirit`。不死族受 holy ×1.5 額外加成。
+體型：`small, medium, large`。目前只給卡片與詞綴做針對加成，不影響基礎傷害。
+
+### 5.4 元素狀態與連鎖
+
+元素攻擊依 `statusChance` 附加狀態，持續 4 秒：
+
+| 元素 | 狀態 | 單獨效果 |
+| --- | --- | --- |
+| fire | burn 灼燒 | 每秒 10% 攻擊方 atk/matk 傷害 |
+| ice | freeze 冰凍 | 移速 -50%，3 層時凍結 1 秒 |
+| lightning | shock 感電 | 受到傷害 +10% |
+| water | wet 潮濕 | 無單獨效果，作為連鎖材料 |
+| poison | poison 中毒 | 可疊層，每層每秒 2% 攻擊方傷害，上限 20 層 |
+| dark | curse 詛咒 | 治療效果 -50% |
+| earth | bind 束縛 | 定身 1 秒 |
+
+連鎖：目標身上已有狀態 A，再被元素 B 打中時觸發反應，消耗狀態 A。
+
+| 已有狀態 | 後手元素 | 反應 id | 效果 |
+| --- | --- | --- | --- |
+| burn | ice | steam_burst | 半徑 2 爆炸，傷害 = 本次傷害 × 1.5 |
+| freeze | lightning | shatter | 本次攻擊必定暴擊 |
+| poison | fire | toxic_ignite | 每層毒造成 8% 本次傷害，然後清空毒層 |
+| shock | water | conduct | 本次傷害的 50% 跳到附近 4 個目標 |
+| curse | holy | purify | 追加一段無視防禦的真實傷害（本次傷害 × 1.0） |
+| bind | wind | gale | 3 秒內每秒對半徑 2 造成本次傷害 × 0.3 並擊退 |
+
+反應觸發時畫面上跳出反應名稱（工作列條上用小字）。
+
+### 5.5 死亡與卡關
+
+- 隊員死亡 10 秒後原地復活。全滅 → 退回上一張地圖繼續刷，並記錄卡關原因：
+  - `low_damage`：Boss 戰超過 120 秒未擊殺
+  - `burst_death`：有隊員在 2 秒內從滿血死亡
+  - `resist_gap`：受到傷害的 60% 以上來自單一元素
+- 面板顯示最近一次卡關原因與一句建議。
+
+---
+
+## 6. 怪物
+
+### 6.1 資料結構
+
+```ts
+type Monster = {
+  id: string; name: string;
+  tier: 'normal' | 'elite' | 'boss' | 'mvp';
+  level: number;
+  race: Race; element: Element; size: 'small' | 'medium' | 'large';
+  behavior: 'passive' | 'aggressive' | 'ranged' | 'summoner';
+  abilities?: Effect[];            // 特殊行為
+  shape: 'blob' | 'quad' | 'biped' | 'flyer' | 'plant' | 'object';   // 佔位圖用
+  palette: string[];               // 3 色，佔位圖用
+  artNote: string;                 // 給日後美術的外型方向
+  dropTableId: string;
+  cardId: string;
+};
+```
+
+### 6.2 數值公式
+
+```
+hp   = round(40 * level^1.35 * tierMult.hp)
+atk  = round(6 + level * 2.2) * tierMult.atk
+def  = round(level * 1.5)
+mdef = round(level * 1.0)
+flee = 40 + level
+xp   = round(8 * level^1.3 * tierMult.xp)
+gold = round(3 * level * tierMult.gold * random(0.8, 1.2))
+tierMult = {
+  normal: { hp: 1,  atk: 1,   xp: 1,   gold: 1 },
+  elite:  { hp: 3,  atk: 1.5, xp: 5,   gold: 4 },
+  boss:   { hp: 8,  atk: 2,   xp: 30,  gold: 20 },
+  mvp:    { hp: 25, atk: 2.5, xp: 120, gold: 80 },
+}
+```
+
+估算參考：Lv 15 一般怪約 1,550 HP；Lv 15 MVP 約 38,700 HP。Lv 15 三人隊合計約 300 DPS 時，MVP 約 130 秒，接近第 14 節目標，再由 sim 微調。
+
+### 6.3 MVP 怪物清單（區域 1–2，共 30 種）
+
+**區域 1 麥浪平原（Lv 1–15）**
+
+| id | 名稱 | Lv | tier | 種族 | 元素 | shape | 外型方向 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| mochi_strawberry | 草莓大福麻糬 | 1 | normal | plant | none | blob | 白色方圓麻糬，頂端露一點草莓紅，只有眼睛和腮紅，沒有嘴 |
+| mochi_matcha | 抹茶麻糬 | 3 | normal | plant | earth | blob | 抹茶綠，表面撒粉 |
+| mochi_sesame | 芝麻麻糬 | 5 | normal | plant | dark | blob | 黑芝麻色，比較兇的眉毛 |
+| dandelion_hare | 蒲公英兔 | 2 | normal | beast | wind | quad | 尾巴是一顆蒲公英絨球，受傷時絨毛飄散 |
+| straw_chick | 稻草小雞 | 2 | normal | beast | none | biped | 稻草紮成的小雞 |
+| wheat_beetle | 麥穗甲蟲 | 4 | normal | insect | earth | quad | 甲殼紋路像麥穗 |
+| windmill_moth | 風車蛾 | 6 | normal | insect | wind | flyer | 翅膀是四片風車葉 |
+| scarecrow_imp | 稻草人小鬼 | 8 | normal | humanoid | none | biped | 掛在木棍上蹦跳 |
+| field_mouse_thief | 偷麥田鼠 | 9 | normal | beast | none | quad | 背著一小袋麥子 |
+| clay_jar_slime | 陶甕軟泥 | 11 | normal | construct | earth | object | 從陶甕口探出的軟泥 |
+| rusty_millstone | 鏽石磨 | 13 | normal | construct | earth | object | 會滾動的石磨 |
+| gilded_mochi | 金箔麻糬 | 5 | elite | plant | holy | blob | 稀有變種，0.5% 取代一般麻糬出現，擊殺噴金幣 ×10 |
+| scarecrow_captain | 稻草人隊長 | 12 | elite | humanoid | none | biped | 戴破草帽、拿乾草叉 |
+| windmill_keeper | 磨坊守衛 | 14 | boss | construct | wind | biped | 區域 Boss，木製機關人 |
+| great_mochi | 磨坊之主．大麻糬 | 15 | mvp | plant | none | blob | 巨大麻糬，戴麵粉袋做的王冠；50% 血量分裂成 8 隻小麻糬 |
+
+**區域 2 翠苔森林（Lv 15–30）**
+
+| id | 名稱 | Lv | tier | 種族 | 元素 | shape | 外型方向 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| toxic_parasol | 毒傘菇 | 15 | normal | plant | poison | plant | 傘蓋有紫色斑點，會噴孢子 |
+| mossling | 苔木人 | 17 | normal | plant | earth | biped | 小樹樁身體長滿苔，死亡時留下回血苔蘚 |
+| boarman_grunt | 野豬兵 | 18 | normal | humanoid | earth | biped | 半人半野豬，拿木盾 |
+| pinecone_squirrel | 松果松鼠 | 16 | normal | beast | wind | quad | 會丟松果（遠程） |
+| glow_moth | 螢光蛾 | 19 | normal | insect | holy | flyer | 會發光，夜晚場景照明來源 |
+| bog_frog | 沼澤蛙 | 20 | normal | beast | water | quad | 背上長蓮葉 |
+| vine_snapper | 藤蔓捕手 | 22 | normal | plant | earth | plant | 地面伸出的捕蠅草藤 |
+| hollow_owl | 樹洞貓頭鷹 | 24 | normal | beast | dark | flyer | 只在樹洞地圖出現 |
+| spore_puff | 孢子球 | 21 | normal | plant | poison | blob | 碰到會爆開 |
+| bark_beetle | 樹皮甲蟲 | 26 | normal | insect | earth | quad | 高防禦 |
+| fern_sprite | 蕨葉精靈 | 28 | normal | spirit | wind | flyer | 會替其他怪回血（summoner 行為改為 healer 可用 abilities 表達） |
+| mushroom_elder | 蘑菇長老 | 25 | elite | plant | poison | plant | 戴苔蘚鬍子的老蘑菇 |
+| one_eyed_boar_captain | 獨眼野豬隊長 | 27 | elite | humanoid | earth | biped | 會叫野豬兵增援 |
+| hollow_warden | 樹洞守門者 | 29 | boss | plant | earth | biped | 區域 Boss |
+| ancient_mossking | 苔木古王 | 30 | mvp | plant | earth | biped | 根系纏繞全隊（束縛 2 秒），受火屬性傷害時解除 |
+
+### 6.4 完整版 MVP 清單（先建資料空殼）
+
+`sand_whale_saha` 沙鯨．薩哈、`abyssal_angler` 深海鮟鱇、`nameless_codex` 禁書．無名典、`skoll_sunchaser` 斯庫爾、`hrimthurs_king` 赫列姆．霜巨人王、`ash_bishop` 灰燼主教、`tiger_granny` 虎姑婆、`nian_beast` 年獸、`hel_queen` 赫爾．冥界女王、`nidr_shadow` 尼德之影。
+
+### 6.5 MVP（世界 Boss）規則
+
+- 每張有 MVP 的地圖，MVP 每 60–180 分鐘隨機重生一次（MVP 試玩版可縮成 20–40 分鐘方便測）。
+- 出現時工作列閃燈。設定「MVP 出現時自動前往」打開時，小隊自動傳送過去。
+- 擊殺給「最後一擊」與「最高傷害」各一份私人掉落（單機版兩份都給玩家）。
+
+---
+
+## 7. 地圖
+
+### 7.1 資料結構
+
+```ts
+type MapDef = {
+  id: string; name: string; regionId: string;
+  levelRange: [number, number];
+  density: number;           // 每波怪數平均值
+  eliteRate: number;         // 每波為精英波的機率
+  elementBias: Element[];    // 這張圖常見的元素
+  spawns: { monsterId: string; weight: number }[];
+  bossId?: string;           // 區域 Boss
+  mvpId?: string;
+  progressToBoss: number;    // 擊殺幾隻怪後出 Boss
+  unlockAfter?: string;      // 前一張地圖 id
+  background: string;        // 佔位背景色票 id
+};
+```
+
+### 7.2 區域總表
+
+| # | 區域 id | 名稱 | 城鎮 | Lv | 主題 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | wheatfield | 麥浪平原 | 風車鎮 | 1–15 | 麥田、蒲公英丘、廢棄磨坊地窖 [MVP] |
+| 2 | mossgrove | 翠苔森林 | 樹屋村 | 15–30 | 發光苔蘚林、蘑菇沼澤、樹洞迷宮 [MVP] |
+| 3 | redsand | 赤砂荒原 | 駝鈴綠洲 | 30–45 | 沙海沉船墳場、風蝕石柱、沙鯨巢穴 |
+| 4 | fogharbor | 霧港群島 | 燈塔港 | 45–60 | 珊瑚淺灘、海盜船骸、沉沒神殿 |
+| 5 | skylibrary | 浮空書庫 | 羽筆城 | 60–75 | 漂浮書架迴廊、墨水池、禁書層 |
+| 6 | frostfang | 霜牙雪嶺 | 冰泉驛站 | 75–85 | 冰川裂谷、雪怪洞窟、巨人遺骨 |
+| 7 | ashabbey | 灰燼修道院 | 守夜人營地 | 85–95 | 燒毀聖堂、地下墓穴、鐘樓殘骸 |
+| 8 | mistisle | 霧嶼 | 燈籠街 | 95–100 | 台灣民俗：廟埕夜市、竹林古道、魔神仔谷 |
+| ∞ | rootrift | 根之裂隙 | 旅團營地 | 100+ | 隨機層數，每 10 層一隻守門 MVP |
+
+### 7.3 MVP 地圖（7 張）
+
+| id | 名稱 | Lv | density | eliteRate | progressToBoss | boss | mvp |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| wheatfield_1 | 金黃麥田 | 1–5 | 3 | 0.05 | 60 | — | — |
+| wheatfield_2 | 蒲公英丘 | 5–10 | 4 | 0.06 | 80 | — | — |
+| wheatfield_3 | 風車小徑 | 10–14 | 4 | 0.08 | 100 | windmill_keeper | — |
+| wheatfield_cellar | 廢棄磨坊地窖 | 13–15 | 5 | 0.10 | 120 | — | great_mochi |
+| mossgrove_1 | 發光苔蘚林 | 15–20 | 4 | 0.08 | 100 | — | — |
+| mossgrove_2 | 蘑菇沼澤 | 20–25 | 5 | 0.10 | 120 | — | — |
+| mossgrove_hollow | 樹洞迷宮 | 25–30 | 5 | 0.12 | 150 | hollow_warden | ancient_mossking |
+
+---
+
+## 8. 共用效果 DSL [MVP]
+
+裝備詞綴、套裝、魂卡、符文、被動、怪物能力都用同一種結構，避免每個系統各寫一套。
+
+```ts
+type Effect =
+  | { kind: 'stat'; stat: StatKey; op: 'add' | 'mul'; value: number }
+  | { kind: 'damageVs'; filter: { race?: Race; element?: Element; size?: Size; tier?: Tier }; value: number }
+  | { kind: 'trigger'; on: 'hit' | 'crit' | 'kill' | 'struck' | 'tick' | 'skillCast';
+      chance: number; cooldownSec?: number; action: Action }
+  | { kind: 'modifySkill'; skillId?: string; tag?: string; patch: Partial<Skill> }
+  | { kind: 'economy'; stat: 'goldFind' | 'magicFind' | 'cardFind' | 'xpGain'; value: number };
+
+type Action =
+  | { do: 'damage'; element: Element; multiplier: number; target: 'self_target' | 'aoe'; radius?: number }
+  | { do: 'applyStatus'; status: Status; stacks?: number }
+  | { do: 'heal'; percentMaxHp: number; target: 'self' | 'party' }
+  | { do: 'summon'; summonId: string; durationSec: number }
+  | { do: 'buff'; effect: Effect; durationSec: number; target: 'self' | 'party' }
+  | { do: 'extraLootRoll' };
+```
+
+實作 `collectEffects(character)` 一次把所有來源的效果攤平，`stat` 類先加後乘；`trigger` 類註冊到戰鬥事件匯流排。
+
+---
+
+## 9. 掉落與裝備 [MVP 做到傳說]
+
+### 9.1 裝備欄位
+
+`weapon, offhand, head, body, gloves, boots, belt, amulet, ring1, ring2`（10 格）。
+
+武器類型：`sword, shield`（offhand）、`staff, orb`（offhand）、`bow, quiver`（offhand）。MVP 三職業各自的武器 + 通用防具即可。
+
+### 9.2 稀有度
+
+| rarity | 名稱 | 詞綴數 | 孔數 | 權重（一般怪） | 鑑定 |
+| --- | --- | --- | --- | --- | --- |
+| common | 普通 | 0 | 0 | 1000 | 否 |
+| magic | 魔法 | 1–2 | 0 | 125 | 否 |
+| rare | 稀有 | 3–4 | 0 | 16.7 | 否 |
+| epic | 史詩 | 4–5 | 1 | 1.67 | 是 |
+| legendary | 傳說 | 固定特效 + 3–4 | 1 | 0.2 | 是 |
+| mythic | 神話 | 強化特效 + 4 | 2 | 0.02（僅煉獄以上） | 是 |
+| ancient | 遠古 | 全部滿值 + 4 | 3 | 0.002（僅終焉、裂隙） | 是 |
+
+掉落流程（每隻怪死亡時）：
+
+1. 是否掉裝備：normal 18%、elite 100%（1–2 件）、boss 100%（3 件）、mvp 100%（6 件 + 保證 1 件史詩以上）。
+2. 擲稀有度：上表權重 × `(1 + magicFind)`，只放大 rare 以上的權重。精英權重 ×3、Boss ×10、MVP ×30（rare 以上）。
+3. ilvl = 怪物等級；底材從 `items.json` 中 `minIlvl <= ilvl` 且符合欄位的底材隨機。
+4. 詞綴：從該欄位可用詞綴池抽，同一件不重複，每條詞綴的數值在其 tier 範圍內均勻抽；tier 由 ilvl 決定。
+5. 傳說：從「掉落來源包含此地圖或此怪物」的傳說清單中抽；沒有符合的就降為史詩。
+6. 保底：`legendaryPity` 每擊殺 +1，掉出傳說歸零；達 3000 時下一件史詩自動升為傳說。面板顯示目前計數。
+
+另外每隻怪獨立擲：金幣（必定）、魂卡（第 10 節）、符文（精英 2%、Boss 10%、MVP 50%）、精煉材料（normal 5%）。
+
+### 9.3 詞綴（MVP 至少 30 條）
+
+資料結構：
+
+```ts
+type AffixDef = {
+  id: string; slots: Slot[] | 'any';
+  group: string;                 // 同 group 不可同時出現
+  tiers: { minIlvl: number; min: number; max: number }[];
+  effect: Effect;                // value 由擲出的數字填入
+  text: string;                  // 例：'攻擊 +{v}%'
+};
+```
+
+至少涵蓋：各屬性加點、atk/matk %、攻速、暴擊率、暴擊傷害、最大生命、防禦、各元素抗性（MVP 先做 fire/ice/lightning/poison/earth）、各元素傷害、對各種族傷害、吸血、MP 回復、冷卻縮減、金幣尋找、魔法尋找、經驗加成、狀態機率。
+
+### 9.4 MVP 傳說（至少 12 件，每件一個改玩法特效）
+
+| id | 名稱 | 欄位 | 特效 | 掉落來源 |
+| --- | --- | --- | --- | --- |
+| crown_of_mochi | 麻糬王冠 | head | 擊殺時 5% 機率召喚一隻小麻糬戰鬥 10 秒 | great_mochi |
+| millennium_ring_staff | 萬年年輪 | weapon(staff) | 束縛狀態的敵人受到魔法傷害 +40% | ancient_mossking |
+| edge_of_the_cliff | 懸崖邊緣 | belt | 生命低於 30% 時傷害 +60%，治療效果 -50% | mossgrove 全區 |
+| last_glance | 最後一眼 | weapon(bow) | 對生命低於 20% 的目標必定暴擊 | mossgrove_hollow |
+| frost_bloom | 霜花 | amulet | 冰凍的敵人死亡時爆炸，半徑 2，倍率 1.0 | wheatfield 全區 |
+| windmill_heart | 風車之心 | body | 攻速 +15%，每秒疊 1 層，最多 10 層，被擊中清空 | windmill_keeper |
+| spore_cloak | 孢子斗篷 | body | 被擊中時對周圍施加 1 層中毒 | toxic_parasol, mushroom_elder |
+| scarecrow_hat | 稻草人的帽子 | head | 怪物對你的仇恨 +50%，防禦 +30% | scarecrow_captain |
+| golden_dust_pouch | 金粉袋 | belt | 金幣尋找 +40%，金箔麻糬出現率 ×2 | gilded_mochi |
+| echoing_bell | 回音鈴 | amulet | 所有技能 10% 機率重複施放 | 任意 elite |
+| root_grip | 抓根手套 | gloves | 地屬性技能必定附加束縛 | mossgrove_2 |
+| twin_sparks | 雙火花 | ring | 觸發元素連鎖時，額外觸發一次相同連鎖 | 任意 boss |
+
+### 9.5 精煉 [MVP 做到 +10]
+
+成功率（%）：
+
+| +1–4 | +5 | +6 | +7 | +8 | +9 | +10 | +11 | +12 | +13 | +14 | +15 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | 90 | 80 | 70 | 60 | 50 | 40 | 30 | 25 | 20 | 15 | 10 |
+
+- 每 +1：武器 atk/matk +4%，防具 def +3%（`refineBonus`）。
+- 失敗：+5–+9 維持原等級，消耗材料；+10 起失敗降 1 級。使用「守護石」不降級。
+- 鍛冶屋（營地建築）每級成功率 +1%，最多 +5%。
+- 花費：材料 `refine_ore` × (目標等級)，金幣 `200 * 目標等級^2 * (ilvl/10 + 1)`。
+- +7 以上的裝備變成帳號綁定。
+
+### 9.6 其他強化
+
+- **鑑定**：epic 以上掉落時是未鑑定狀態，花 `50 * ilvl` 金幣或 1 張鑑定卷軸打開。打開時播放翻面動畫。
+- **重鑄**：花魂晶重擲一條詞綴（玩家選哪條），同一件裝備重鑄過的那條鎖定，之後只能重擲那一條。
+- **打孔**：「鑽石鑿」為史詩以上加孔，上限 3。
+- **一鍵比較**：撿到新裝備時以目前隊伍跑 1 次快速估算（同種子、30 秒模擬）顯示 DPS 與承傷變化百分比。
+
+### 9.7 拾取過濾器
+
+規則清單，由上而下第一條符合者生效，動作為 `keep | salvage | sell`。條件可組合：rarity、slot、classId 可用、sockets、affix 包含。內建預設：「稀有以下自動分解，除非有孔」。背包滿時依過濾器處理新物品，仍放不下則自動分解最低稀有度。
+
+---
+
+## 10. 魂卡 [MVP]
+
+- 每種怪物一張魂卡，`cardId = <monsterId>_card`。
+- 掉率：normal 0.05%、elite 0.2%、boss 0.5%、mvp 0.01%（每次擊殺）。受 `cardFind` 影響。以每小時 800 隻計，約 2 小時見到第一張卡。
+- 插卡：插在有孔的裝備上；卡片有 `slots` 限制（例如武器卡、防具卡、飾品卡）。插上後不能拔，但可以用「抽魂鉗」（稀有道具）取出並毀掉裝備。
+- 收集冊：首次獲得即登錄，之後插上裝備也算數。每收齊一個區域頁給永久加成（例如 wheatfield 頁：全隊經驗 +5%）。
+- 合成：3 張同名 → 1 張金魂卡，效果 ×1.5。
+- 掉落演出：全螢幕短暫金光（在工作列模式時，工作列條整條閃金色）、卡片翻面動畫；MVP 卡額外自動截圖存到 `screenshots/`。
+
+MVP 魂卡效果（30 張，示例，其餘依怪物特性自訂，每張必須是 Effect DSL）：
+
+| cardId | 欄位 | 效果 |
+| --- | --- | --- |
+| mochi_strawberry_card | armor | 最大生命 +8%，luk +2 |
+| gilded_mochi_card | accessory | 金幣尋找 +15%，魂卡尋找 +3% |
+| dandelion_hare_card | boots | 閃避 +10 |
+| windmill_moth_card | weapon | 風屬性傷害 +15% |
+| toxic_parasol_card | weapon | 攻擊時 10% 機率附加 1 層中毒 |
+| mossling_card | armor | 每秒回復 0.5% 最大生命 |
+| boarman_grunt_card | weapon | 對 humanoid 傷害 +20% |
+| glow_moth_card | weapon | 對 undead 與 dark 屬性傷害 +20% |
+| great_mochi_card | armor | 每擊殺 10 隻怪，召喚小麻糬 15 秒 |
+| ancient_mossking_card | weapon | 地屬性攻擊 15% 機率束縛，束縛目標受到傷害 +25% |
+
+---
+
+## 11. 掛機、離線與存檔 [MVP]
+
+### 11.1 離線收益
+
+- 關閉時記錄時間戳。重新開啟時離線時間 `t = min(now - lastSeen, 12h)`（營地「訓練場」可延長，完整版）。
+- 不逐 tick 重跑。用最近 10 分鐘線上的平均擊殺速率 × t 得到擊殺數，然後：
+  - 經驗、金幣按平均值給。
+  - 每種掉落以擊殺數做二項分布抽樣（數量大時用卜瓦松近似），一樣經過稀有度與保底邏輯。
+- 結算畫面：「旅團日誌」，依稀有度高到低顯示收穫。
+
+### 11.2 存檔
+
+- 每 60 秒與關閉時自動存檔，寫入暫存檔再 rename，避免寫到一半損壞。保留最近 3 份備份。
+- 存檔包含 `schemaVersion`；每次改結構寫 `migrations/<n>.ts`。
+- 存檔內記錄 RNG 狀態，讀檔後繼續同一序列。
+
+---
+
+## 12. 視窗模式 [MVP]
+
+| 模式 | 尺寸 | 行為 |
+| --- | --- | --- |
+| strip 工作列條 | 高 96 px，寬 = 螢幕工作區寬，可調 | 透明、無邊框、置頂、預設點擊穿透；滑鼠移到右端的把手才可互動 |
+| mini 迷你浮窗 | 320×180 | 可拖曳、可調透明度 30–100%、可設點擊穿透 |
+| panel 管理面板 | 1280×720 | 一般視窗，關閉時回到前一個模式 |
+
+- strip 模式放在工作列正上方（用螢幕 work area 計算）。macOS 放在 Dock 上方。
+- 系統匣圖示選單：切換模式、暫停、開面板、離開。
+- 通知只在三種事件出現（閃燈，不彈窗、不發聲）：MVP 出現、魂卡掉落、背包滿。
+- 偵測到其他程式全螢幕時，降到 5 FPS 並隱藏 strip，模擬繼續跑。
+
+---
+
+## 13. 完整版系統（MVP 只留資料欄位）
+
+- **轉生**：Lv 100 後等級歸 1，保留裝備與魂卡，得根源點投入天賦盤（攻擊、生存、掉寶、離線、召喚 5 分支），第 1 轉開第 4 個隊員格，第 3 轉開「終焉」難度。
+- **寵物**：用「誘餌」捕捉生命低於 10% 的一般怪，約 40 種，跟隨隊伍給 1 個被動，親密度滿進化外觀。
+- **營地建築**：鍛冶屋、倉庫、訓練場、展示櫃。
+- **公會、交易所、賽季**：需要伺服器，留到搶先體驗階段，屆時另寫後端規格。掉落與 MVP 擊殺結果屆時改由伺服器驗證。
+- **難度**：普通 / 惡夢 / 煉獄 / 終焉，怪物等級 +0 / +25 / +50 / +75，換怪物變種與掉落表。
+
+---
+
+## 14. 平衡目標（sim 驗收用）
+
+以「同等級、普通難度、白裝起步、自動配點」的三人隊（blade_guard + arcanist + ranger）跑 sim：
+
+| 指標 | 目標區間 |
+| --- | --- |
+| Lv 1 → 15 | 45–90 分鐘 |
+| Lv 15 → 30 | 3–5 小時 |
+| 每小時擊殺數（wheatfield_1） | 600–1000 |
+| 第一件傳說 | 2–6 小時內（含保底） |
+| 第一張魂卡 | 1–4 小時 |
+| great_mochi 擊殺時間（Lv 15 隊伍、藍黃裝） | 60–120 秒 |
+| 普通難度死亡次數 / 小時（同等級地圖） | < 3 |
+
+sim 跑 20 個不同種子取中位數。未達標就調資料，不要改公式結構；真的需要改公式，記到 DECISIONS.md。
