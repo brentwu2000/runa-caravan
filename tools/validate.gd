@@ -12,7 +12,7 @@ func _initialize() -> void:
 	if db.errors.is_empty():
 		var parts: PackedStringArray = []
 		for kind: String in ["region", "class", "skill", "rune", "monster", "map", "card",
-				"drop_table", "item", "affix", "legendary"]:
+				"drop_table", "attribute_passive", "item", "affix", "legendary"]:
 			parts.append("%s=%d" % [kind, db.count(kind)])
 		print("validate: OK (%s)" % ", ".join(parts))
 		quit(0)

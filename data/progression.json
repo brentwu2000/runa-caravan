@@ -1,0 +1,72 @@
+{
+  "levelCap": 100,
+  "startingAttribute": 5,
+  "attributePointsPerLevel": 5,
+  "xpCurve": {
+    "base": 50,
+    "exponent": 2.2
+  },
+  "skillPointStartLevel": 2,
+  "skillPointsPerLevel": 1,
+  "starterClassId": "recruit",
+  "refine": {
+    "weaponPerLevel": 0.04,
+    "armorPerLevel": 0.03
+  },
+  "derived": {
+    "maxHp": {
+      "base": 100,
+      "vit": 12,
+      "lv": 20,
+      "classMod": "hpMod"
+    },
+    "maxMp": {
+      "base": 30,
+      "int": 6,
+      "lv": 4,
+      "classMod": "mpMod"
+    },
+    "atk": {
+      "str": 2,
+      "dex": 0.5
+    },
+    "matk": {
+      "int": 3,
+      "dex": 0.3
+    },
+    "def": {
+      "vit": 1
+    },
+    "mdef": {
+      "int": 0.5
+    },
+    "aps": {
+      "base": 1,
+      "agi": 0.01,
+      "classMod": "baseAps",
+      "cap": 5
+    },
+    "hit": {
+      "base": 80,
+      "dex": 1,
+      "lv": 1
+    },
+    "flee": {
+      "base": 50,
+      "agi": 1,
+      "lv": 1
+    },
+    "critChance": {
+      "luk": 0.003,
+      "dex": 0.001,
+      "cap": 0.75
+    },
+    "critDmg": {
+      "base": 1.5
+    },
+    "mpRegen": {
+      "base": 1,
+      "int": 0.05
+    }
+  }
+}

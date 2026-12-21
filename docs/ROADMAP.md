@@ -40,14 +40,14 @@
 
 ## M2 角色數值與效果系統
 
-- [ ] `stats.gd`：依 GDD 2.2 計算衍生數值，含門檻被動
-- [ ] `effects.gd`：`collect_effects(character)` 攤平裝備、魂卡、符文、被動、buff 的效果；stat 先 add 後 mul
-- [ ] 升級、配點、自動配點、轉職（Lv 10）
-- [ ] 技能點分配與前置條件檢查
+- [x] `stats.gd`：依 GDD 2.2 計算衍生數值，含門檻被動
+- [x] `effects.gd`：`collect_effects(character)` 攤平裝備、魂卡、符文、被動、buff 的效果；stat 先 add 後 mul
+- [x] 升級、配點、自動配點、轉職（Lv 10）
+- [x] 技能點分配與前置條件檢查
 
 **驗收**
-- [ ] 每個衍生公式至少一個手算對照的單元測試
-- [ ] 同時有 add 與 mul 的 stat，計算順序正確的測試
+- [x] 每個衍生公式至少一個手算對照的單元測試
+- [x] 同時有 add 與 mul 的 stat，計算順序正確的測試
 
 ---
 

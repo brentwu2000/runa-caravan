@@ -1,0 +1,103 @@
+[
+  {
+    "id": "str_100",
+    "name": "豪力一擊",
+    "name_en": "Mighty Blow",
+    "attribute": "str",
+    "threshold": 100,
+    "description": "普通攻擊有 15% 機率造成 2 倍傷害",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "basicDoubleChance",
+        "op": "add",
+        "value": 0.15
+      }
+    ]
+  },
+  {
+    "id": "agi_100",
+    "name": "疾影",
+    "name_en": "Swift Shadow",
+    "attribute": "agi",
+    "threshold": 100,
+    "description": "攻速超過上限的部分，每 0.1 轉為 1 點閃避",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "apsOverflowFlee",
+        "op": "add",
+        "value": 10
+      }
+    ]
+  },
+  {
+    "id": "vit_100",
+    "name": "不屈",
+    "name_en": "Unyielding",
+    "attribute": "vit",
+    "threshold": 100,
+    "description": "生命低於 30% 時每秒回復 3% 最大生命",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "hpRegenPct",
+        "op": "add",
+        "value": 0.03,
+        "when": {
+          "hpBelow": 0.3
+        }
+      }
+    ]
+  },
+  {
+    "id": "int_100",
+    "name": "思緒迅捷",
+    "name_en": "Quick Mind",
+    "attribute": "int",
+    "threshold": 100,
+    "description": "技能冷卻 -10%",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "cooldownReduction",
+        "op": "add",
+        "value": 0.1
+      }
+    ]
+  },
+  {
+    "id": "dex_100",
+    "name": "破綻洞察",
+    "name_en": "Gap Insight",
+    "attribute": "dex",
+    "threshold": 100,
+    "description": "無視目標 20% 防禦",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "defIgnore",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "luk_100",
+    "name": "好運連連",
+    "name_en": "Lucky Streak",
+    "attribute": "luk",
+    "threshold": 100,
+    "description": "暴擊時 5% 機率額外掉一次寶",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "crit",
+        "chance": 0.05,
+        "action": {
+          "do": "extraLootRoll"
+        }
+      }
+    ]
+  }
+]

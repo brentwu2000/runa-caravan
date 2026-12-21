@@ -8,6 +8,8 @@ extends RefCounted
 var errors: Array[String] = []
 ## kind -> (id -> record)
 var _tables: Dictionary = {}
+## config kind -> config object
+var _configs: Dictionary = {}
 
 
 static func load_dir(dir: String) -> GameDb:
@@ -31,10 +33,26 @@ static func load_dir(dir: String) -> GameDb:
 			db._tables[kind] = {}
 			continue
 		db._tables[kind] = schema.validate_file(file_name, kind, json.data)
+	for file_name: String in Schema.CONFIG_FILES:
+		var kind: String = Schema.CONFIG_FILES[file_name]
+		var path: String = dir.path_join(file_name)
+		db._configs[kind] = {}
+		if not FileAccess.file_exists(path):
+			db.errors.append("%s: missing required data file" % file_name)
+			continue
+		var json: JSON = JSON.new()
+		if json.parse(FileAccess.get_file_as_string(path)) != OK:
+			db.errors.append("%s:%d: JSON parse error: %s"
+					% [file_name, json.get_error_line(), json.get_error_message()])
+			continue
+		db._configs[kind] = schema.validate_config(file_name, kind, json.data)
 	schema.check_references(db._tables)
+	schema.check_config_references(db._configs, db._tables)
 	db.errors.append_array(schema.errors)
 	for kind: String in db._tables:
 		_freeze(db._tables[kind])
+	for kind: String in db._configs:
+		_freeze(db._configs[kind])
 	return db
 
 
@@ -85,6 +103,16 @@ func get_drop_table(id: String) -> Dictionary: return get_record("drop_table", i
 func get_item(id: String) -> Dictionary: return get_record("item", id)
 func get_affix(id: String) -> Dictionary: return get_record("affix", id)
 func get_legendary(id: String) -> Dictionary: return get_record("legendary", id)
+func get_attribute_passive(id: String) -> Dictionary: return get_record("attribute_passive", id)
+
+
+## Single-object config (e.g. "progression"); empty if missing.
+func get_config(kind: String) -> Dictionary:
+	return _configs.get(kind, {})
+
+
+func progression() -> Dictionary:
+	return get_config("progression")
 
 
 ## Skills of one class, in data-file order.

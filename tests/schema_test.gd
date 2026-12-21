@@ -13,7 +13,7 @@ func _monster(id: String, tier: String = "normal") -> Dictionary:
 func test_real_data_loads_without_errors() -> void:
 	var db: GameDb = GameDb.load_dir("res://data")
 	assert_array(db.errors).is_empty()
-	assert_int(db.count("class")).is_equal(6)
+	assert_int(db.count("class")).is_equal(7)
 	assert_int(db.count("skill")).is_equal(24)
 	assert_int(db.count("rune")).is_equal(10)
 	assert_int(db.count("monster")).is_equal(40)
@@ -107,3 +107,28 @@ func test_malformed_shapes_do_not_break_reference_checks() -> void:
 	assert_array(s.errors).contains([
 		"monsters.json: m2.cardId: unknown card 'm2_card' (monster 'm2')",
 	])
+
+
+func test_m2_progression_and_attribute_passive_rules() -> void:
+	var s: Schema = Schema.new()
+	s.validate_file("attribute_passives.json", "attribute_passive", [{
+		"id": "bad", "name": "x", "name_en": "x", "attribute": "str", "threshold": 100.0,
+		"effects": [{"kind": "stat", "stat": "agi", "op": "add", "value": 5,
+				"when": {"hpBelow": 2.0}}],
+	}])
+	assert_bool(s.errors.any(func(e: String) -> bool: return e.contains("may not change attributes"))).is_true()
+	assert_bool(s.errors.any(func(e: String) -> bool: return e.contains("when.hpBelow"))).is_true()
+	var s2: Schema = Schema.new()
+	var prog: Dictionary = s2.validate_config("progression.json", "progression", {
+		"levelCap": 100.0, "startingAttribute": 5.0, "attributePointsPerLevel": 5.0,
+		"xpCurve": {"base": 50, "exponent": 2.2}, "skillPointStartLevel": 2.0,
+		"skillPointsPerLevel": 1.0, "starterClassId": "blade_guard",
+		"refine": {"weaponPerLevel": 0.04, "armorPerLevel": 0.03},
+		"derived": {"maxHp": {"vit": 12, "classMod": "nope"}, "str": {"base": 1}},
+	})
+	assert_int(typeof(prog["levelCap"])).is_equal(TYPE_INT)
+	assert_bool(s2.errors.any(func(e: String) -> bool: return e.contains("derived.maxHp"))).is_true()
+	assert_bool(s2.errors.any(func(e: String) -> bool: return e.contains("derived.str"))).is_true()
+	var db: GameDb = GameDb.load_dir("res://data")
+	s2.check_config_references({"progression": prog}, {"class": {"blade_guard": db.get_class_def("blade_guard")}})
+	assert_bool(s2.errors.any(func(e: String) -> bool: return e.contains("not tier starter"))).is_true()

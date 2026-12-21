@@ -21,6 +21,8 @@ const BASE_STATS: Array[String] = [
 	"maxHp", "maxMp", "atk", "matk", "def", "mdef", "aps", "hit", "flee",
 	"critChance", "critDmg", "magicCrit", "mpRegen", "hpRegenPct", "damageBonus",
 	"cooldownReduction", "lifesteal", "physicalLifesteal", "statusChance", "healTaken", "threat", "moveSpeed",
+	# attribute-threshold passives (GDD 2.3)
+	"basicDoubleChance", "apsOverflowFlee", "defIgnore",
 ]
 const ECONOMY_STATS: Array[String] = ["goldFind", "magicFind", "cardFind", "xpGain"]
 const TRIGGER_ON: Array[String] = [
@@ -51,7 +53,15 @@ const REQUIRED_FILES: Dictionary[String, String] = {
 	"maps.json": "map",
 	"cards.json": "card",
 	"drop_tables.json": "drop_table",
+	"attribute_passives.json": "attribute_passive",
 }
+## Single-object config files (not record arrays): file name -> config kind.
+const CONFIG_FILES: Dictionary[String, String] = {
+	"progression.json": "progression",
+}
+## Keys a derived-stat formula in progression.json may use besides attributes.
+const DERIVED_KEYS: Array[String] = ["base", "lv", "classMod", "cap"]
+const CLASS_MODS: Array[String] = ["hpMod", "mpMod", "baseAps"]
 const OPTIONAL_FILES: Dictionary[String, String] = {
 	"items.json": "item",
 	"affixes.json": "affix",
@@ -265,10 +275,14 @@ func effect(e: Dictionary, path: String) -> void:
 			["stat", "damageVs", "trigger", "modifySkill", "economy"], path)
 	match kind:
 		"stat":
-			_check_keys(e, ["kind", "stat", "op", "value"], path)
+			_check_keys(e, ["kind", "stat", "op", "value", "when"], path)
 			_enum(e, "stat", stat_keys(), path)
 			_enum(e, "op", ["add", "mul"], path)
 			_num_or_scaling(e, "value", path)
+			var sw: Dictionary = _obj(e, "when", path, false)
+			if not sw.is_empty():
+				_check_keys(sw, ["hpBelow"], path + ".when")
+				_num(sw, "hpBelow", path + ".when", true, 0.0, 1.0)
 		"damageVs":
 			_check_keys(e, ["kind", "filter", "value"], path)
 			var f: Dictionary = _obj(e, "filter", path)
@@ -386,7 +400,7 @@ func class_def(d: Dictionary, path: String) -> void:
 	_str(d, "name", path)
 	_str(d, "name_en", path)
 	_bool(d, "enabled", path)
-	_enum(d, "tier", ["base", "advanced", "awakened", "hidden"], path)
+	_enum(d, "tier", ["starter", "base", "advanced", "awakened", "hidden"], path)
 	_str(d, "parentId", path, false)
 	_int(d, "unlockLevel", path, true, 1, 100)
 	_num(d, "hpMod", path, true, 0.1)
@@ -616,6 +630,80 @@ func legendary(d: Dictionary, path: String) -> void:
 	_str(d, "text", path)
 
 
+## GDD 2.3: one passive per attribute threshold (50 / 100 / 150).
+func attribute_passive(d: Dictionary, path: String) -> void:
+	_check_keys(d, ["id", "name", "name_en", "attribute", "threshold", "description",
+			"effects"], path)
+	_str(d, "id", path)
+	_str(d, "name", path)
+	_str(d, "name_en", path)
+	_enum(d, "attribute", ATTRIBUTES, path)
+	_int(d, "threshold", path, true, 1)
+	_str(d, "description", path, false)
+	_effects(d, "effects", path, true)
+	var effs: Array = _as_list(d.get("effects"))
+	for i: int in effs.size():
+		var e: Dictionary = _as_dict(effs[i])
+		if e.get("kind") == "stat" and ATTRIBUTES.has(e.get("stat")):
+			_err("%s.effects[%d].stat" % [path, i],
+					"threshold passives may not change attributes (thresholds read them)")
+
+
+func progression(d: Dictionary, path: String) -> void:
+	_check_keys(d, ["levelCap", "startingAttribute", "attributePointsPerLevel", "xpCurve",
+			"skillPointStartLevel", "skillPointsPerLevel", "starterClassId", "refine",
+			"derived"], path)
+	_int(d, "levelCap", path, true, 1)
+	_int(d, "startingAttribute", path, true, 0)
+	_int(d, "attributePointsPerLevel", path, true, 0)
+	var xc: Dictionary = _obj(d, "xpCurve", path)
+	_check_keys(xc, ["base", "exponent"], path + ".xpCurve")
+	_num(xc, "base", path + ".xpCurve", true, 0.0)
+	_num(xc, "exponent", path + ".xpCurve", true, 0.0)
+	_int(d, "skillPointStartLevel", path, true, 1)
+	_int(d, "skillPointsPerLevel", path, true, 0)
+	_str(d, "starterClassId", path)
+	var rf: Dictionary = _obj(d, "refine", path)
+	_check_keys(rf, ["weaponPerLevel", "armorPerLevel"], path + ".refine")
+	_num(rf, "weaponPerLevel", path + ".refine", true, 0.0)
+	_num(rf, "armorPerLevel", path + ".refine", true, 0.0)
+	var dv: Dictionary = _obj(d, "derived", path)
+	var keys: Array[String] = stat_keys()
+	var coef_keys: Array[String] = []
+	coef_keys.append_array(ATTRIBUTES)
+	coef_keys.append_array(DERIVED_KEYS)
+	for stat: Variant in dv:
+		var sp: String = "%s.derived.%s" % [path, str(stat)]
+		if not keys.has(stat) or ATTRIBUTES.has(stat):
+			_err(sp, "not a derived stat key")
+			continue
+		if not (dv[stat] is Dictionary):
+			_err(sp, "expected object")
+			continue
+		var f: Dictionary = dv[stat]
+		_check_keys(f, coef_keys, sp)
+		for k: Variant in f:
+			if k == "classMod":
+				_enum(f, "classMod", CLASS_MODS, sp)
+			elif k == "cap":
+				_num(f, "cap", sp, true, 0.0)
+			else:
+				_num(f, str(k), sp)
+
+
+## Validates a single-object config file. Returns the config (empty on bad root).
+func validate_config(file_name: String, kind: String, root: Variant) -> Dictionary:
+	_file = file_name
+	if not (root is Dictionary):
+		_err("$", "root must be an object")
+		return {}
+	var d: Dictionary = root
+	match kind:
+		"progression": progression(d, "$")
+		_: _err("$", "unknown config kind '%s'" % kind)
+	return d
+
+
 func validate_record(kind: String, d: Dictionary, path: String) -> void:
 	match kind:
 		"region": region(d, path)
@@ -629,6 +717,7 @@ func validate_record(kind: String, d: Dictionary, path: String) -> void:
 		"item": item_base(d, path)
 		"affix": affix(d, path)
 		"legendary": legendary(d, path)
+		"attribute_passive": attribute_passive(d, path)
 		_: _err(path, "unknown record kind '%s'" % kind)
 
 
@@ -728,6 +817,17 @@ func check_references(tables: Dictionary) -> void:
 		for other: Variant in _as_list(ru.get("exclusiveWith")):
 			_ref(runes, other, "rune", "%s.exclusiveWith" % id, "(rune '%s')" % id)
 
+	var passives: Dictionary = tables.get("attribute_passive", {})
+	_file = "attribute_passives.json"
+	var seen: Dictionary = {}
+	for id: String in passives:
+		var ap: Dictionary = passives[id]
+		var slot: String = "%s@%s" % [str(ap.get("attribute")), str(ap.get("threshold"))]
+		if seen.has(slot):
+			_err(id, "same attribute and threshold as '%s'" % seen[slot])
+		else:
+			seen[slot] = id
+
 	var legendaries: Dictionary = tables.get("legendary", {})
 	_file = "legendaries.json"
 	for id: String in legendaries:
@@ -740,6 +840,18 @@ func check_references(tables: Dictionary) -> void:
 			_ref(regions, x, "region", "%s.sources.regions" % id, who)
 		for x: Variant in _as_list(src.get("monsters")):
 			_ref(monsters, x, "monster", "%s.sources.monsters" % id, who)
+
+
+## configs: kind -> config object. Checks ids that configs point at.
+func check_config_references(configs: Dictionary, tables: Dictionary) -> void:
+	var prog: Dictionary = _as_dict(configs.get("progression"))
+	_file = "progression.json"
+	if prog.has("starterClassId"):
+		var classes: Dictionary = tables.get("class", {})
+		if _ref(classes, prog["starterClassId"], "class", "starterClassId", "(progression)"):
+			var c: Dictionary = classes[prog["starterClassId"]]
+			if c.get("tier") != "starter":
+				_err("starterClassId", "class '%s' is not tier starter" % prog["starterClassId"])
 
 
 ## Shape errors are already reported by the record validators; reference checks

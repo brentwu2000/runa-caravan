@@ -34,3 +34,16 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-21 | spore_puff 英文顯示名改為 "Puffball"（id 依 GDD 不變） | 避免英文名與參考作品的同名怪物撞名 |
 | 2026-12-21 | data/*.json 是唯一來源，直接手改（M1 初版由一次性腳本產生，腳本不保留） | 符合 CLAUDE.md 規則 4「JSON 好 diff、好批次調整」 |
 | 2026-12-21 | 存檔時 RNG `seed`/`state` 以字串存（M6 實作） | 64 位元整數經 JSON 會變 float，超過 2^53 失去精度 |
+| 2026-12-21 | 新增起始職業 `recruit`（見習生，tier `starter`，各修正 1.0）；6 個基礎職業 `parentId: recruit`，轉職條件 = 目標 `parentId` 是目前職業、等級 ≥ `unlockLevel`、`enabled` | GDD「Lv 10 轉基礎職業」沒定義轉職前的狀態；用資料表達職業樹，進階 / 覺醒職業沿用同一規則 |
+| 2026-12-21 | 等級、配點、經驗曲線、技能點、精煉加成、GDD 2.2 衍生公式係數全部放 `data/progression.json`（單一物件設定檔，`Schema.CONFIG_FILES`） | CLAUDE.md 規則 4：數值不寫死在邏輯裡；公式寫成「base + Σ係數×屬性 + lv係數×等級，再乘職業修正、套上限」，sim 調整時只改 JSON |
+| 2026-12-21 | 屬性 = floor((5 + 配點 + Σadd) × (1 + Σmul))；衍生數值 = (公式 + Σadd) × (1 + Σmul) 後再套上限（aps 5、暴擊 0.75） | 屬性是整數；上限放最後才不會被乘法項突破 |
+| 2026-12-21 | 門檻被動放 `data/attribute_passives.json`；先算屬性（含裝備）再判定門檻，門檻被動不得修改屬性（schema 擋） | 避免「屬性 → 被動 → 屬性」循環 |
+| 2026-12-21 | 門檻被動表達方式：str 用新 stat `basicDoubleChance`；agi 用 `apsOverflowFlee`（每 1.0 溢出攻速給的閃避點數 = 10）；vit 用 stat 效果的新條件 `when.hpBelow`；int 用 `cooldownReduction`；dex 用新 stat `defIgnore`；luk 用 trigger on crit → extraLootRoll | 「1% 閃避」對應 GDD 5.2 命中公式中 1 點 flee = 1% 命中率；能用既有 DSL 的就不加新 kind |
+| 2026-12-21 | 精煉：武器 atk/matk ×(1 + 精煉×0.04)；防具只有 def ×(1 + 精煉×0.03)，mdef 不受精煉影響 | 照 GDD 9.5 字面 |
+| 2026-12-21 | 裝備在 M4 前暫以 `{atk, matk, def, mdef, refine, effects, cards}` 字典表示；詞綴假設已擲成 effects | M2 只需要能算數值；M4 定義物品時再收斂 |
+| 2026-12-21 | `collect_effects` 只收被動技能的效果；主動技能自己的 effects（施放 / 命中時）由 M3 戰鬥在施放時處理；符文以 skillId → 符文記錄 列表放在 EffectSet.skill_runes | 主動技能效果不是常駐效果 |
+| 2026-12-21 | 自動配點：每點給「目標比例 × 已配總點 − 已配點」最大的屬性，平手依 str/agi/vit/int/dex/luk 順序 | 決定性、不用 RNG，任何時刻都接近目標比例 |
+| 2026-12-21 | 技能點 = max(0, 等級 − 1) 點（Lv 2 起每級 1）；轉職前的點數保留到轉職後使用；技能可學範圍 = 目前職業與其祖先職業 | GDD 2.4 |
+| 2026-12-21 | 洗點（`reset_attributes` / `reset_skills`）只做歸還點數，每日免費與 `1000 × lv` 金幣收費由呼叫端（M6 營地）處理 | 經濟系統還沒做 |
+| 2026-12-21 | MVP 技能資料沒有前置條件（GDD 4.3 未列），`requires` 檢查以測試用資料夾驗證 | 不自行發明技能樹 |
+| 2026-12-21 | 戰鬥（M3）取角色效果要用 `Stats.compute()["effects"]`（含門檻被動），不能只用 `Effects.collect_effects()`；agi 溢出閃避加在 flee 的乘法項之後 | 門檻被動要先算屬性才知道；溢出閃避是固定換算，不受 flee% 加成 |
