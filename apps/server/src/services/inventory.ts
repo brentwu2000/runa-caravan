@@ -116,14 +116,22 @@ export async function createItems(
   return rows.map((r) => toRecord({ ...r, data: r.data as Prisma.JsonValue }));
 }
 
+export interface EscrowOption {
+  /** Allow items escrowed by the marketplace (location 'market' / 'mail'). Only
+   *  services/market.ts passes true; every other caller gets 409 ITEM_IN_MARKET. */
+  escrow?: boolean;
+}
+
 /**
  * Loads items by id that belong to `ownerId`, locking the rows. Any id that does not exist
  * or belongs to someone else -> ITEM_NOT_FOUND (both cases look the same to the caller).
+ * Escrowed items -> ITEM_IN_MARKET unless `opts.escrow`.
  */
 export async function getOwnedItems(
   tx: LockedTx,
   ownerId: string,
   ids: readonly string[],
+  opts: EscrowOption = {},
 ): Promise<ItemRecord[]> {
   assertLocked(tx, ownerId);
   const unique = [...new Set(ids)];
@@ -138,6 +146,9 @@ export async function getOwnedItems(
     FOR UPDATE`;
   if (rows.length !== unique.length) {
     throw new AppError(404, 'ITEM_NOT_FOUND', 'item not found');
+  }
+  if (opts.escrow !== true && rows.some((r) => r.location === 'market' || r.location === 'mail')) {
+    throw new AppError(409, 'ITEM_IN_MARKET', 'the item is listed on the marketplace');
   }
   const byId = new Map(rows.map((r) => [r.id, toRecord(r)]));
   return unique.map((id) => byId.get(id) as ItemRecord);
@@ -173,10 +184,11 @@ export async function transferItem(
   toId: string,
   location: ItemLocation,
   reason: string,
+  opts: EscrowOption = {},
 ): Promise<ItemRecord> {
   assertLocked(tx, toId);
   if (location === 'equipped') throw new Error('inventory: transfer cannot equip');
-  const [rec] = await getOwnedItems(tx, fromId, [itemId]);
+  const [rec] = await getOwnedItems(tx, fromId, [itemId], opts);
   if (rec === undefined) throw new AppError(404, 'ITEM_NOT_FOUND', 'item not found');
   await tx.item.update({
     where: { id: itemId },
@@ -210,8 +222,9 @@ export async function modifyItem(
   itemId: string,
   patch: ItemPatch,
   reason: string,
+  opts: EscrowOption = {},
 ): Promise<ItemRecord> {
-  const [rec] = await getOwnedItems(tx, ownerId, [itemId]);
+  const [rec] = await getOwnedItems(tx, ownerId, [itemId], opts);
   if (rec === undefined) throw new AppError(404, 'ITEM_NOT_FOUND', 'item not found');
   const item = stripUid(patch.item ?? rec.item);
   const location = patch.location ?? rec.location;

@@ -29,3 +29,4 @@ export * from './mvp.js';
 export * from './chat.js';
 export * from './guildBoss.js';
 export * from './guild.js';
+export * from './market.js';

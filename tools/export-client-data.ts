@@ -94,7 +94,12 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
     ui.push({ id: 'autoCast', maxSkills: Math.floor(combat.autoCast.maxSkills) });
   }
   const online = files['online.json'] as
-    { guild?: GuildConfig; guildBoss?: { monsterId: string; attemptsPerDay: number } } | undefined;
+    | {
+        guild?: GuildConfig;
+        guildBoss?: { monsterId: string; attemptsPerDay: number };
+        market?: MarketConfig;
+      }
+    | undefined;
   const guild = online?.guild;
   if (guild !== undefined) {
     // hints the guild page shows next to its inputs (the server checks them again)
@@ -118,6 +123,17 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
       levels: t.levels.map((l) => ({ cost: l.cost, text: techText(l.effects) })),
     }));
   }
+  const market = online?.market;
+  if (market !== undefined) {
+    // what the market page offers in its pickers (ids only: floors, ceilings and the fee
+    // come from the server's GET /market/quote and listing answers)
+    ui.push({
+      id: 'market',
+      materials: Object.keys(market.materials),
+      equipmentRarities: market.equipmentRarities,
+      maxQuantity: market.maxQuantity,
+    });
+  }
   if (ui.length > 0) out['ui.json'] = ui;
   return out;
 }
@@ -127,6 +143,12 @@ interface GuildTechEffect {
   stat?: string;
   op?: string;
   value?: unknown;
+}
+
+interface MarketConfig {
+  materials: Record<string, number>;
+  equipmentRarities: string[];
+  maxQuantity: number;
 }
 
 interface GuildConfig {

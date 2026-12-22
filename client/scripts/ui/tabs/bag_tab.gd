@@ -1,7 +1,8 @@
 class_name BagTab
 extends PanelTab
 ## Bag (GDD 9.6 / 9.7): item list, details, quick compare (POST /sim/preview), identify,
-## equip, salvage, and the pickup filter editor (PUT /items/filter).
+## equip, salvage, list on the market (opens the market page's form), and the pickup
+## filter editor (PUT /items/filter).
 
 var list: ItemList
 var item_ids: Array[String] = []
@@ -53,6 +54,7 @@ func _build() -> void:
 	row2.add_child(UiTheme.button("鑑定（金幣）", func() -> void: identify_selected("gold")))
 	row2.add_child(UiTheme.button("鑑定（卷軸）", func() -> void: identify_selected("scroll")))
 	act.add_child(UiTheme.button("分解所選物品", func() -> void: salvage_selected()))
+	act.add_child(UiTheme.button("上架到交易所", func() -> void: list_selected()))
 	compare_label = UiTheme.label("", 13)
 	compare_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	act.add_child(compare_label)
@@ -180,6 +182,17 @@ func salvage_selected() -> void:
 	if panel.report(r, "分解完成：精煉礦 +%d" % Js.i(r.body(), "ore")):
 		_selected_ids.clear()
 		refresh()
+
+
+## Opens the market page's listing form with the selected item.
+func list_selected() -> void:
+	var id: String = _first()
+	var market: MarketTab = panel.page("market") as MarketTab
+	if id.is_empty() or market == null:
+		panel.show_status(ErrorMessages.text("NO_SELECTION"), false)
+		return
+	panel.select_tab("market")
+	market.prepare_item(id)
 
 
 # ------------------------------------------------------------------ filter editor

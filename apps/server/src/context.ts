@@ -8,11 +8,13 @@ import type { Idempotency } from './middleware/idempotency.js';
 import type { RateLimiter } from './middleware/rateLimit.js';
 import type { MvpScheduler } from './jobs/mvpScheduler.js';
 import type { GuildBossWeekly } from './jobs/guildBossWeekly.js';
+import type { MarketExpiry } from './jobs/marketExpiry.js';
 import type { ChatService } from './services/chat.js';
 import type { EfficiencyService } from './services/efficiency.js';
 import type { GuildService } from './services/guild.js';
 import type { GuildBossService } from './services/guildBoss.js';
 import type { LeaderboardService } from './services/leaderboard.js';
+import type { MarketService } from './services/market.js';
 import type { MvpService } from './services/mvp.js';
 import type { WsHub } from './ws/hub.js';
 
@@ -38,4 +40,6 @@ export interface AppContext {
   guilds: GuildService;
   guildBoss: GuildBossService;
   guildBossWeekly: GuildBossWeekly;
+  market: MarketService;
+  marketExpiry: MarketExpiry;
 }

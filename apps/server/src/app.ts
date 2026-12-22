@@ -15,6 +15,7 @@ import type { Db } from './db/client.js';
 import type { LoadedGameData } from './gameData.js';
 import { errorResponse } from './http.js';
 import { GuildBossWeekly } from './jobs/guildBossWeekly.js';
+import { MarketExpiry } from './jobs/marketExpiry.js';
 import { MvpScheduler } from './jobs/mvpScheduler.js';
 import { Idempotency } from './middleware/idempotency.js';
 import { RateLimiter } from './middleware/rateLimit.js';
@@ -23,6 +24,7 @@ import { authRoutes } from './routes/auth.js';
 import { cardRoutes } from './routes/cards.js';
 import { chatRoutes } from './routes/chat.js';
 import { guildRoutes } from './routes/guilds.js';
+import { marketRoutes } from './routes/market.js';
 import { idleRoutes } from './routes/idle.js';
 import { itemRoutes } from './routes/items.js';
 import { leaderboardRoutes } from './routes/leaderboards.js';
@@ -36,6 +38,7 @@ import { ChatService } from './services/chat.js';
 import { EfficiencyService } from './services/efficiency.js';
 import { GuildService } from './services/guild.js';
 import { GuildBossService } from './services/guildBoss.js';
+import { MarketService } from './services/market.js';
 import { LeaderboardService } from './services/leaderboard.js';
 import { MvpService } from './services/mvp.js';
 import { WsHub } from './ws/hub.js';
@@ -207,6 +210,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     boss: guildBoss,
     log,
   });
+  const market = new MarketService({ db: deps.db, data: deps.game.data, now, hub, log });
+  const marketExpiry = new MarketExpiry({
+    redis: deps.redis,
+    prefix: keyPrefix,
+    intervalSec: deps.game.data.online.market.expiryCheckIntervalSec,
+    market,
+    log,
+  });
   const mvpScheduler = new MvpScheduler({
     db: deps.db,
     redis: deps.redis,
@@ -240,6 +251,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     guilds,
     guildBoss,
     guildBossWeekly,
+    market,
+    marketExpiry,
   };
   app.decorate('rune', ctx);
 
@@ -256,6 +269,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook('onClose', async () => {
     mvpScheduler.stop();
     guildBossWeekly.stop();
+    marketExpiry.stop();
     await hub.close();
     await ctx.efficiency.close();
   });
@@ -272,6 +286,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   leaderboardRoutes(app, ctx);
   chatRoutes(app, ctx);
   guildRoutes(app, ctx);
+  marketRoutes(app, ctx);
   adminRoutes(app, ctx, deps.adminToken);
   wsRoutes(app, ctx);
   await app.ready();

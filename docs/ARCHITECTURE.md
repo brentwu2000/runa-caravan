@@ -112,13 +112,16 @@ rune-caravan/
 | POST | /guilds/:id/boss/attack | 公會 Boss 挑戰（每人每日 3 次，台灣時間換日；資料庫強制） | 10 / 分 |
 | GET | /guilds/:id/boss | 公會 Boss 狀態：本週血量、今日剩餘次數、公會內排名、上次週結算獎勵 | 60 / 分 |
 | GET | /leaderboards/guildboss | 公會 Boss 週榜（公會本週總傷害，`?week=YYYY-Www`） | 30 / 分 |
-| GET | /market/search | 交易所搜尋（分頁） | 60 / 分 |
-| POST | /market/list | 上架 | 20 / 時 |
-| POST | /market/buy | 購買 | 30 / 日（筆數） |
-| POST | /market/cancel | 下架 | 30 / 時 |
+| GET | /market/search | 交易所搜尋（分頁，只列未過期的 active）：`?kind=item\|material\|rune&slot=&rarity=&goodsId=&minIlvl=&maxIlvl=&minPrice=&maxPrice=&sort=price_asc\|price_desc\|newest&page=` → `{serverTime, page, pageSize, total, listings[]}`（`serverTime` 供沒有 WS 對時的客戶端跑倒數） | 60 / 分 |
+| GET | /market/mine | 自己的掛單（託管中在前，再列最近 30 筆已結束）、`openCount/maxOpen`、今日已購 `boughtToday/dailyPurchaseCap`、`feePct`、上架條件與 `canList`、`dayResetsAt`、`serverTime` | 60 / 分 |
+| GET | /market/quote | 上架前的價格範圍：`?kind=item&itemId=` 或 `?kind=material\|rune&goodsId=&quantity=`，可加 `&price=` → `{minPrice, maxPrice, medianUnit, feePct, price, fee, net}`（fee / net 由伺服器以 core `marketFee` 試算，未帶 price 時為 null）。先跑與 POST /market/list 相同的拒絕檢查（上架條件、稀有度、綁定、魂卡、穿戴中、已在交易所、不可交易），不可上架時回相同錯誤碼 | 60 / 分 |
+| POST | /market/list | 上架（body `{kind:'item', itemId, price}` 或 `{kind:'material'\|'rune', goodsId, quantity, price}`；`card` 一律拒絕）；物品移到 `market` 位置託管 | 20 / 時 |
+| POST | /market/buy | 購買（body `{listingId}`）；每日筆數上限由資料庫強制（`MARKET_DAILY_LIMIT`） | 30 / 分 |
+| POST | /market/cancel | 下架（body `{listingId}`）；也用來領回過期但當時背包滿的物品 | 30 / 時 |
 | POST | /chat/report | 檢舉訊息（body `{messageId, reason?}`） | 20 / 日 |
 | POST | /admin/chat/mute · /admin/chat/unmute · /admin/chat/review | 管理：禁言（hour / day / permanent）、解禁、標記已審核（標頭 `x-admin-token`，未設 `ADMIN_TOKEN` 時不存在） | 120 / 分 / IP |
 | GET | /admin/chat/reports | 管理：近 7 天檢舉（依被檢舉帳號分組）與自動禁言審核清單 | 120 / 分 / IP |
+| GET | /admin/market/flags | 管理：交易所審核清單（同一對帳號 7 日內互相成交 ≥ 3 筆，`market_flags`） | 120 / 分 / IP |
 | POST | /admin/mvp/spawn | 管理：立刻讓某張地圖的 MVP 出現 | 120 / 分 / IP |
 | PATCH | /me/name | 改名（30 天一次） | — |
 
@@ -142,7 +145,8 @@ rune-caravan/
 | `chat.muted` | 自己被禁言（until） |
 | `error` | 訊息被拒（code、message、replyTo、clientId、retryAfterSec） |
 | `guild.update` | 公會變動（只給成員與當事人）：`{guildId, reason, accountId, by, boss?}`，reason 見 `routes/guilds.schema.ts`；`boss` 為挑戰後的血量池與該次傷害 |
-| `market.sold` | 自己的掛單成交 |
+| `market.sold` | 自己的掛單成交（只給賣家）：`{listingId, kind, goodsId, quantity, price, fee, net}`，隨後 `state.invalidate {reason:'market.sold'}` |
+| `market.expired` | 自己的掛單過期（只給賣家）：`{listingId, returned}`；`returned=false` 表示背包滿、物品仍託管，可用 `/market/cancel` 領回；退回時另送 `state.invalidate {reason:'market.expired'}` |
 | `server.notice` | 維護公告 |
 | `state.invalidate` | 伺服器端狀態變了（例如交易成交），客戶端重抓 `/me` |
 
@@ -167,7 +171,8 @@ rune-caravan/
 | `item_audit` | itemId, action (`create`/`destroy`/`transfer`/`modify`), fromPlayer, toPlayer, reason, at |
 | `guilds` / `guild_members` / `guild_applications` / `guild_donations` / `guild_techs` | 名稱在未解散公會中唯一（不分大小寫）；每人一個公會；每公會一位會長（部分唯一索引） |
 | `guild_boss_weeks` / `guild_boss_attacks` / `guild_boss_rewards` | 週（台灣 ISO 週）血量池與階段；每次挑戰（帳號＋日＋序號唯一）；週結算發獎（公會＋週＋帳號主鍵，冪等） |
-| `market_listings` | id, sellerId, itemId (unique), price, status, createdAt, expiresAt, soldAt, buyerId |
+| `market_listings` | id, sellerId, kind (`item`/`material`/`rune`), itemId（託管中唯一，部分索引）, goodsId, quantity, slot/rarity/ilvl（搜尋）, snapshot, priceKey, price, fee, status (`active`/`sold`/`cancelled`/`expired`), createdAt, expiresAt, closedAt（託管結束；過期但背包滿時為 null）, soldAt, buyerId, retryAt（背包滿時下次重試退回的時間）；成交紀錄也是價格上限的 7 日中位數來源（每對帳號不分方向只算一票，且需 ≥ 3 名不同買家與賣家、≥ 5 個不同帳號對；上限另有回收價 × 200 的絕對封頂，見 core `marketPriceRange`）與每日購買計數 |
+| `market_flags` | id, accountA < accountB, trades, gold, firstAt, lastAt；同一對帳號在 `reviewPairDays` 內互相成交達 `reviewPairTrades` 筆時寫入的審核清單（不自動處罰） |
 | `chat_messages` | channel, senderId, text, at（保留 30 天） |
 | `chat_reports` / `moderation_actions` | |
 | `idempotency_keys` | accountId, key, responseJson, createdAt（保留 24 小時） |
@@ -175,7 +180,8 @@ rune-caravan/
 
 規則：
 - 會改玩家資源的操作，一律在單一資料庫交易內完成，並 `SELECT ... FOR UPDATE` 鎖住 `players` 那一列；`players.stateVersion` 每次 +1。
-- 鎖順序固定：`players` 列（多人時依帳號 id 遞增）→ `guilds` 列 → `guild_boss_weeks` 列 / `mvp_events` 列；不可反向。
+- 鎖順序固定：`players` 列（多人時依帳號 id 遞增）→ `guilds` 列 → `guild_boss_weeks` 列 / `mvp_events` 列 / `market_listings` 列；不可反向。
+- 位置 `market` 的物品（交易所託管）只有 `services/market.ts` 能動；其他 API 拿到會回 `ITEM_IN_MARKET`。
 - 物品只能透過 `services/inventory.ts` 的函式建立、銷毀、轉移，函式內必寫 `item_audit`。
 - 遷移用 `prisma migrate`；正式環境只跑 `migrate deploy`。
 
@@ -196,7 +202,7 @@ rune-caravan/
 | 工作 | 頻率 |
 | --- | --- |
 | MVP 排程與窗口結束 | 每 10 秒檢查 |
-| 交易所過期下架 | 每 5 分鐘 |
+| 交易所過期下架（每輪最多 `expiryBatchSize` 筆，新過期的優先；退回賣家；背包滿則保留託管、`expiryRetrySec` 後重試） | 每 5 分鐘（`market.expiryCheckIntervalSec`），Redis 鎖 |
 | 公會 Boss 週結算與重置 | 每 60 秒檢查已結束的週（週一 00:00 Asia/Taipei 換週即重置），Redis 鎖 |
 | 排行榜週重置 | 每週一 00:00 Asia/Taipei |
 | 經濟日報表 | 每日 00:05 |

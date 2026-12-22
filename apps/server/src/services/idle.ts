@@ -211,6 +211,16 @@ export async function settleIdle(
       gameDataVersion: deps.dataVersion,
     },
   });
+  // play time (GDD 15.4 market condition): the settled span, capped like the settlement
+  const playedSec = Math.floor(
+    Math.min(now - last, data.online.settle.maxOfflineHours * 3600_000) / 1000,
+  );
+  if (playedSec > 0) {
+    await tx.account.update({
+      where: { id: accountId },
+      data: { playSeconds: { increment: playedSec } },
+    });
+  }
 
   return {
     result,

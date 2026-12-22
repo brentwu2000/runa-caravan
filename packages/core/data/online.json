@@ -196,6 +196,36 @@
     },
     "blocklist": ["badword", "scamlink", "代練", "外掛", "賣金幣"]
   },
+  "market": {
+    "feePct": 5,
+    "listMinLevel": 20,
+    "listMinPlayHours": 10,
+    "maxOpenListings": 10,
+    "listingHours": 48,
+    "dailyPurchaseCap": 30,
+    "priceHistoryDays": 7,
+    "ceilingMedianMult": 10,
+    "ceilingNoHistoryMult": 50,
+    "ceilingMinDistinctTraders": 3,
+    "ceilingMinDistinctPairs": 5,
+    "ceilingMaxFloorMult": 200,
+    "reviewPairTrades": 3,
+    "reviewPairDays": 7,
+    "equipmentRarities": ["magic", "rare"],
+    "materials": {
+      "refine_ore": 2,
+      "guardStone": 200,
+      "soulCrystal": 150,
+      "diamondChisel": 300,
+      "identifyScroll": 100
+    },
+    "runeFloor": 500,
+    "maxQuantity": 999,
+    "pageSize": 20,
+    "expiryCheckIntervalSec": 300,
+    "expiryBatchSize": 200,
+    "expiryRetrySec": 900
+  },
   "account": {
     "partySize": 3,
     "startMapId": "wheatfield_1",

@@ -191,6 +191,16 @@ describe('reference checks', () => {
     });
     expect(errs).toEqual([]);
   });
+
+  it('market materials must be known material ids', () => {
+    const files = loadFiles();
+    const market = (files['online.json'] as { market: { materials: Record<string, number> } })
+      .market;
+    market.materials['moon_dust'] = 10;
+    expect(parseGameData(files).errors).toContain(
+      "online.json: market.materials.moon_dust -> unknown material 'moon_dust' (online)",
+    );
+  });
 });
 
 describe('record shapes', () => {

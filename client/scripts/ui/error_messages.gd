@@ -127,12 +127,29 @@ const TABLE: Dictionary = {
 	"GUILD_TECH_MAX_LEVEL": "這項科技已達最高等級",
 	"GUILD_BOSS_NO_ATTEMPTS": "今天的公會 Boss 挑戰次數已用完（台灣時間 0 點重置）",
 	"GUILD_BOSS_WEEK_CLOSED": "本週公會 Boss 正在結算，請稍後再試",
+	# marketplace (GDD 15.4)
+	"ITEM_IN_MARKET": "這件物品正在交易所上架中，請先下架",
+	"MARKET_LEVEL_TOO_LOW": "旅團等級不足，還不能在交易所上架",
+	"MARKET_PLAYTIME_TOO_LOW": "帳號累計遊玩時間不足，還不能在交易所上架",
+	"MARKET_LISTING_LIMIT": "同時上架的掛單已達上限",
+	"MARKET_ITEM_EQUIPPED": "請先卸下這件裝備再上架",
+	"MARKET_ITEM_BOUND": "帳號綁定或插有魂卡的物品不能交易",
+	"MARKET_ITEM_RARITY": "只有魔法與稀有裝備可以上架（史詩以上不能交易）",
+	"MARKET_GOODS_NOT_TRADABLE": "這項物品不能在交易所交易",
+	"MARKET_PRICE_TOO_LOW": "售價低於允許的最低價",
+	"MARKET_PRICE_TOO_HIGH": "售價高於允許的最高價",
+	"MARKET_LISTING_NOT_FOUND": "找不到這筆掛單",
+	"MARKET_LISTING_UNAVAILABLE": "這筆掛單已經售出、下架或過期",
+	"MARKET_OWN_LISTING": "不能購買自己的掛單",
+	"MARKET_DAILY_LIMIT": "今天的購買筆數已達上限（台灣時間 0 點重置）",
+	"NOT_ENOUGH_RUNES": "持有的符文數量不足",
 	# client-side checks
 	"CHAT_OFFLINE": "即時連線中斷，訊息沒有送出",
 	"CHAT_NO_ACK": "訊息沒有得到伺服器回應，請再送一次",
 	"FILTER_TOO_MANY_RULES": "過濾規則最多 32 條",
 	"FILTER_BAD_ACTION": "過濾規則的動作不正確",
 	"NO_SELECTION": "請先選擇物品或隊員",
+	"MARKET_QUOTE_REQUIRED": "請先查詢這項物品允許的價格範圍",
 }
 
 

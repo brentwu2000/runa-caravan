@@ -31,7 +31,8 @@ describe('export-client-data', () => {
       expect(out[name]).toBeUndefined();
     }
     expect(out['rarities.json']).toBeDefined();
-    // the auto-cast slot count (skills page layout) and the guild page's input hints
+    // the auto-cast slot count (skills page layout), the guild page's input hints and the
+    // market page's pickers (ids, no prices)
     expect(out['ui.json']).toEqual([
       { id: 'autoCast', maxSkills: 4 },
       {
@@ -43,6 +44,12 @@ describe('export-client-data', () => {
         donationGold: 100,
         donationGuildCoin: 1,
         bossMonsterId: 'hollow_warden',
+      },
+      {
+        id: 'market',
+        materials: ['refine_ore', 'guardStone', 'soulCrystal', 'diamondChisel', 'identifyScroll'],
+        equipmentRarities: ['magic', 'rare'],
+        maxQuantity: 999,
       },
     ]);
   });

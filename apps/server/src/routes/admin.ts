@@ -141,6 +141,12 @@ export function adminRoutes(
     }),
   );
 
+  // market review list (GDD 15.6): account pairs that trade with each other repeatedly
+  app.get(
+    '/v1/admin/market/flags',
+    handle(async () => ({ flags: await ctx.market.flags() })),
+  );
+
   // spawn an MVP now (testing / live events)
   app.post(
     '/v1/admin/mvp/spawn',

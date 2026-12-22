@@ -383,6 +383,25 @@ export function checkReferences(
       );
     });
   }
+  const market = configs.online?.market;
+  if (market !== undefined && guild !== undefined && guild.coinMaterialId in market.materials) {
+    err('market.materials', `guild currency ${guild.coinMaterialId} is not tradable (online)`);
+  }
+  // tradable materials must be ids the game actually grants or spends (players.materials keys)
+  const loot = configs.loot;
+  if (market !== undefined && loot !== undefined) {
+    const known = new Set<string>([
+      loot.materialId,
+      ...Object.keys(loot.rerollCost),
+      ...Object.keys(loot.socketCost),
+      ...Object.keys(loot.identifyScrollCost),
+      ...Object.keys(loot.guardCost),
+      ...(gb?.weeklyRewards.flatMap((w) => Object.keys(w.materials)) ?? []),
+    ]);
+    for (const id of Object.keys(market.materials)) {
+      if (!known.has(id)) err(`market.materials.${id}`, `unknown material '${id}' (online)`);
+    }
+  }
   const acct = configs.online?.account;
   if (acct !== undefined) {
     ref(maps, acct.startMapId, 'map', 'account.startMapId', '(online)');

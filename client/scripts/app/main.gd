@@ -10,6 +10,7 @@ extends Control
 ## --acceptance=m9 (runs PanelAcceptance: a fresh guest account driven through the panel;
 ## see scripts/app/panel_acceptance.gd), --acceptance=m10 (OnlineAcceptance, with
 ## --session=<name> per instance), --acceptance=m11 (GuildAcceptance, two instances),
+## --acceptance=m12 (MarketAcceptance, two instances with --role=a|b),
 ## --session=<name> (own login file, see session.gd).
 ##
 ## M10: once the session is online the WebSocket starts (Ws autoload); Online wires MVP,
@@ -57,6 +58,11 @@ var _mvp_btn: Button
 var _marquee_clip: Control
 var _marquee_label: Label
 var _flash_tween: Tween = null
+## Marketplace toast (M12): a static notice on the strip, hidden at this local ms.
+var _toast: PanelContainer
+var _toast_label: Label
+var _toast_until_ms: int = 0
+const TOAST_MS: int = 8000
 var _hud_box: StyleBoxFlat
 var _session_state: SessionMachine.State = SessionMachine.State.STOPPED
 var _mvp_tick: float = 0.0
@@ -91,6 +97,7 @@ func _ready() -> void:
 	online.play_attempt.connect(_on_play_attempt)
 	online.play_guild_boss.connect(_on_play_guild_boss)
 	online.mvp.changed.connect(_update_mvp_row)
+	online.market_notice.connect(_show_toast)
 	_on_state(m.state)
 	if _acceptance == "m9":
 		var drv: PanelAcceptance = PanelAcceptance.new()
@@ -107,6 +114,11 @@ func _ready() -> void:
 		drv11.name = "GuildAcceptance"
 		add_child(drv11)
 		drv11.begin(self)
+	elif _acceptance == "m12":
+		var drv12: MarketAcceptance = MarketAcceptance.new()
+		drv12.name = "MarketAcceptance"
+		add_child(drv12)
+		drv12.begin(self)
 	Session.start()
 
 
@@ -154,6 +166,16 @@ func _build() -> void:
 	_marquee_label.clip_text = false
 	_marquee_label.add_theme_color_override("font_color", Color("ffd24a"))
 	_marquee_clip.add_child(_marquee_label)
+
+	_toast = PanelContainer.new()
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.05, 0.1, 0.85), Color("8fdc6a"), 1, 3))
+	_toast.visible = false
+	add_child(_toast)
+	_toast_label = _small_label("")
+	_toast_label.clip_text = true
+	_toast_label.add_theme_color_override("font_color", Color("8fdc6a"))
+	_toast.add_child(_toast_label)
 
 	_hud = PanelContainer.new()
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
@@ -321,6 +343,8 @@ func _layout(view: Vector2) -> void:
 		_stage.configure(Rect2(0, 0, view.x - hw - 8, view.y), 2.0)
 		_marquee_clip.position = Vector2(0, 0)
 		_marquee_clip.size = Vector2(view.x - hw - 8, 16)
+		_toast.position = Vector2(4, 18)
+		_toast.size = Vector2(minf(560, view.x - hw - 16), 18)
 	else:
 		var bar: float = WindowModes.MINI_BAR
 		_mini_bar.position = Vector2(4, 0)
@@ -333,6 +357,8 @@ func _layout(view: Vector2) -> void:
 		_stage.configure(Rect2(0, bar, view.x, view.y - bar - 6), 2.0)
 		_marquee_clip.position = Vector2(0, bar)
 		_marquee_clip.size = Vector2(view.x, 16)
+		_toast.position = Vector2(4, bar + 18)
+		_toast.size = Vector2(view.x - 124, 18)
 		_opacity_btn.text = "%d%%" % roundi(mini_opacity * 100)
 	if strip:
 		_band.color = BAND_COLOR
@@ -580,6 +606,16 @@ func _update_mvp_row() -> void:
 	_mvp_btn.disabled = not Js.b(ev, "canChallenge")
 
 
+## M12: a marketplace notice (own listing sold / expired) shows on the strip for a few
+## seconds (a fixed toast, not the scrolling marquee; the full text is in the tooltip and
+## the market page).
+func _show_toast(text: String) -> void:
+	_toast_label.text = text
+	_toast.tooltip_text = text
+	_toast.visible = true
+	_toast_until_ms = Time.get_ticks_msec() + TOAST_MS
+
+
 func _update_marquee() -> void:
 	var now: int = Time.get_ticks_msec()
 	var text: String = online.marquee.update(now)
@@ -604,6 +640,8 @@ func _process(delta: float) -> void:
 		Engine.max_fps = target
 	if online != null:
 		_update_marquee()
+		if _toast.visible and Time.get_ticks_msec() >= _toast_until_ms:
+			_toast.visible = false
 		_mvp_tick += delta
 		if _mvp_tick >= 0.5:
 			_mvp_tick = 0.0

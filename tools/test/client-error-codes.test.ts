@@ -49,14 +49,18 @@ const ADMIN_ONLY = new Set([
 // already covered.
 const PENDING_CLIENT_M11 = new Set<string>([]);
 
+// M12 marketplace codes: empty, the M12 client half (market page) covers them.
+const PENDING_CLIENT_M12 = new Set<string>([]);
+const PENDING = new Set([...PENDING_CLIENT_M11, ...PENDING_CLIENT_M12]);
+
 describe('client error messages', () => {
   it('cover every server error code', () => {
     const table = readFileSync(join(ROOT, 'client/scripts/ui/error_messages.gd'), 'utf8');
     const codes = [...serverCodes()];
     expect(codes.length).toBeGreaterThan(40);
     const missing = codes.filter((c) => !table.includes(`"${c}":`));
-    expect(missing.filter((c) => !ADMIN_ONLY.has(c) && !PENDING_CLIENT_M11.has(c))).toEqual([]);
+    expect(missing.filter((c) => !ADMIN_ONLY.has(c) && !PENDING.has(c))).toEqual([]);
     // a pending code that the client already covers must leave the pending list
-    expect([...PENDING_CLIENT_M11].filter((c) => !missing.includes(c))).toEqual([]);
+    expect([...PENDING].filter((c) => !missing.includes(c))).toEqual([]);
   });
 });

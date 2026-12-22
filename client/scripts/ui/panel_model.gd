@@ -240,6 +240,27 @@ func apply_map(body: Dictionary) -> void:
 	changed.emit()
 
 
+## Market write answer (POST /market/list, cancel, buy): the caller's gold, materials and
+## runes after the write; a listed item left the bag (escrow), a cancelled / claimed / bought
+## item (`item`) is in the bag now. An older stateVersion is ignored.
+func apply_market(body: Dictionary) -> void:
+	if Js.i(body, "stateVersion") < state_version:
+		return
+	gold = Js.i(body, "gold", gold)
+	if body.has("materials"):
+		materials = Js.dict(body, "materials").duplicate()
+	if body.has("runes"):
+		runes = Js.dict(body, "runes").duplicate()
+	var listing: Dictionary = Js.dict(body, "listing")
+	if Js.s(listing, "status") == "active" and Js.b(listing, "mine"):
+		_remove_from_bag(Js.s(Js.dict(listing, "item"), "id"))
+	var item: Dictionary = Js.dict(body, "item")
+	if not item.is_empty() and find_item(Js.s(item, "id")).is_empty():
+		bag.append(item.duplicate(true))
+	state_version = Js.i(body, "stateVersion")
+	changed.emit()
+
+
 ## GuildActionResponse.state {stateVersion, gold, materials} (create, donate): the
 ## resources the server left after the write; null / {} = unchanged.
 func apply_guild_state(st: Dictionary) -> void:

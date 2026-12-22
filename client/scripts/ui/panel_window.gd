@@ -2,12 +2,12 @@ class_name PanelWindow
 extends Window
 ## Management panel (GDD 12: 1280x720, its own OS window). Tabs: bag, equipment & stats
 ## (with class change), skills & runes, soul cards, smithy, maps, MVP, leaderboards, guild,
-## guild boss, chat (the last five use `online`, the main scene's Online node). Every change goes through
+## guild boss, market, chat (the last six use `online`, the main scene's Online node). Every change goes through
 ## PanelActions (the API); the pages redraw from PanelModel, so a failed action shows the
 ## localized error and the page returns to the server's state.
 
-const TAB_NAMES: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "maps", "mvp", "ranks", "guild", "gboss", "chat"]
-const TAB_TITLES: Array[String] = ["背包", "裝備與屬性", "技能與符文", "魂卡", "鍛冶", "地圖", "MVP", "排行榜", "公會", "公會 Boss", "聊天"]
+const TAB_NAMES: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "maps", "mvp", "ranks", "guild", "gboss", "market", "chat"]
+const TAB_TITLES: Array[String] = ["背包", "裝備與屬性", "技能與符文", "魂卡", "鍛冶", "地圖", "MVP", "排行榜", "公會", "公會 Boss", "交易所", "聊天"]
 
 var model: PanelModel
 var actions: PanelActions
@@ -46,6 +46,8 @@ func setup(api: ApiClient, me: Dictionary, client_data: ClientData, library: Art
 	wrap_controls = false
 	close_requested.connect(queue_free)
 	_build()
+	if online != null:
+		online.market_notice.connect(_on_market_notice)
 	refresh_all()
 	if not model.loaded:
 		_load_me()
@@ -88,7 +90,7 @@ func _build() -> void:
 	root.add_child(tabs)
 	var scripts: Array[PanelTab] = [
 		BagTab.new(), EquipTab.new(), SkillsTab.new(), CardsTab.new(), SmithyTab.new(), MapsTab.new(),
-		MvpTab.new(), LeaderboardTab.new(), GuildTab.new(), GuildBossTab.new(), ChatTab.new(),
+		MvpTab.new(), LeaderboardTab.new(), GuildTab.new(), GuildBossTab.new(), MarketTab.new(), ChatTab.new(),
 	]
 	for i: int in scripts.size():
 		var page: PanelTab = scripts[i]
@@ -139,6 +141,13 @@ func show_status(text: String, ok: bool) -> void:
 	_status.text = text
 	_status.tooltip_text = text
 	_status.add_theme_color_override("font_color", UiTheme.OK_COLOR if ok else UiTheme.ERROR_COLOR)
+
+
+## A marketplace notice (own listing sold / expired) while the panel is open: shown in
+## the status line; the market page keeps the list.
+func _on_market_notice(text: String) -> void:
+	show_status(text, true)
+	Sfx.play("identify")
 
 
 ## A settlement of the 30 s loop (SessionMachine) arrived.

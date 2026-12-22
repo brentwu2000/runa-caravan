@@ -86,6 +86,7 @@ model Player {
   characters      Character[]
   items           Item[]
   cards           CardCollection[]
+  marketListings MarketListing[]
 
   @@map("players")
 }
@@ -484,4 +485,88 @@ model GuildBossReward {
   @@id([guildId, week, accountId])
   @@index([accountId, at])
   @@map("guild_boss_rewards")
+}
+
+enum MarketListingStatus {
+  active
+  sold
+  cancelled
+  expired
+
+  @@map("market_listing_status")
+}
+
+enum MarketGoodsKind {
+  item
+  material
+  rune
+
+  @@map("market_goods_kind")
+}
+
+/// Marketplace listing (GDD 15.4). The goods are escrowed while closed_at IS NULL: an item
+/// row moves to location 'market' (still owned by the seller), stackables leave
+/// players.materials / runes. Sold -> the buyer gets them; cancelled / expired -> back to the
+/// seller (an expired item waits with closed_at NULL until the seller's bag has room).
+/// Written only by services/market.ts; lock order: players rows (ascending id) -> listing.
+model MarketListing {
+  id        String              @id @db.Uuid
+  sellerId  String              @map("seller_id") @db.Uuid
+  kind      MarketGoodsKind
+  /// kind 'item' only; unique among escrowed listings (partial index in the migration).
+  itemId    String?             @map("item_id") @db.Uuid
+  /// Item baseId, material id or rune id.
+  goodsId   String              @map("goods_id")
+  quantity  Int                 @default(1)
+  /// Search columns of item listings (null for stackables).
+  slot      String?
+  rarity    String?
+  ilvl      Int?
+  /// Display copy of the goods at listing time (ItemDto for items).
+  snapshot  Json
+  /// Sales history key of the price ceiling (kind:goodsId[:rarity]).
+  priceKey  String              @map("price_key")
+  price     BigInt
+  /// Burned on sale (seller receives price - fee).
+  fee       BigInt
+  status    MarketListingStatus @default(active)
+  createdAt DateTime            @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime            @map("expires_at") @db.Timestamptz(3)
+  /// When the escrow ended (sold / returned); null while the goods are escrowed.
+  closedAt  DateTime?           @map("closed_at") @db.Timestamptz(3)
+  soldAt    DateTime?           @map("sold_at") @db.Timestamptz(3)
+  buyerId   String?             @map("buyer_id") @db.Uuid
+  /// Expired item held for a full bag: when the expiry job tries it again (null = now).
+  retryAt   DateTime?           @map("retry_at") @db.Timestamptz(3)
+
+  seller Player @relation(fields: [sellerId], references: [accountId], onDelete: Cascade)
+
+  @@index([status, expiresAt])
+  @@index([sellerId, status])
+  @@index([buyerId, soldAt])
+  @@index([priceKey, soldAt])
+  @@index([status, slot, rarity, ilvl])
+  @@index([status, goodsId, price])
+  @@index([status, price])
+  @@index([status, createdAt])
+  @@index([status, retryAt])
+  @@map("market_listings")
+}
+
+/// Review list (GDD 15.6): two accounts that traded with each other at least
+/// online.market.reviewPairTrades times within reviewPairDays (no automatic penalty).
+model MarketFlag {
+  id       BigInt   @id @default(autoincrement())
+  /// The pair, lower account id first.
+  accountA String   @map("account_a") @db.Uuid
+  accountB String   @map("account_b") @db.Uuid
+  /// Sales between the pair within the window at the last flagged sale, and their gold.
+  trades   Int
+  gold     BigInt
+  firstAt  DateTime @map("first_at") @db.Timestamptz(3)
+  lastAt   DateTime @map("last_at") @db.Timestamptz(3)
+
+  @@unique([accountA, accountB])
+  @@index([lastAt])
+  @@map("market_flags")
 }

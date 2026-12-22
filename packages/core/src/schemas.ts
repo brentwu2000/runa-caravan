@@ -996,6 +996,49 @@ export const OnlineConfig = z.strictObject({
     /** Sensitive words: case-insensitive substring matches are replaced with '*'. */
     blocklist: z.array(z.string().min(1)),
   }),
+  /** Marketplace (GDD 15.4): gold only; listings escrow the goods until sold / cancelled. */
+  market: z.strictObject({
+    /** Fee burned on every sale (gold sink), percent of the price, rounded up. */
+    feePct: z.number().min(0).max(50),
+    /** Listing needs party max level >= listMinLevel and accounts.play_seconds >= hours. */
+    listMinLevel: int.min(1),
+    listMinPlayHours: nonNeg,
+    /** Escrowed listings per seller (active + expired ones still waiting for bag room). */
+    maxOpenListings: int.min(1),
+    listingHours: z.number().positive(),
+    /** Purchases per buyer per Asia/Taipei day. */
+    dailyPurchaseCap: int.min(1),
+    /** Price ceiling per unit: clamp(medianMult × trusted median unit price of the last
+     *  historyDays of sales of the same goods, noHistoryMult × floor, maxFloorMult × floor);
+     *  noHistoryMult × floor without a trusted median. The median counts each UNORDERED
+     *  account pair once (median of the pairs' medians) and only when the sales have
+     *  >= ceilingMinDistinctTraders distinct buyers and distinct sellers and
+     *  >= ceilingMinDistinctPairs distinct pairs. maxFloorMult is an absolute cap: it bounds
+     *  the gold one listing can move between colluding accounts, whatever the history. */
+    priceHistoryDays: int.min(1),
+    ceilingMedianMult: z.number().min(1),
+    ceilingNoHistoryMult: z.number().min(1),
+    ceilingMinDistinctTraders: int.min(1),
+    ceilingMinDistinctPairs: int.min(1),
+    ceilingMaxFloorMult: z.number().min(1),
+    /** Review list (GDD 15.6): a pair of accounts with >= reviewPairTrades sales between them
+     *  (either direction) within reviewPairDays is recorded in market_flags (no penalty). */
+    reviewPairTrades: int.min(2),
+    reviewPairDays: z.number().positive(),
+    /** Equipment rarities that may be listed (never bound, equipped or with cards). */
+    equipmentRarities: z.array(Rarity).min(1),
+    /** Tradable stackable materials / consumables: id -> price floor per unit (gold). */
+    materials: z.record(str, int.min(1)),
+    /** Price floor per rune (every rune is tradable). */
+    runeFloor: int.min(1),
+    maxQuantity: int.min(1),
+    pageSize: int.min(1).max(100),
+    /** How often the expiry job runs (ARCHITECTURE 7), listings per run, and how long an
+     *  expired item held for a full bag waits before the job tries it again. */
+    expiryCheckIntervalSec: z.number().positive(),
+    expiryBatchSize: int.min(1),
+    expiryRetrySec: z.number().positive(),
+  }),
   /** New account setup (server): party size, starting map, starter gear equipped on everyone. */
   account: z.strictObject({
     partySize: int.min(1).max(4),
