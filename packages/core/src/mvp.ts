@@ -7,7 +7,7 @@ import type { Character } from './character.js';
 import { runBossFight } from './bossFight.js';
 import type { GameData } from './data.js';
 import { rollKill, type Drop, type KillContext } from './loot.js';
-import { lootHooks } from './lootHooks.js';
+import { killContext, lootHooks } from './lootHooks.js';
 import type { Rng } from './rng.js';
 import { normalizeScript, type ScriptEvent } from './script.js';
 
@@ -40,6 +40,8 @@ export interface MvpChallengeResult {
   drops: Drop[];
   pity: number;
   script: ScriptEvent[];
+  /** Kill context of the MVP (level, party magic / card find) for rollMvpBonus. */
+  bonusContext: KillContext;
 }
 
 /** The map the MVP lives on, or the first map when none lists it. */
@@ -96,6 +98,7 @@ export function challengeMvp(data: GameData, input: MvpChallengeInput): MvpChall
     drops,
     pity: state.pity,
     script: normalizeScript([...fight.script, ...dropEvents]),
+    bonusContext: killContext(fight.combat, fight.boss),
   };
 }
 

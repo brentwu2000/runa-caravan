@@ -17,7 +17,14 @@ func before_test() -> void:
 
 
 func test_all_pages_build() -> void:
-	assert_int(panel.pages.size()).is_equal(6)
+	assert_int(panel.pages.size()).is_equal(9)
+	# M10 pages build without a network (online == null) and say so
+	var chat: ChatTab = panel.page("chat")
+	assert_bool(chat.send_btn != null).is_true()
+	var lb: LeaderboardTab = panel.page("ranks")
+	assert_int(lb.board_pick.item_count).is_equal(2)
+	var mvp: MvpTab = panel.page("mvp")
+	assert_int(mvp.events_box.get_child_count()).is_equal(1)
 	var bag: BagTab = panel.page("bag")
 	assert_int(bag.list.item_count).is_equal(2)
 	assert_int(bag.filter_rows.size()).is_equal(1)

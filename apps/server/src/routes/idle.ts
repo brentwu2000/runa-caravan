@@ -33,7 +33,7 @@ export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
     rateLimit: { max: 12, windowSec: 60 },
     body: SettleBody,
     response: SettleResponse,
-    handler: async ({ accountId, idem }) => {
+    handler: async ({ req, accountId, idem }) => {
       const out = await withPlayerLocked(ctx.db, accountId, async (tx, player) => {
         const r = await settleIdle(deps, tx, accountId, player, ctx.now());
         const created = r.created.map(toItemDto);
@@ -62,6 +62,16 @@ export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
         return { body, loadoutChanged: r.loadoutChanged };
       });
       if (out.loadoutChanged) warm(accountId);
+      // leaderboards (GDD 15.2) after commit, best effort
+      const st = out.body.state;
+      const at = st.lastSettledAt;
+      try {
+        await ctx.leaderboards.recordLevel(accountId, st.level, at);
+        if (out.body.summary.newCards.length > 0)
+          await ctx.leaderboards.refreshCards(accountId, at);
+      } catch (err) {
+        req.log.error({ err }, 'leaderboard update failed');
+      }
       return out.body;
     },
   });

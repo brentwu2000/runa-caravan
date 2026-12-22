@@ -882,6 +882,15 @@ export const OnlineConfig = z.strictObject({
     challengeSec: z.number().positive(),
     /** Interval of the boss hp samples in the MVP event script. */
     scriptHpSampleSec: z.number().positive(),
+    /** Challenge window after a spawn (GDD 6.5: 10 minutes). Spawn interval: combat.mvp. */
+    windowSec: z.number().positive(),
+    /** How often the scheduler checks spawns and window ends (ARCHITECTURE 7). */
+    checkIntervalSec: z.number().positive(),
+    /** Extra full MVP loot rolls for the window's first killer / top damage (GDD 6.5). */
+    firstKillBonusRolls: int.min(0),
+    topDamageBonusRolls: int.min(0),
+    /** A challenge (manual or auto-go) needs the MVP's map unlocked. */
+    requireMapUnlocked: z.boolean(),
   }),
   guildBoss: z.strictObject({
     /** Monster whose stats the guild boss fights with (its hp is replaced by the pool). */
@@ -894,6 +903,41 @@ export const OnlineConfig = z.strictObject({
     enhancedHpMult: z.number().min(1),
     attemptsPerDay: int.min(1),
     maxGuildLevel: int.min(1),
+  }),
+  /** Leaderboards (GDD 15.2): top N shown; weekly boards reset Monday 00:00 local time. */
+  leaderboards: z.strictObject({
+    topN: int.min(1).max(1000),
+    /** Weekly board keys expire after this many weeks. */
+    weeklyRetainWeeks: int.min(1),
+    /** Fixed UTC offset of the weekly reset (Asia/Taipei = 8, no DST). */
+    timeZoneOffsetHours: z.number().min(-12).max(14),
+  }),
+  /** Chat (GDD 15.5). */
+  chat: z.strictObject({
+    maxLength: int.min(1),
+    /** One message per account per this many seconds. */
+    minIntervalSec: z.number().positive(),
+    /** Party max level needed to talk in the world channel. */
+    worldMinLevel: int.min(1),
+    /** Recent messages kept per channel for new logins. */
+    historySize: int.min(1),
+    /** Full log kept this long for moderation. */
+    retainDays: int.min(1),
+    reportsPerDay: int.min(1),
+    /**
+     * Party max level needed to report a message (only these reports count toward the
+     * auto-mute, so fresh alt accounts cannot mute anyone). Default: worldMinLevel.
+     */
+    reportMinLevel: int.min(1).optional(),
+    autoMute: z.strictObject({
+      distinctReporters: int.min(1),
+      windowHours: z.number().positive(),
+      minutes: int.min(1),
+    }),
+    /** Named admin mute durations in minutes (plus "permanent"). */
+    adminMuteMinutes: z.record(str, int.min(1)),
+    /** Sensitive words: case-insensitive substring matches are replaced with '*'. */
+    blocklist: z.array(z.string().min(1)),
   }),
   /** New account setup (server): party size, starting map, starter gear equipped on everyone. */
   account: z.strictObject({

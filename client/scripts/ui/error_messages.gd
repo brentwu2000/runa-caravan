@@ -86,7 +86,26 @@ const TABLE: Dictionary = {
 	"UNKNOWN_CARD": "沒有這張魂卡",
 	"NOT_ENOUGH_CARDS": "同名魂卡不足 3 張",
 	"UNKNOWN_AFFIX": "過濾器的詞綴條件不存在",
+	# MVP (GDD 6.5)
+	"MVP_EVENT_NOT_FOUND": "找不到這次 MVP 事件",
+	"MVP_NOT_ACTIVE": "這次 MVP 的挑戰時間已經結束",
+	"MVP_ALREADY_CHALLENGED": "這次 MVP 已經挑戰過了（每次出現限 1 次）",
+	# leaderboards (GDD 15.2)
+	"LEADERBOARD_NOT_FOUND": "沒有這個排行榜",
+	# chat (GDD 15.5)
+	"WS_MESSAGE_INVALID": "即時連線訊息格式錯誤",
+	"CHAT_CHANNEL_READ_ONLY": "系統頻道不能發言",
+	"GUILD_REQUIRED": "加入公會後才能使用公會頻道",
+	"CHAT_CHANNEL_INVALID": "沒有這個聊天頻道",
+	"CHAT_TEXT_INVALID": "訊息需為 1–200 字",
+	"CHAT_MUTED": "你目前被禁言，暫時不能發言",
+	"CHAT_LEVEL_TOO_LOW": "旅團等級 10 以上才能在世界頻道發言",
+	"CHAT_MESSAGE_NOT_FOUND": "找不到這則訊息",
+	"CHAT_REPORT_INVALID": "這則訊息不能檢舉",
+	"CHAT_REPORT_LEVEL_TOO_LOW": "旅團等級 10 以上才能檢舉",
 	# client-side checks
+	"CHAT_OFFLINE": "即時連線中斷，訊息沒有送出",
+	"CHAT_NO_ACK": "訊息沒有得到伺服器回應，請再送一次",
 	"FILTER_TOO_MANY_RULES": "過濾規則最多 32 條",
 	"FILTER_BAD_ACTION": "過濾規則的動作不正確",
 	"NO_SELECTION": "請先選擇物品或隊員",

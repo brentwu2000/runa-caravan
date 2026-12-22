@@ -35,11 +35,28 @@ function serverCodes(): Set<string> {
   return codes;
 }
 
+// Admin-only routes (/v1/admin/*) never reach the game client.
+const ADMIN_ONLY = new Set([
+  'ADMIN_UNAUTHORIZED',
+  'MUTE_DURATION_INVALID',
+  'ACCOUNT_NOT_FOUND',
+  'MVP_ALREADY_ACTIVE',
+  'NOT_AN_MVP_MAP',
+]);
+
+// Server codes whose zh-TW messages have not reached the client yet. Empty: the M10
+// client half covers chat, MVP and leaderboard codes. The test fails if a listed code is
+// already covered.
+const PENDING_CLIENT_M10 = new Set<string>([]);
+
 describe('client error messages', () => {
   it('cover every server error code', () => {
     const table = readFileSync(join(ROOT, 'client/scripts/ui/error_messages.gd'), 'utf8');
     const codes = [...serverCodes()];
     expect(codes.length).toBeGreaterThan(40);
-    expect(codes.filter((c) => !table.includes(`"${c}":`))).toEqual([]);
+    const missing = codes.filter((c) => !table.includes(`"${c}":`));
+    expect(missing.filter((c) => !ADMIN_ONLY.has(c) && !PENDING_CLIENT_M10.has(c))).toEqual([]);
+    // a pending code that the client already covers must leave the pending list
+    expect([...PENDING_CLIENT_M10].filter((c) => !missing.includes(c))).toEqual([]);
   });
 });

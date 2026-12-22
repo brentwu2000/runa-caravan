@@ -34,6 +34,13 @@ var _party: Array[AnimatedSprite2D] = []
 var _monsters: Array[Dictionary] = []
 var _last_death_pos: Dictionary = {}
 var _swing: int = 0
+## MVP playback: settle scripts are skipped until this local time (ms).
+var _exclusive_until: int = 0
+var _mvp_id: String = ""
+var _boss_bar: ColorRect = null
+var _boss_fill: ColorRect = null
+var _banner: Label = null
+var _pending_result: String = ""
 
 
 func setup(library: ArtLibrary, client_data: ClientData) -> void:
@@ -58,11 +65,46 @@ func set_party(class_ids: Array[String]) -> void:
 	_layout_party()
 
 
-## Queues the script of a SettleResponse body.
+## Queues the script of a SettleResponse body. Skipped while an MVP fight plays (the
+## settlement's numbers are applied regardless; only its decoration is dropped).
 func enqueue_settle(response: Dictionary) -> void:
+	if Time.get_ticks_msec() < _exclusive_until:
+		return
 	var summary: Dictionary = Js.dict(response, "summary")
 	var window_ms: int = mini(SCRIPT_WINDOW_MS, roundi(Js.f(summary, "dtSec") * 1000.0))
 	queue.enqueue(Js.arr(response, "script"), window_ms, Time.get_ticks_msec())
+
+
+## Plays an MVP attempt (POST /mvp/challenge or an auto-go myAttempt): clears the field,
+## shows the boss hp bar from the script's bossHp samples and a result banner at the end.
+## Killed / seconds / drops are the server's; the swings in between are decoration.
+func play_mvp(attempt: Dictionary, title: String, result: String) -> void:
+	var now: int = Time.get_ticks_msec()
+	queue.clear()
+	for i: int in range(_monsters.size() - 1, -1, -1):
+		_despawn(i, false)
+	_mvp_id = Js.s(attempt, "mvpId")
+	var script: Array = Js.arr(attempt, "script")
+	var last: int = 0
+	for e: Dictionary in Js.dicts(script):
+		last = maxi(last, Js.i(e, "tMs"))
+	var events: Array = []
+	var has_spawn: bool = false
+	for e: Dictionary in Js.dicts(script):
+		has_spawn = has_spawn or Js.s(e, "kind") == "spawn"
+	if not has_spawn:
+		events.append({"tMs": 0, "kind": "spawn", "monsterId": _mvp_id})
+	events.append_array(script)
+	events.append({"tMs": last + 400, "kind": "mvpEnd"})
+	queue.enqueue(events, last + 3000, now)
+	_exclusive_until = now + last + 3000
+	_show_boss_bar(1.0)
+	_show_banner(title, Color("ffd24a"))
+	_pending_result = result
+
+
+func is_playing_mvp() -> bool:
+	return Time.get_ticks_msec() < _exclusive_until
 
 
 func _process(_delta: float) -> void:
@@ -73,7 +115,7 @@ func _process(_delta: float) -> void:
 		play_event(ev)
 	for i: int in range(_monsters.size() - 1, -1, -1):
 		var mon: Dictionary = _monsters[i]
-		if now - Js.i(mon, "born") > STALE_MS:
+		if now - Js.i(mon, "born") > STALE_MS and not (Js.s(mon, "id") == _mvp_id and now < _exclusive_until):
 			_despawn(i, false)
 
 
@@ -99,6 +141,17 @@ func play_event(ev: Dictionary) -> void:
 			if d != null:
 				d.play("down")
 				get_tree().create_timer(2.0).timeout.connect(_play_idle.bind(d))
+		"bossHp":
+			_show_boss_bar(Js.f(ev, "hpPct"))
+			var boss: int = _find(Js.s(ev, "monsterId", _mvp_id))
+			if boss >= 0:
+				_hit_boss(boss)
+		"mvpEnd":
+			_hide_boss_bar()
+			_mvp_id = ""
+			for i: int in range(_monsters.size() - 1, -1, -1):
+				_despawn(i, false)
+			_show_banner(_pending_result, Color("8fdc6a"))
 
 
 # ------------------------------------------------------------------ actors
@@ -232,6 +285,67 @@ func _death_pos(monster_id: String) -> Vector2:
 		var p: Vector2 = _last_death_pos[monster_id]
 		return p
 	return _focus_pos()
+
+
+# ------------------------------------------------------------------ MVP overlay
+
+## A decorative swing at the boss between hp samples (the hp itself is the server's).
+func _hit_boss(idx: int) -> void:
+	var node: AnimatedSprite2D = _monsters[idx]["node"]
+	var attacker: AnimatedSprite2D = _member(_swing % maxi(1, _party.size()))
+	_swing += 1
+	if attacker != null:
+		attacker.play("attack")
+		get_tree().create_timer(0.3).timeout.connect(_play_idle.bind(attacker))
+	_spark(node.position + Vector2(randf_range(-8, 8), -art.frame_size("monster/%s" % _mvp_id).y * px * 0.5))
+	_monsters[idx]["born"] = Time.get_ticks_msec()
+
+
+func _show_boss_bar(pct: float) -> void:
+	if _boss_bar == null:
+		_boss_bar = ColorRect.new()
+		_boss_bar.color = Color(0.05, 0.04, 0.08, 0.85)
+		_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_boss_bar)
+		_boss_fill = ColorRect.new()
+		_boss_fill.color = Color("e0504a")
+		_boss_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_boss_bar.add_child(_boss_fill)
+	var w: float = 120.0 * px * 0.5
+	_boss_bar.size = Vector2(w + 4, 8)
+	_boss_bar.position = Vector2(_slot_x(0) - w * 0.5, lane.position.y + 4).round()
+	_boss_fill.position = Vector2(2, 2)
+	_boss_fill.size = Vector2(maxf(0.0, w * clampf(pct, 0.0, 1.0)), 4)
+	_boss_bar.visible = true
+
+
+func _hide_boss_bar() -> void:
+	if _boss_bar != null:
+		_boss_bar.visible = false
+
+
+## A centered line over the field (MVP title, then the result).
+func _show_banner(text: String, color: Color) -> void:
+	if text.is_empty():
+		return
+	if _banner != null and is_instance_valid(_banner):
+		_banner.queue_free()
+	var l: Label = Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", 4)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(lane.size.x * 0.6, 20)
+	l.position = Vector2(lane.position.x + lane.size.x * 0.2, lane.position.y + 14).round()
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	_banner = l
+	var tw: Tween = create_tween()
+	tw.tween_interval(5.0)
+	tw.tween_property(l, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(l.queue_free)
 
 
 # ------------------------------------------------------------------ effects

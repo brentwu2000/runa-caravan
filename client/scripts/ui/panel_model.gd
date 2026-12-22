@@ -39,7 +39,7 @@ var unlocked_maps: Array[String] = []
 var state_version: int = 0
 var bag_capacity: int = 0
 var auto_build: bool = false
-## GDD 6.5 "go to the MVP when it appears" (the MVP event itself arrives in M10).
+## GDD 6.5 "go to the MVP when it appears" (the server challenges for this account).
 var mvp_auto_go: bool = false
 var filter_rules: Array = []
 var materials: Dictionary = {}

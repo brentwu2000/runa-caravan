@@ -166,3 +166,11 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 一鍵比較只算被比較隊員自己的 DPS 與承傷（召喚物算主人），對象是訓練假人（地圖王，無王用最高等怪，每 tick 回滿血、站前排近戰距離）；前值為 0 時變化回 null，客戶端顯示「無法比較」。已知限制：假人不死，擊殺觸發效果（含兩個召喚來源）比較結果為 +0% | 原本量全隊總傷害會被出怪速度卡住而永遠 +0.0% |
 | 2026-12-22 | M9 驗收用的史詩劍、魂卡、符文與掛機時間來自只限開發的 `apps/server/dev/grant.ts`（`pnpm --filter @rune/server dev:grant`，正式環境拒絕執行，經 inventory.ts、鎖定交易、audit `dev_grant`），比照 M7 fixture | 驗收紀錄 |
 | 2026-12-22 | `check:client` 掃描 Godot `--import` 輸出，有 SCRIPT ERROR / Parse Error 等就失敗 | Godot 遇到 GDScript parse error 仍回 exit 0，原本的檢查漏抓 |
+| 2026-12-22 | M10 套件：@fastify/websocket 11.3.8、ws 8.23.4；WS `/v1/ws?access_token=`（或 Bearer 標頭），訊息 `{type,data}`，伺服器每 30 秒 ping；跨伺服器廣播走 Redis pub/sub；請求日誌會把 token / secret / key 類 query 值改成 `[redacted]` | ARCHITECTURE |
+| 2026-12-22 | MVP 排程：每 10 秒一輪、Redis 鎖只一台執行；間隔 60–180 分鐘由 core Rng（種子 fnv1a32("mvp:<map>:<from>")）決定；每張地圖只有一個開放事件（部分唯一索引）；自動前往在出現時由排程器執行，`mvp_attempts`（事件＋玩家）在玩家列鎖內檢查，手動不會重複；挑戰需已解鎖該地圖；只給金幣與掉落、不給經驗；掉落經過過濾器與滿包規則 | GDD 6 |
+| 2026-12-22 | 首殺用 `UPDATE … WHERE first_kill_account_id IS NULL`；鎖順序固定為「玩家列 → 事件列（FOR KEY SHARE）」，窗口關閉以 FOR UPDATE 鎖事件列，等進行中挑戰提交後才算最高傷害；最高傷害依傷害、秒數、時間排序（擊殺者傷害都等於 MVP 血量，實際上比最快擊殺）；額外掉落只發一次；公告發在系統頻道 | M10 驗證回饋 |
+| 2026-12-22 | 排行榜：Redis sorted set，週榜以 Asia/Taipei ISO 週為 key、換週即重置、舊週 5 週後過期；同值依達成時間排序 | GDD 15.2 |
+| 2026-12-22 | 聊天：敏感字表放 `online.json` 的 `chat.blocklist`（GDD 寫 `chat_blocklist.txt`，改用資料檔以便 zod 驗證；目前只有佔位詞，上線前要換正式清單）；NFKC + 小寫只用於比對，遮蔽對回原文字元，輸出不比輸入長；移除控制與格式字元（保留 emoji 內的 ZWJ / 變體選擇符），清完為空回 CHAT_TEXT_INVALID；長度檢查在過濾之後 | M10 驗證回饋 |
+| 2026-12-22 | 檢舉需達 `chat.reportMinLevel`（10）才計入（CHAT_REPORT_LEVEL_TOO_LOW），不同檢舉人達門檻自動禁言；管理員解除禁言會推 `chat.muted {until:null}`；公會頻道回 GUILD_REQUIRED 直到 M11；管理路由需 `ADMIN_TOKEN`（未設定則不存在，SHA-256 + timingSafeEqual 比對） | M10 |
+| 2026-12-22 | 客戶端：WS 重連等待 1/2/5/10 秒、每次用當下 access token，只有 WS 斷不算離線；MVP 倒數用伺服器時間 + 本機單調時鐘；挑戰或 state.invalidate 後重抓 `/me`；自動前往腳本只在收到 mvp.result 後播一次；聊天與公告一律純文字 Label；`--session=` 讓同機跑兩個客戶端 | M10 |
+| 2026-12-22 | 資料庫連線強制 `TimeZone=UTC`：@prisma/adapter-pg 7.10.1 假設連線時區為 UTC，連線時區為 Asia/Taipei 時寫入的 timestamptz 早 8 小時；修正前寫進 dev 資料庫的時間沒有改寫（只影響本機開發資料，必要時重建 dev DB） | M10 驗證發現的既有問題 |

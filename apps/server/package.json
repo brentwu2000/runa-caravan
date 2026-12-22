@@ -14,6 +14,7 @@
     "dev:grant": "tsx --env-file-if-exists=../../.env dev/grant.ts"
   },
   "dependencies": {
+    "@fastify/websocket": "11.3.8",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@rune/core": "workspace:*",
@@ -21,10 +22,12 @@
     "ioredis": "6.2.0",
     "jose": "6.3.1",
     "pg": "8.23.1",
+    "ws": "8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
+    "@types/ws": "8.18.2",
     "prisma": "7.10.1",
     "tsx": "^4.23.16"
   }

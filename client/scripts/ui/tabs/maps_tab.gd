@@ -3,7 +3,7 @@ extends PanelTab
 ## Maps: every map with its unlock state (from GET /me unlockedMaps), change map
 ## (POST /idle/map), the "why can't I clear" hint from the latest settlement summary
 ## (fallback / canClear / stuckReason, GDD 5.5), and the MVP auto-go toggle (GDD 6.5,
-## stored by the server via POST /idle/mvp-auto; the MVP event itself arrives in M10).
+## stored by the server via POST /idle/mvp-auto; the event itself is on the MVP page).
 
 var rows_box: VBoxContainer
 var hint_box: VBoxContainer
@@ -33,7 +33,7 @@ func _build() -> void:
 	mvp_toggle.text = "MVP 出現時自動前往"
 	mvp_toggle.toggled.connect(func(on: bool) -> void: set_mvp_auto_go(on))
 	mvp.add_child(mvp_toggle)
-	var note: Label = UiTheme.label("設定已存在伺服器。全服 MVP 事件在下一個版本（M10）開放，打開時會自動報名挑戰。", 11, UiTheme.TEXT_DIM)
+	var note: Label = UiTheme.label("設定存在伺服器。打開時，MVP 出現後伺服器會自動替你挑戰，結果與演出顯示在「MVP」頁與工作列。", 11, UiTheme.TEXT_DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mvp.add_child(note)
 

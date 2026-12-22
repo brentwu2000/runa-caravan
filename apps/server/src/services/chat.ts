@@ -1,0 +1,282 @@
+// Chat (GDD 15.5, ARCHITECTURE 4-6). Channels: world (Lv gate), guild (M11: no guilds yet,
+// sending answers GUILD_REQUIRED), system (server announcements only). Every message is
+// stored in chat_messages (moderation log, retainDays) and the last historySize per channel
+// in a Redis list; delivery goes through the WS hub (Redis pub/sub across instances).
+import { randomUUID } from 'node:crypto';
+import { filterChatText, sanitizeChatText, type GameData } from '@rune/core';
+import type { Redis } from 'ioredis';
+import type { Db } from '../db/client.js';
+import { AppError } from '../errors.js';
+import type { RateLimiter } from '../middleware/rateLimit.js';
+import type { WsHub } from '../ws/hub.js';
+
+export const CHANNELS = ['world', 'guild', 'system'] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/** Far-future mute end used for "permanent". */
+export const PERMANENT_UNTIL = Date.UTC(9999, 11, 31);
+
+export interface ChatMessageDto {
+  id: string;
+  channel: Channel;
+  /** null for system messages. */
+  senderId: string | null;
+  senderName: string | null;
+  text: string;
+  /** Server time (ms). */
+  at: number;
+  /** System messages: what it announces (e.g. "mvp.spawn"). */
+  kind?: string;
+}
+
+export class ChatService {
+  constructor(
+    private readonly db: Db,
+    private readonly redis: Redis,
+    private readonly data: GameData,
+    private readonly now: () => number,
+    private readonly prefix: string,
+    private readonly hub: WsHub,
+    private readonly rateLimiter: RateLimiter,
+  ) {}
+
+  private recentKey(channel: Channel): string {
+    return `${this.prefix}chat:recent:${channel}`;
+  }
+
+  private async store(msg: ChatMessageDto): Promise<void> {
+    await this.db.chatMessage.create({
+      data: {
+        id: msg.id,
+        channel: msg.channel,
+        senderId: msg.senderId,
+        text: msg.text,
+        at: new Date(msg.at),
+      },
+    });
+    const key = this.recentKey(msg.channel);
+    const size = this.data.online.chat.historySize;
+    await this.redis
+      .multi()
+      .lpush(key, JSON.stringify(msg))
+      .ltrim(key, 0, size - 1)
+      .exec();
+    await this.hub.publish({ to: 'all' }, { type: 'chat.message', data: msg });
+  }
+
+  /** Player message (WS chat.send). Throws AppError with the reason it is refused. */
+  async send(accountId: string, channel: string, rawText: string): Promise<ChatMessageDto> {
+    const cfg = this.data.online.chat;
+    if (channel === 'system') {
+      throw new AppError(403, 'CHAT_CHANNEL_READ_ONLY', 'the system channel is read-only');
+    }
+    if (channel === 'guild') {
+      // M11 adds guilds and membership; until then nobody is in a guild
+      throw new AppError(403, 'GUILD_REQUIRED', 'join a guild to use the guild channel');
+    }
+    if (channel !== 'world') throw new AppError(400, 'CHAT_CHANNEL_INVALID', 'unknown channel');
+    // control / format characters removed (NUL would also make Postgres reject the row)
+    // the length limit applies to the text that is stored and broadcast (the filter never
+    // makes it longer, but checking the final text keeps that true by construction)
+    const text = filterChatText(cfg.blocklist, sanitizeChatText(rawText)).text;
+    const len = [...text].length;
+    if (len === 0 || len > cfg.maxLength) {
+      throw new AppError(400, 'CHAT_TEXT_INVALID', `message must be 1-${cfg.maxLength} characters`);
+    }
+    const account = await this.db.account.findUnique({
+      where: { id: accountId },
+      select: { displayName: true, chatMutedUntil: true, player: { select: { level: true } } },
+    });
+    if (account === null) throw new AppError(401, 'UNAUTHORIZED', 'unknown account');
+    const t = this.now();
+    if (account.chatMutedUntil !== null && account.chatMutedUntil.getTime() > t) {
+      throw new AppError(403, 'CHAT_MUTED', `muted until ${account.chatMutedUntil.toISOString()}`);
+    }
+    if ((account.player?.level ?? 1) < cfg.worldMinLevel) {
+      throw new AppError(
+        403,
+        'CHAT_LEVEL_TOO_LOW',
+        `the world channel needs party level ${cfg.worldMinLevel}`,
+      );
+    }
+    await this.rateLimiter.hit(
+      { name: 'chat.send', max: 1, windowSec: cfg.minIntervalSec },
+      accountId,
+    );
+    const msg: ChatMessageDto = {
+      id: randomUUID(),
+      channel: 'world',
+      senderId: accountId,
+      senderName: account.displayName,
+      text,
+      at: t,
+    };
+    await this.store(msg);
+    return msg;
+  }
+
+  /** Server announcement on the system channel (MVP events, later mythic drops, +10). */
+  async postSystem(text: string, kind: string): Promise<ChatMessageDto> {
+    const msg: ChatMessageDto = {
+      id: randomUUID(),
+      channel: 'system',
+      senderId: null,
+      senderName: null,
+      text,
+      at: this.now(),
+      kind,
+    };
+    await this.store(msg);
+    return msg;
+  }
+
+  /** Recent messages of a channel, oldest first. */
+  async history(channel: Channel): Promise<ChatMessageDto[]> {
+    if (channel === 'guild') return [];
+    const raw = await this.redis.lrange(this.recentKey(channel), 0, -1);
+    return raw.map((r) => JSON.parse(r) as ChatMessageDto).reverse();
+  }
+
+  /**
+   * Report a message (reporter needs party level reportMinLevel, default worldMinLevel).
+   * A sender reported by autoMute.distinctReporters different players
+   * within autoMute.windowHours (counting only reports after their last auto-mute) is muted
+   * for autoMute.minutes and lands on the admin review list.
+   */
+  async report(
+    reporterId: string,
+    messageId: string,
+    reason: string | undefined,
+  ): Promise<{ reported: boolean; alreadyReported: boolean }> {
+    const msg = await this.db.chatMessage.findUnique({ where: { id: messageId } });
+    if (msg === null) throw new AppError(404, 'CHAT_MESSAGE_NOT_FOUND', 'message not found');
+    if (msg.senderId === null || msg.senderId === reporterId) {
+      throw new AppError(400, 'CHAT_REPORT_INVALID', 'this message cannot be reported');
+    }
+    // only players past the level gate may report, so fresh alt accounts cannot mute anyone
+    const cfg = this.data.online.chat;
+    const minLevel = cfg.reportMinLevel ?? cfg.worldMinLevel;
+    const reporter = await this.db.player.findUnique({
+      where: { accountId: reporterId },
+      select: { level: true },
+    });
+    if ((reporter?.level ?? 1) < minLevel) {
+      throw new AppError(
+        403,
+        'CHAT_REPORT_LEVEL_TOO_LOW',
+        `reporting needs party level ${minLevel}`,
+      );
+    }
+    const t = this.now();
+    const { count } = await this.db.chatReport.createMany({
+      data: [
+        {
+          messageId,
+          reporterId,
+          targetId: msg.senderId,
+          reason: reason ?? null,
+          at: new Date(t),
+        },
+      ],
+      skipDuplicates: true,
+    });
+    if (count === 0) return { reported: true, alreadyReported: true };
+    await this.maybeAutoMute(msg.senderId, t);
+    return { reported: true, alreadyReported: false };
+  }
+
+  private async maybeAutoMute(targetId: string, t: number): Promise<void> {
+    const cfg = this.data.online.chat.autoMute;
+    const lastAuto = await this.db.moderationAction.findFirst({
+      where: { accountId: targetId, source: 'auto', action: 'mute' },
+      orderBy: { at: 'desc' },
+      select: { at: true },
+    });
+    const since = Math.max(t - cfg.windowHours * 3600_000, lastAuto?.at.getTime() ?? 0);
+    const reporters = await this.db.chatReport.findMany({
+      where: { targetId, at: { gt: new Date(since) } },
+      distinct: ['reporterId'],
+      select: { reporterId: true },
+    });
+    if (reporters.length < cfg.distinctReporters) return;
+    const until = t + cfg.minutes * 60_000;
+    // only extends a mute; concurrent reports may both get here: the mute is the same
+    const { count } = await this.db.account.updateMany({
+      where: {
+        id: targetId,
+        OR: [{ chatMutedUntil: null }, { chatMutedUntil: { lt: new Date(t) } }],
+      },
+      data: { chatMutedUntil: new Date(until) },
+    });
+    if (count === 0) return;
+    await this.db.moderationAction.create({
+      data: {
+        accountId: targetId,
+        action: 'mute',
+        source: 'auto',
+        until: new Date(until),
+        note: `${reporters.length} distinct reporters`,
+        at: new Date(t),
+      },
+    });
+    await this.hub.publish(
+      { to: 'accounts', ids: [targetId] },
+      { type: 'chat.muted', data: { until } },
+    );
+  }
+
+  /** Admin mute (minutes, or null = permanent). Returns the end time (ms). */
+  async mute(accountId: string, minutes: number | null, note: string | undefined): Promise<number> {
+    const t = this.now();
+    const until = minutes === null ? PERMANENT_UNTIL : t + minutes * 60_000;
+    await this.setMute(accountId, new Date(until));
+    await this.db.moderationAction.create({
+      data: {
+        accountId,
+        action: 'mute',
+        source: 'admin',
+        until: new Date(until),
+        note: note ?? null,
+        at: new Date(t),
+      },
+    });
+    await this.hub.publish(
+      { to: 'accounts', ids: [accountId] },
+      { type: 'chat.muted', data: { until } },
+    );
+    return until;
+  }
+
+  async unmute(accountId: string, note: string | undefined): Promise<void> {
+    const t = this.now();
+    await this.setMute(accountId, null);
+    await this.db.moderationAction.create({
+      data: { accountId, action: 'unmute', source: 'admin', note: note ?? null, at: new Date(t) },
+    });
+    // auto actions of this account count as reviewed
+    await this.db.moderationAction.updateMany({
+      where: { accountId, source: 'auto', reviewedAt: null },
+      data: { reviewedAt: new Date(t) },
+    });
+    // the client blocks sending while it believes it is muted: tell it the mute is over
+    await this.hub.publish(
+      { to: 'accounts', ids: [accountId] },
+      { type: 'chat.muted', data: { until: null } },
+    );
+  }
+
+  private async setMute(accountId: string, until: Date | null): Promise<void> {
+    const { count } = await this.db.account.updateMany({
+      where: { id: accountId },
+      data: { chatMutedUntil: until },
+    });
+    if (count === 0) throw new AppError(404, 'ACCOUNT_NOT_FOUND', 'account not found');
+  }
+
+  /** Deletes the moderation log older than chat.retainDays. */
+  async cleanup(): Promise<number> {
+    const before = new Date(this.now() - this.data.online.chat.retainDays * 86400_000);
+    const { count } = await this.db.chatMessage.deleteMany({ where: { at: { lt: before } } });
+    return count;
+  }
+}

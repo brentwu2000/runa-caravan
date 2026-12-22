@@ -2,11 +2,19 @@
 // specific cards, soul crystals / chisels / guard stones, which have no source yet). Writes
 // go through the same path as the API: one transaction holding the players row (FOR UPDATE),
 // items created by services/inventory.ts (item_audit reason 'test_fixture'), stateVersion+1.
-import { createItem, Rng, type RarityId } from '@rune/core';
+import {
+  autoAllocateAttributes,
+  autoLearnSkills,
+  createCharacter,
+  createItem,
+  promote,
+  Rng,
+  type RarityId,
+} from '@rune/core';
 import type { Prisma } from '../../src/db/client.js';
 import { withPlayerLocked } from '../../src/db/tx.js';
 import { createItems } from '../../src/services/inventory.js';
-import { jsonCounts } from '../../src/services/player.js';
+import { jsonCounts, jsonStrings, unlockedMapsFor } from '../../src/services/player.js';
 import type { TestApp } from './helpers.js';
 
 export interface Grant {
@@ -59,5 +67,44 @@ export async function grant(t: TestApp, accountId: string, g: Grant): Promise<st
       },
     });
     return created.map((c) => c.id);
+  });
+}
+
+/**
+ * Test-only progress: promotes the party to `classes` at `level` (auto attributes and
+ * skills) and unlocks every map the level allows, in one locked transaction (stateVersion+1).
+ * Used where a test needs Lv 10+ (chat) or a party that kills the first MVP.
+ */
+export async function boostParty(
+  t: TestApp,
+  accountId: string,
+  level: number,
+  classes: readonly string[] = ['blade_guard', 'arcanist', 'cleric'],
+): Promise<void> {
+  const data = t.game.data;
+  await withPlayerLocked(t.db, accountId, async (tx, p) => {
+    const chars = await tx.character.findMany({
+      where: { playerId: accountId },
+      orderBy: { slot: 'asc' },
+    });
+    for (const [i, row] of chars.entries()) {
+      const ch = createCharacter(data);
+      ch.level = level;
+      promote(ch, data, classes[i % classes.length] ?? 'blade_guard');
+      autoAllocateAttributes(ch, data);
+      autoLearnSkills(ch, data);
+      await tx.character.update({
+        where: { id: row.id },
+        data: { classId: ch.classId, level, xp: 0, stats: ch.allocated, skills: ch.skills },
+      });
+    }
+    await tx.player.update({
+      where: { accountId },
+      data: {
+        level,
+        unlockedMaps: unlockedMapsFor(data, jsonStrings(p.unlockedMaps), level),
+        stateVersion: p.stateVersion + 1,
+      },
+    });
   });
 }

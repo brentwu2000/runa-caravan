@@ -13,7 +13,30 @@ const Env = z.object({
   STEAM_APP_ID: z.string().optional(),
   /** Behind a reverse proxy set this to the hop count (e.g. 1) so req.ip is the client. */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+  /** Admin routes (/v1/admin/*) are enabled only when this is set (at least 24 characters). */
+  ADMIN_TOKEN: z
+    .string()
+    .optional()
+    .refine((v) => v === undefined || v === '' || v.length >= 24, {
+      message: 'ADMIN_TOKEN must be empty or at least 24 characters',
+    }),
+  /** MVP spawn interval in minutes, "min-max" or one number (default: combat.json mvp). */
+  MVP_INTERVAL_MIN: z
+    .string()
+    .optional()
+    .refine((v) => v === undefined || v === '' || parseInterval(v) !== null, {
+      message: 'MVP_INTERVAL_MIN must look like "60-180" or "30"',
+    }),
 });
+
+/** "a-b" or "a" (minutes, 0 < a <= b) -> [a, b], else null. */
+export function parseInterval(v: string): [number, number] | null {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*(?:-\s*(\d+(?:\.\d+)?)\s*)?$/.exec(v);
+  if (m === null) return null;
+  const a = Number(m[1]);
+  const b = m[2] === undefined ? a : Number(m[2]);
+  return a > 0 && b >= a ? [a, b] : null;
+}
 
 export interface Config {
   nodeEnv: 'development' | 'test' | 'production';
@@ -25,6 +48,10 @@ export interface Config {
   redisUrl: string;
   jwtSecret: string;
   steam: { apiKey: string; appId: string } | undefined;
+  /** undefined = admin routes disabled. */
+  adminToken: string | undefined;
+  /** MVP spawn interval override [min, max] minutes. */
+  mvpIntervalMin: [number, number] | undefined;
 }
 
 /** Parses the environment; throws with every problem listed (values are never echoed). */
@@ -47,5 +74,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     jwtSecret: e.JWT_SECRET,
     trustProxyHops: e.TRUST_PROXY_HOPS,
     steam: apiKey !== '' && appId !== '' ? { apiKey, appId } : undefined,
+    adminToken: e.ADMIN_TOKEN === undefined || e.ADMIN_TOKEN === '' ? undefined : e.ADMIN_TOKEN,
+    mvpIntervalMin:
+      e.MVP_INTERVAL_MIN === undefined || e.MVP_INTERVAL_MIN === ''
+        ? undefined
+        : (parseInterval(e.MVP_INTERVAL_MIN) ?? undefined),
   };
 }

@@ -8,7 +8,12 @@ extends Control
 ## -2, -3 suffix — then quits; an open journal window is saved as <name>-journal.png),
 ## --env=<name>, --open-panel (opens the management panel once /me is loaded),
 ## --acceptance=m9 (runs PanelAcceptance: a fresh guest account driven through the panel;
-## see scripts/app/panel_acceptance.gd).
+## see scripts/app/panel_acceptance.gd), --acceptance=m10 (OnlineAcceptance, with
+## --session=<name> per instance), --session=<name> (own login file, see session.gd).
+##
+## M10: once the session is online the WebSocket starts (Ws autoload); Online wires MVP,
+## chat and the system-announcement marquee. Losing only the WebSocket keeps the strip
+## "online" (REST decides that) and just marks the live link as down.
 
 enum MenuId { STRIP, MINI, PANEL, PAUSE, QUIT }
 
@@ -44,6 +49,19 @@ var _capture_index: int = 0
 var _fps: int = 0
 var _open_panel_on_me: bool = false
 var _acceptance: String = ""
+var online: Online
+var _mvp_row: HBoxContainer
+var _mvp_label: Label
+var _mvp_btn: Button
+var _marquee_clip: Control
+var _marquee_label: Label
+var _flash_tween: Tween = null
+var _hud_box: StyleBoxFlat
+var _session_state: SessionMachine.State = SessionMachine.State.STOPPED
+var _mvp_tick: float = 0.0
+## A failed MVP challenge's message stays on the MVP line until this local monotonic ms.
+var _mvp_error_until_ms: int = 0
+const MVP_ERROR_SHOW_MS: int = 5000
 
 
 func _ready() -> void:
@@ -63,12 +81,25 @@ func _ready() -> void:
 	m.settled.connect(_on_settled)
 	m.journal.connect(_on_journal)
 	m.failed.connect(func(code: String, msg: String) -> void: print("session: %s %s at %.1fs" % [code, msg, Time.get_ticks_msec() / 1000.0]))
+	online = Online.new()
+	online.name = "Online"
+	add_child(online)
+	online.setup(Api.client, Ws.client, m, data)
+	online.link_changed.connect(func(_up: bool) -> void: _on_state(_session_state))
+	online.mvp_spawned.connect(_on_mvp_spawned)
+	online.play_attempt.connect(_on_play_attempt)
+	online.mvp.changed.connect(_update_mvp_row)
 	_on_state(m.state)
 	if _acceptance == "m9":
 		var drv: PanelAcceptance = PanelAcceptance.new()
 		drv.name = "PanelAcceptance"
 		add_child(drv)
 		drv.begin(self)
+	elif _acceptance == "m10":
+		var drv10: OnlineAcceptance = OnlineAcceptance.new()
+		drv10.name = "OnlineAcceptance"
+		add_child(drv10)
+		drv10.begin(self)
 	Session.start()
 
 
@@ -102,12 +133,28 @@ func _build() -> void:
 	_stage.setup(art, data)
 	add_child(_stage)
 
+	_marquee_clip = Control.new()
+	_marquee_clip.clip_contents = true
+	_marquee_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marquee_clip.visible = false
+	add_child(_marquee_clip)
+	var mbg: ColorRect = ColorRect.new()
+	mbg.color = Color(0.06, 0.05, 0.1, 0.7)
+	mbg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mbg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marquee_clip.add_child(mbg)
+	_marquee_label = _small_label("")
+	_marquee_label.clip_text = false
+	_marquee_label.add_theme_color_override("font_color", Color("ffd24a"))
+	_marquee_clip.add_child(_marquee_label)
+
 	_hud = PanelContainer.new()
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0.1, 0.09, 0.14, 0.85)
 	sb.border_color = Color(0.85, 0.75, 0.55, 0.9)
 	sb.set_border_width_all(1)
 	sb.set_content_margin_all(4)
+	_hud_box = sb
 	_hud.add_theme_stylebox_override("panel", sb)
 	add_child(_hud)
 	var row: HBoxContainer = HBoxContainer.new()
@@ -136,6 +183,21 @@ func _build() -> void:
 	_net_label = _small_label("")
 	_net_label.clip_text = false
 	net.add_child(_net_label)
+	_mvp_row = HBoxContainer.new()
+	_mvp_row.add_theme_constant_override("separation", 2)
+	_mvp_row.visible = false
+	col.add_child(_mvp_row)
+	_mvp_label = _small_label("")
+	_mvp_label.add_theme_color_override("font_color", Color("ffd24a"))
+	_mvp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mvp_label.clip_text = false
+	_mvp_row.add_child(_mvp_label)
+	_mvp_btn = Button.new()
+	_mvp_btn.text = "挑戰"
+	_mvp_btn.add_theme_font_size_override("font_size", 10)
+	_mvp_btn.tooltip_text = "挑戰目前出現的 MVP（每次出現限 1 次）"
+	_mvp_btn.pressed.connect(_on_mvp_button)
+	_mvp_row.add_child(_mvp_btn)
 	_menu = MenuButton.new()
 	_menu.icon = art.texture("icon/menu")
 	_menu.tooltip_text = "選單"
@@ -250,6 +312,8 @@ func _layout(view: Vector2) -> void:
 		_hud.position = Vector2(view.x - hw, 4)
 		_hud.size = Vector2(hw - 2, view.y - 8)
 		_stage.configure(Rect2(0, 0, view.x - hw - 8, view.y), 2.0)
+		_marquee_clip.position = Vector2(0, 0)
+		_marquee_clip.size = Vector2(view.x - hw - 8, 16)
 	else:
 		var bar: float = WindowModes.MINI_BAR
 		_mini_bar.position = Vector2(4, 0)
@@ -260,6 +324,8 @@ func _layout(view: Vector2) -> void:
 		_hud.position = Vector2(view.x - 112, bar + 2)
 		_hud.size = Vector2(110, 64)
 		_stage.configure(Rect2(0, bar, view.x, view.y - bar - 6), 2.0)
+		_marquee_clip.position = Vector2(0, bar)
+		_marquee_clip.size = Vector2(view.x, 16)
 		_opacity_btn.text = "%d%%" % roundi(mini_opacity * 100)
 	if strip:
 		_band.color = BAND_COLOR
@@ -334,6 +400,7 @@ func _open_panel() -> PanelWindow:
 		_panel.grab_focus()
 		return _panel
 	_panel = PanelWindow.new()
+	_panel.online = online
 	add_child(_panel)
 	_panel.setup(Api.client, _me, data, art, ui_scale)
 	_panel.actions.settled.connect(_on_panel_settled)
@@ -353,11 +420,21 @@ func _on_panel_settled(response: Dictionary) -> void:
 # ------------------------------------------------------------------ session
 
 func _on_state(s: SessionMachine.State) -> void:
-	print("net: %s at %.1fs" % [SessionMachine.State.keys()[s], Time.get_ticks_msec() / 1000.0])
+	if s != _session_state:
+		print("net: %s at %.1fs" % [SessionMachine.State.keys()[s], Time.get_ticks_msec() / 1000.0])
+	_session_state = s
+	_net_icon.modulate = Color.WHITE
+	_net_icon.tooltip_text = ""
 	match s:
 		SessionMachine.State.ONLINE:
+			# REST decides online / offline; a lost WebSocket alone is a subtle mark
+			Ws.start()
 			_net_icon.texture = art.texture("icon/online")
 			_net_label.text = "線上"
+			if Ws.enabled() and online != null and not online.ws_up():
+				_net_icon.modulate = Color(1, 1, 1, 0.45)
+				_net_label.text = "線上·即時中斷"
+				_net_icon.tooltip_text = "即時連線（MVP、聊天）中斷，正在重新連線；結算照常"
 		SessionMachine.State.OFFLINE:
 			_net_icon.texture = art.texture("icon/offline")
 			_net_label.text = "離線中"
@@ -368,6 +445,7 @@ func _on_state(s: SessionMachine.State) -> void:
 
 func _on_me(me: Dictionary) -> void:
 	_me = me
+	online.set_account(Js.s(Js.dict(me, "account"), "id"))
 	var player: Dictionary = Js.dict(me, "player")
 	_show_numbers(Js.i(player, "level"), Js.i(player, "gold"))
 	_set_party(Js.arr(me, "party"))
@@ -423,14 +501,93 @@ func _set_party(party: Array) -> void:
 		_stage.set_party(ids)
 
 
+# ------------------------------------------------------------------ MVP / marquee (M10)
+
+## GDD 12: an MVP spawn flashes the strip (no popup, no sound).
+func _on_mvp_spawned(_event: Dictionary) -> void:
+	_update_mvp_row()
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	var base: Color = Color(0.1, 0.09, 0.14, 0.85)
+	var hot: Color = Color(0.75, 0.5, 0.08, 0.95)
+	_flash_tween = create_tween()
+	for _k: int in 6:
+		_flash_tween.tween_property(_hud_box, "bg_color", hot, 0.35)
+		_flash_tween.parallel().tween_property(_band, "color", Color(0.75, 0.5, 0.08, 0.55), 0.35)
+		_flash_tween.tween_property(_hud_box, "bg_color", base, 0.35)
+		_flash_tween.parallel().tween_property(_band, "color", BAND_COLOR if mode == WindowModes.Mode.STRIP else Color(0.08, 0.07, 0.11, 0.8), 0.35)
+
+
+func _on_play_attempt(attempt: Dictionary) -> void:
+	var mvp: MvpModel = online.mvp
+	var title: String = "MVP 挑戰：「%s」%s" % [mvp.monster(Js.s(attempt, "mvpId")), "（自動前往）" if Js.b(attempt, "auto") else ""]
+	_stage.play_mvp(attempt, title, mvp.result_text(attempt))
+	_update_mvp_row()
+
+
+func _on_mvp_button() -> void:
+	var ev: Dictionary = online.mvp.active(online.server_ms())
+	if ev.is_empty():
+		return
+	_mvp_btn.disabled = true
+	var r: ApiResponse = await online.challenge(Js.s(ev, "eventId"))
+	if not r.is_ok():
+		_mvp_error_until_ms = Time.get_ticks_msec() + MVP_ERROR_SHOW_MS
+		_mvp_label.text = ErrorMessages.text(r.error_code)
+		_mvp_label.tooltip_text = _mvp_label.text
+	else:
+		_mvp_error_until_ms = 0
+	_update_mvp_row()
+
+
+## The HUD's MVP line: countdown of the open window (server time) and the button.
+func _update_mvp_row() -> void:
+	if online == null:
+		return
+	var ev: Dictionary = online.mvp.active(online.server_ms())
+	_mvp_row.visible = not ev.is_empty()
+	if ev.is_empty():
+		return
+	var done: bool = not Js.dict(ev, "myAttempt").is_empty()
+	_mvp_btn.visible = not done
+	if Time.get_ticks_msec() < _mvp_error_until_ms:
+		# keep the challenge error readable; the button may be pressed again
+		_mvp_btn.disabled = not Js.b(ev, "canChallenge")
+		return
+	_mvp_label.text = "MVP %s%s" % [MvpModel.countdown(ev, online.server_ms()), " 已挑戰" if done else ""]
+	_mvp_label.tooltip_text = "「%s」出現在「%s」" % [online.mvp.monster(Js.s(ev, "mvpId")), online.mvp.map_name(Js.s(ev, "mapId"))]
+	_mvp_btn.visible = not done
+	_mvp_btn.disabled = not Js.b(ev, "canChallenge")
+
+
+func _update_marquee() -> void:
+	var now: int = Time.get_ticks_msec()
+	var text: String = online.marquee.update(now)
+	_marquee_clip.visible = not text.is_empty()
+	if text.is_empty():
+		return
+	if _marquee_label.text != text:
+		_marquee_label.text = text
+		_marquee_label.size = Vector2(_marquee_label.get_minimum_size().x, 16)
+	var w: float = _marquee_clip.size.x
+	var travel: float = w + _marquee_label.size.x
+	_marquee_label.position = Vector2(roundf(w - travel * online.marquee.progress(now)), 0)
+
+
 # ------------------------------------------------------------------ frame loop
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var w: Window = get_window()
 	var target: int = FpsGovernor.target_fps(w.can_draw(), w.visible, paused)
 	if target != _fps:
 		_fps = target
 		Engine.max_fps = target
+	if online != null:
+		_update_marquee()
+		_mvp_tick += delta
+		if _mvp_tick >= 0.5:
+			_mvp_tick = 0.0
+			_update_mvp_row()
 	if not _capture_path.is_empty() and _capture_index < _capture_times.size() \
 			and Time.get_ticks_msec() >= _capture_times[_capture_index]:
 		_capture_index += 1

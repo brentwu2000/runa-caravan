@@ -94,8 +94,12 @@ rune-caravan/
 | PUT | /items/filter | 更新拾取過濾器 | 30 / 分 |
 | POST | /cards/fuse | 金魂卡合成 | 60 / 分 |
 | POST | /sim/preview | 一鍵比較（GDD 9.6） | 1 / 3 秒 |
-| POST | /mvp/challenge | 挑戰目前出現中的 MVP | 每次出現 1 次 |
-| GET | /leaderboards/:id | 排行榜前 100 與自己名次 | 30 / 分 |
+| POST | /mvp/challenge | 挑戰目前出現中的 MVP（body `{eventId}`；回戰鬥結果、掉落、演出腳本） | 每次出現 1 次（10 / 分） |
+| GET | /mvp/current | 開放中的 MVP 窗口、自己的挑戰結果（含自動前往的腳本）、下次出現時間 | 60 / 分 |
+| GET | /leaderboards | 排行榜清單（`level`、`cards`、`mvp/<mvpId>`）與本週 | 30 / 分 |
+| GET | /leaderboards/:id | 排行榜前 100 與自己名次（`level`、`cards`） | 30 / 分 |
+| GET | /leaderboards/mvp/:mvpId | MVP 最快擊殺週榜（`?week=YYYY-Www` 查舊週） | 30 / 分 |
+| GET | /chat/history | 頻道最近 200 則（`?channel=world\|system`） | 30 / 分 |
 | POST | /guilds | 建立公會 | 5 / 時 |
 | GET | /guilds/:id | 公會資訊 | 60 / 分 |
 | POST | /guilds/:id/join · /leave · /kick · /promote · /transfer | 公會管理 | 30 / 分 |
@@ -105,7 +109,10 @@ rune-caravan/
 | POST | /market/list | 上架 | 20 / 時 |
 | POST | /market/buy | 購買 | 30 / 日（筆數） |
 | POST | /market/cancel | 下架 | 30 / 時 |
-| POST | /chat/report | 檢舉訊息 | 20 / 日 |
+| POST | /chat/report | 檢舉訊息（body `{messageId, reason?}`） | 20 / 日 |
+| POST | /admin/chat/mute · /admin/chat/unmute · /admin/chat/review | 管理：禁言（hour / day / permanent）、解禁、標記已審核（標頭 `x-admin-token`，未設 `ADMIN_TOKEN` 時不存在） | 120 / 分 / IP |
+| GET | /admin/chat/reports | 管理：近 7 天檢舉（依被檢舉帳號分組）與自動禁言審核清單 | 120 / 分 / IP |
+| POST | /admin/mvp/spawn | 管理：立刻讓某張地圖的 MVP 出現 | 120 / 分 / IP |
 | PATCH | /me/name | 改名（30 天一次） | — |
 
 錯誤格式統一：`{ "error": { "code": "INVENTORY_FULL", "message": "背包已滿" } }`，code 用大寫蛇形，客戶端依 code 顯示在地化訊息。
@@ -118,15 +125,22 @@ rune-caravan/
 
 | type | 何時 |
 | --- | --- |
-| `mvp.spawn` / `mvp.end` | MVP 出現 / 窗口結束 |
+| `hello` | 連線成功（accountId、serverTime、heartbeatSec） |
+| `pong` | 回應客戶端 `ping`（serverTime） |
+| `mvp.spawn` / `mvp.end` | MVP 出現 / 窗口結束（含首殺與最高傷害） |
 | `mvp.firstKill` | 全服首殺公告 |
+| `mvp.result` | 自動前往的挑戰結果（只給本人；腳本用 GET /mvp/current 取） |
 | `chat.message` | 世界 / 公會 / 系統訊息 |
+| `chat.ack` | 自己的 `chat.send` 已送出（clientId、id） |
+| `chat.muted` | 自己被禁言（until） |
+| `error` | 訊息被拒（code、message、replyTo、clientId、retryAfterSec） |
 | `guild.update` | 公會成員、Boss 血量變化 |
 | `market.sold` | 自己的掛單成交 |
 | `server.notice` | 維護公告 |
 | `state.invalidate` | 伺服器端狀態變了（例如交易成交），客戶端重抓 `/me` |
 
-客戶端 → 伺服器：`chat.send`、`ping`。其他寫入一律走 REST。
+客戶端 → 伺服器：`chat.send`（`{channel, text, clientId?}`）、`ping`。其他寫入一律走 REST。
+連線：`/v1/ws?access_token=<JWT>` 或 `Authorization: Bearer`；伺服器每 30 秒送 WebSocket ping frame，下一輪前沒收到 pong 或任何訊息就斷線。
 多台伺服器時以 Redis pub/sub 轉發廣播。
 
 ---

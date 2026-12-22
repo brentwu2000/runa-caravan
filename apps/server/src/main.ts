@@ -5,6 +5,7 @@ import { WebApiSteamVerifier } from './auth/steam.js';
 import { loadConfig } from './config.js';
 import { createPrisma } from './db/client.js';
 import { loadGameData } from './gameData.js';
+import { scheduleChatCleanup } from './jobs/chatCleanup.js';
 import { scheduleIdempotencyCleanup } from './jobs/idempotencyCleanup.js';
 
 const config = loadConfig();
@@ -19,12 +20,19 @@ const app = await buildApp({
   game,
   logger: { level: config.logLevel },
   trustProxyHops: config.trustProxyHops,
+  ...(config.adminToken === undefined ? {} : { adminToken: config.adminToken }),
+  ...(config.mvpIntervalMin === undefined ? {} : { mvpIntervalMin: config.mvpIntervalMin }),
   ...(config.steam === undefined
     ? {}
     : { steam: new WebApiSteamVerifier(config.steam.apiKey, config.steam.appId) }),
 });
 
-const stopJobs = [scheduleIdempotencyCleanup(db, redis, app.log)];
+app.rune.mvpScheduler.start();
+const stopJobs = [
+  scheduleIdempotencyCleanup(db, redis, app.log),
+  scheduleChatCleanup(app.rune.chat, redis, app.rune.keyPrefix, app.log),
+  () => app.rune.mvpScheduler.stop(),
+];
 
 let closing = false;
 async function shutdown(signal: string): Promise<void> {

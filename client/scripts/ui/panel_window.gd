@@ -1,17 +1,20 @@
 class_name PanelWindow
 extends Window
 ## Management panel (GDD 12: 1280x720, its own OS window). Tabs: bag, equipment & stats
-## (with class change), skills & runes, soul cards, smithy, maps. Every change goes through
+## (with class change), skills & runes, soul cards, smithy, maps, MVP, leaderboards, chat
+## (the last three use `online`, the main scene's Online node). Every change goes through
 ## PanelActions (the API); the pages redraw from PanelModel, so a failed action shows the
 ## localized error and the page returns to the server's state.
 
-const TAB_NAMES: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "maps"]
-const TAB_TITLES: Array[String] = ["背包", "裝備與屬性", "技能與符文", "魂卡", "鍛冶", "地圖"]
+const TAB_NAMES: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "maps", "mvp", "ranks", "chat"]
+const TAB_TITLES: Array[String] = ["背包", "裝備與屬性", "技能與符文", "魂卡", "鍛冶", "地圖", "MVP", "排行榜", "聊天"]
 
 var model: PanelModel
 var actions: PanelActions
 var names: ClientData
 var art: ArtLibrary
+## MVP / leaderboard / chat (set before setup(); null in tests without a network).
+var online: Online = null
 var selected_member: String = ""
 ## Last status shown (tests and the acceptance run read it).
 var status_text: String = ""
@@ -73,13 +76,20 @@ func _build() -> void:
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status.custom_minimum_size = Vector2(420, 0)
 	_status.clip_text = true
+	# a long message keeps its start readable: trimmed on the right with an ellipsis,
+	# the full text in the tooltip
+	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_status.mouse_filter = Control.MOUSE_FILTER_PASS
 	top.add_child(_status)
 	top.add_child(UiTheme.button("重新整理", func() -> void: _load_me()))
 
 	tabs = TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(tabs)
-	var scripts: Array[PanelTab] = [BagTab.new(), EquipTab.new(), SkillsTab.new(), CardsTab.new(), SmithyTab.new(), MapsTab.new()]
+	var scripts: Array[PanelTab] = [
+		BagTab.new(), EquipTab.new(), SkillsTab.new(), CardsTab.new(), SmithyTab.new(), MapsTab.new(),
+		MvpTab.new(), LeaderboardTab.new(), ChatTab.new(),
+	]
 	for i: int in scripts.size():
 		var page: PanelTab = scripts[i]
 		page.name = TAB_TITLES[i]
@@ -127,6 +137,7 @@ func show_status(text: String, ok: bool) -> void:
 	status_text = text
 	status_ok = ok
 	_status.text = text
+	_status.tooltip_text = text
 	_status.add_theme_color_override("font_color", UiTheme.OK_COLOR if ok else UiTheme.ERROR_COLOR)
 
 

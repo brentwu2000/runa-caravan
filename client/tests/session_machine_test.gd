@@ -159,3 +159,19 @@ func test_rate_limited_waits_retry_after() -> void:
 	machine.start()
 	await machine.poll()
 	assert_float(machine.next_action_at).is_equal(125.0)
+
+
+func test_invalidate_reloads_me_at_the_next_poll_without_waiting_for_the_settle() -> void:
+	fake.on("POST /idle/settle", [FakeTransport.ok(_settle_body(false, 50))])
+	var loaded: Array[int] = []
+	machine.me_loaded.connect(func(me: Dictionary) -> void: loaded.append(Js.i(Js.dict(me, "player"), "gold")))
+	machine.start()
+	await machine.poll()
+	fake.on("GET /me", [FakeTransport.ok({"player": {"level": 2, "gold": 99}, "party": []})])
+	machine.invalidate_me()
+	t += 1.0
+	await machine.poll()
+	assert_array(loaded).is_equal([10, 99])
+	assert_bool(machine.me_stale).is_false()
+	assert_array(fake.paths()).is_equal(["POST /auth/guest", "GET /me", "POST /idle/settle", "GET /me"])
+	assert_float(machine.next_action_at).is_equal(130.0)

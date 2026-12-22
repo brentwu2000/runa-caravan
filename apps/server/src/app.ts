@@ -1,7 +1,12 @@
 // Fastify app factory. Tests call buildApp with their own database, Redis and clock.
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
-import Fastify, { type FastifyHttpOptions, type FastifyInstance } from 'fastify';
+import websocket from '@fastify/websocket';
+import Fastify, {
+  type FastifyHttpOptions,
+  type FastifyInstance,
+  type FastifyRequest,
+} from 'fastify';
 import type { Redis } from 'ioredis';
 import { TokenSigner } from './auth/jwt.js';
 import type { SteamTicketVerifier } from './auth/steam.js';
@@ -9,16 +14,26 @@ import type { AppContext } from './context.js';
 import type { Db } from './db/client.js';
 import type { LoadedGameData } from './gameData.js';
 import { errorResponse } from './http.js';
+import { MvpScheduler } from './jobs/mvpScheduler.js';
 import { Idempotency } from './middleware/idempotency.js';
 import { RateLimiter } from './middleware/rateLimit.js';
+import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { cardRoutes } from './routes/cards.js';
+import { chatRoutes } from './routes/chat.js';
 import { idleRoutes } from './routes/idle.js';
 import { itemRoutes } from './routes/items.js';
+import { leaderboardRoutes } from './routes/leaderboards.js';
 import { meRoutes } from './routes/me.js';
+import { mvpRoutes } from './routes/mvp.js';
 import { partyRoutes } from './routes/party.js';
 import { simRoutes } from './routes/sim.js';
+import { wsRoutes } from './routes/ws.js';
+import { ChatService } from './services/chat.js';
 import { EfficiencyService } from './services/efficiency.js';
+import { LeaderboardService } from './services/leaderboard.js';
+import { MvpService } from './services/mvp.js';
+import { WsHub } from './ws/hub.js';
 
 export interface AppDeps {
   nodeEnv: 'development' | 'test' | 'production';
@@ -29,14 +44,25 @@ export interface AppDeps {
   /** Server clock (ms). Default Date.now. */
   now?: () => number;
   steam?: SteamTicketVerifier;
-  /** Fastify logger option: false (off), or pino options such as { level: 'info' }. */
-  logger?: boolean | { level: string };
+  /**
+   * Fastify logger: false (off), true, or pino options such as { level: 'info' } (tests may
+   * pass a destination stream). Request URLs are always logged with secrets redacted.
+   */
+  logger?: boolean | { level: string; stream?: { write(msg: string): void } };
   /** Reverse-proxy hops to trust for req.ip (default 0 = trust none). */
   trustProxyHops?: number;
   /** Efficiency recompute merge window (default 3000 ms). */
   efficiencyMergeMs?: number;
   /** Redis key prefix of the rate limiter (tests isolate runs). */
   rateLimitPrefix?: string;
+  /** Prefix of the M10 Redis keys and WS pub/sub channel (tests isolate runs; default ''). */
+  keyPrefix?: string;
+  /** Admin routes token; undefined disables /v1/admin/*. */
+  adminToken?: string;
+  /** MVP spawn interval override [min, max] minutes (MVP_INTERVAL_MIN). */
+  mvpIntervalMin?: [number, number];
+  /** WS heartbeat interval (ms, wall clock). Default 30000. */
+  wsHeartbeatMs?: number;
 }
 
 declare module 'fastify' {
@@ -45,16 +71,101 @@ declare module 'fastify' {
   }
 }
 
+/** Query parameters whose values never reach the logs (WS `?access_token=<JWT>`). */
+const SECRET_QUERY_KEY = /token|secret|ticket|password|key/i;
+
+/** `url` with the values of secret query parameters replaced by "[redacted]". */
+export function redactUrl(url: string): string {
+  const q = url.indexOf('?');
+  if (q < 0) return url;
+  const hash = url.indexOf('#', q);
+  const query = url.slice(q + 1, hash < 0 ? undefined : hash);
+  // decoded keys, as the query parser sees them (access%5Ftoken is access_token)
+  const parts = [...new URLSearchParams(query)].map(([k, v]) =>
+    SECRET_QUERY_KEY.test(k)
+      ? `${encodeURIComponent(k)}=[redacted]`
+      : `${encodeURIComponent(k)}=${encodeURIComponent(v)}`,
+  );
+  return `${url.slice(0, q)}?${parts.join('&')}`;
+}
+
+/** Fastify's default request serializer, with the URL redacted. */
+function serializeRequest(req: FastifyRequest): {
+  method: string;
+  url: string;
+  version?: string;
+  host: string;
+  remoteAddress: string;
+  remotePort?: number;
+} {
+  const port = req.socket.remotePort;
+  return {
+    method: req.method,
+    url: redactUrl(req.url),
+    host: req.host,
+    remoteAddress: req.ip,
+    ...(port === undefined ? {} : { remotePort: port }),
+  };
+}
+
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const now = deps.now ?? ((): number => Date.now());
+  const logger = deps.logger ?? false;
   const options: FastifyHttpOptions<Server> = {
-    logger: deps.logger ?? false,
+    logger:
+      logger === false
+        ? false
+        : { ...(logger === true ? {} : logger), serializers: { req: serializeRequest } },
     genReqId: () => randomUUID(),
     requestIdHeader: false,
     // trust only the nearest N proxies (0 = none), so req.ip is the real client
     trustProxy: (_addr: string, hop: number): boolean => hop < (deps.trustProxyHops ?? 0),
   };
   const app = Fastify(options);
+  const keyPrefix = deps.keyPrefix ?? '';
+  const rateLimiter = new RateLimiter(deps.redis, now, deps.rateLimitPrefix);
+  const hub = new WsHub(
+    deps.redis,
+    `${keyPrefix}ws:broadcast`,
+    { error: (o, m) => app.log.error(o, m) },
+    deps.wsHeartbeatMs,
+  );
+  await hub.start();
+  const chat = new ChatService(
+    deps.db,
+    deps.redis,
+    deps.game.data,
+    now,
+    keyPrefix,
+    hub,
+    rateLimiter,
+  );
+  const leaderboards = new LeaderboardService(deps.redis, deps.db, deps.game.data, now, keyPrefix);
+  const log = {
+    info: (o: object, m: string) => app.log.info(o, m),
+    error: (o: object, m: string) => app.log.error(o, m),
+  };
+  const mvp = new MvpService({
+    db: deps.db,
+    data: deps.game.data,
+    now,
+    hub,
+    chat,
+    leaderboards,
+    log,
+  });
+  const mvpScheduler = new MvpScheduler({
+    db: deps.db,
+    redis: deps.redis,
+    data: deps.game.data,
+    now,
+    prefix: keyPrefix,
+    hub,
+    chat,
+    mvp,
+    log,
+    ...(deps.mvpIntervalMin === undefined ? {} : { intervalMin: deps.mvpIntervalMin }),
+  });
   const ctx: AppContext = {
     nodeEnv: deps.nodeEnv,
     db: deps.db,
@@ -63,7 +174,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     dataVersion: deps.game.version,
     now,
     signer: new TokenSigner(deps.jwtSecret, now),
-    rateLimiter: new RateLimiter(deps.redis, now, deps.rateLimitPrefix),
+    rateLimiter,
     idempotency: new Idempotency(deps.db, now),
     efficiency: new EfficiencyService(
       deps.redis,
@@ -74,6 +185,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       (e) => app.log.error({ err: e }, 'efficiency recompute failed'),
     ),
     steam: deps.steam,
+    keyPrefix,
+    hub,
+    chat,
+    leaderboards,
+    mvp,
+    mvpScheduler,
   };
   app.decorate('rune', ctx);
 
@@ -88,8 +205,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'route not found' } }),
   );
   app.addHook('onClose', async () => {
+    mvpScheduler.stop();
+    await hub.close();
     await ctx.efficiency.close();
   });
+  await app.register(websocket, { options: { maxPayload: 8 * 1024 } });
 
   authRoutes(app, ctx);
   meRoutes(app, ctx);
@@ -98,6 +218,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   partyRoutes(app, ctx);
   cardRoutes(app, ctx);
   simRoutes(app, ctx);
+  mvpRoutes(app, ctx);
+  leaderboardRoutes(app, ctx);
+  chatRoutes(app, ctx);
+  adminRoutes(app, ctx, deps.adminToken);
+  wsRoutes(app, ctx);
   await app.ready();
   return app;
 }

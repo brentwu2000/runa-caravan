@@ -9,7 +9,12 @@
   },
   "mvp": {
     "challengeSec": 180,
-    "scriptHpSampleSec": 1
+    "scriptHpSampleSec": 1,
+    "windowSec": 600,
+    "checkIntervalSec": 10,
+    "firstKillBonusRolls": 1,
+    "topDamageBonusRolls": 1,
+    "requireMapUnlocked": true
   },
   "guildBoss": {
     "monsterId": "hollow_warden",
@@ -19,6 +24,30 @@
     "enhancedHpMult": 2,
     "attemptsPerDay": 3,
     "maxGuildLevel": 3
+  },
+  "leaderboards": {
+    "topN": 100,
+    "weeklyRetainWeeks": 5,
+    "timeZoneOffsetHours": 8
+  },
+  "chat": {
+    "maxLength": 200,
+    "minIntervalSec": 3,
+    "worldMinLevel": 10,
+    "historySize": 200,
+    "retainDays": 30,
+    "reportsPerDay": 20,
+    "reportMinLevel": 10,
+    "autoMute": {
+      "distinctReporters": 5,
+      "windowHours": 24,
+      "minutes": 60
+    },
+    "adminMuteMinutes": {
+      "hour": 60,
+      "day": 1440
+    },
+    "blocklist": ["badword", "scamlink", "代練", "外掛", "賣金幣"]
   },
   "account": {
     "partySize": 3,

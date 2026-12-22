@@ -31,6 +31,8 @@ var guest_id: String = ""
 ## Time of the next settle (ONLINE) or connection attempt (CONNECTING / OFFLINE).
 var next_action_at: float = 0.0
 var busy: bool = false
+## Set by invalidate_me() (WS state.invalidate): GET /me again at the next poll.
+var me_stale: bool = false
 var _clock: Callable
 
 
@@ -62,9 +64,22 @@ func stop() -> void:
 	_set_state(State.STOPPED)
 
 
+## The server says its state changed outside this client's requests (WS
+## `state.invalidate`, e.g. an auto-go MVP fight): reload GET /me at the next poll.
+func invalidate_me() -> void:
+	me_stale = true
+
+
 ## Call every frame (or from a timer); runs at most one step at a time.
 func poll() -> void:
-	if busy or state == State.STOPPED or now() < next_action_at:
+	if busy or state == State.STOPPED:
+		return
+	if state == State.ONLINE and me_stale:
+		busy = true
+		await _reload_me()
+		busy = false
+		return
+	if now() < next_action_at:
 		return
 	busy = true
 	if state == State.ONLINE:
@@ -84,8 +99,19 @@ func _connect() -> void:
 		_fail(r)
 		return
 	me = r.body()
+	me_stale = false
 	me_loaded.emit(me)
 	await _settle()
+
+
+func _reload_me() -> void:
+	me_stale = false
+	var r: ApiResponse = await api.request("GET", "/me")
+	if r.is_ok():
+		me = r.body()
+		me_loaded.emit(me)
+		return
+	_fail(r)
 
 
 func _login() -> bool:
