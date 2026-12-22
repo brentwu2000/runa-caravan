@@ -1,0 +1,17 @@
+# Local Postgres + Redis. `docker compose up -d`
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: rune
+      POSTGRES_PASSWORD: rune
+      POSTGRES_DB: rune
+    ports: ['5432:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./tools/db/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+  redis:
+    image: redis:7
+    ports: ['6379:6379']
+volumes:
+  pgdata:

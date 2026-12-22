@@ -1,0 +1,208 @@
+# 系統架構
+
+《符文旅團》是個人線上遊戲：每位玩家各自掛機，伺服器負責所有規則與擲骰，Godot 客戶端只負責演出與操作。
+
+```
+┌──────────────────────┐   HTTPS (REST)    ┌──────────────────────────┐
+│ Godot 客戶端          │ ────────────────▶ │ apps/server (Fastify)     │
+│ - 工作列條 / 浮窗 / 面板│ ◀──────────────── │ - 驗證、意圖 API、結算     │
+│ - 播放演出腳本         │   WebSocket (WSS) │ - MVP 排程、聊天、公會、交易 │
+│ - 不計算任何結果       │ ◀───────────────▶ │ - 呼叫 packages/core      │
+└──────────────────────┘                   └──────┬─────────┬─────────┘
+                                                  │         │
+                                          ┌───────▼──┐  ┌───▼─────┐
+                                          │PostgreSQL│  │  Redis  │
+                                          │ 玩家狀態  │  │排行榜、頻率│
+                                          │ 物品、交易 │  │限制、聊天  │
+                                          │ 稽核紀錄  │  │pub/sub、  │
+                                          └──────────┘  │效率快取   │
+                                                        └─────────┘
+```
+
+---
+
+## 1. Monorepo 結構
+
+```
+rune-caravan/
+├─ packages/
+│  └─ core/                  # 純 TypeScript 遊戲規則，無 I/O
+│     ├─ src/                # rng, stats, effects, combat, efficiency, settle, loot, refine, cards, mvp, guildBoss
+│     ├─ data/               # *.json 遊戲數值（唯一來源）
+│     └─ test/
+├─ apps/
+│  └─ server/
+│     ├─ src/
+│     │  ├─ routes/          # REST 路由，每個檔案一組 API
+│     │  ├─ ws/              # WebSocket：事件推播、聊天
+│     │  ├─ services/        # 交易邏輯：settle, inventory, market, guild, leaderboard, mvpScheduler, chat
+│     │  ├─ db/              # Prisma client、交易輔助
+│     │  ├─ auth/            # Steam 票證驗證、訪客登入、JWT
+│     │  └─ jobs/            # 定時工作：MVP 排程、公會週結算、交易所過期、經濟報表
+│     ├─ prisma/schema.prisma
+│     └─ test/               # 整合測試（連測試用 Postgres / Redis）
+├─ client/                   # Godot 4 專案
+│  ├─ project.godot
+│  ├─ scripts/  scenes/  art/  data/   # data/ 由工具從 core 匯出的顯示用資料
+│  └─ addons/
+├─ tools/                    # sim、ip-check、export-client-data、load-test
+├─ docker-compose.yml        # 本機 Postgres + Redis
+└─ docs/
+```
+
+`packages/core` 被 server 與 tools 引用；客戶端不執行 core，只讀取 `tools/export-client-data` 匯出的顯示資料（名稱、描述文字、圖示 id、技能說明），不含掉率與公式。
+
+---
+
+## 2. 權威原則
+
+| 由伺服器決定 | 客戶端只做 |
+| --- | --- |
+| 擊殺數、經驗、金幣、等級 | 播放結算回傳的事件腳本 |
+| 所有擲骰：掉落、詞綴、精煉、鑑定、魂卡 | 送出意圖（換裝、精煉、選地圖、上架） |
+| 時間（`lastSettledAt` 用伺服器時鐘） | 顯示倒數（以伺服器時間校正） |
+| MVP 出現、挑戰結果 | 動畫、音效、傷害數字（演出用） |
+| 交易成交、公會 Boss 傷害 | UI 樂觀更新，以回應為準 |
+
+客戶端的任何數字與伺服器不一致時，以伺服器為準並覆蓋本地快取。
+
+---
+
+## 3. REST API（v1，前綴 `/v1`）
+
+所有請求與回應用 zod schema 定義在 `apps/server/src/routes/*.schema.ts`，並由工具匯出 JSON Schema 給客戶端開發參考。
+所有寫入類 API 需帶 `Idempotency-Key` 標頭（客戶端產生 UUID），伺服器保存 24 小時，重送時回傳同一結果。
+
+| 方法 | 路徑 | 說明 | 頻率限制 |
+| --- | --- | --- | --- |
+| POST | /auth/steam | 送 Steam 票證，回 JWT（存取 15 分鐘 + 更新 30 天） | 10 / 分 / IP |
+| POST | /auth/guest | 訪客登入，僅 `NODE_ENV != production` | — |
+| POST | /auth/refresh | 換新 JWT | 30 / 時 |
+| GET | /me | 完整玩家狀態（小隊、裝備、背包、收集冊、設定） | 60 / 分 |
+| POST | /idle/settle | 掛機結算（GDD 11.2），回摘要 + 演出腳本 + 狀態差異 | 間隔 ≥ 10 秒 |
+| POST | /idle/map | 切換地圖 | 30 / 分 |
+| POST | /party/equip | 穿脫裝備 | 120 / 分 |
+| POST | /party/stats | 配點 / 自動配點 / 洗點 | 60 / 分 |
+| POST | /party/skills | 技能點、自動施放欄位、符文 | 120 / 分 |
+| POST | /party/class-change | 轉職 | 10 / 分 |
+| POST | /items/identify | 鑑定 | 120 / 分 |
+| POST | /items/refine | 精煉（回傳成功與否與新狀態） | 60 / 分 |
+| POST | /items/reforge | 重鑄 | 60 / 分 |
+| POST | /items/socket | 打孔 / 插卡 | 60 / 分 |
+| POST | /items/salvage | 分解（可批次） | 60 / 分 |
+| PUT | /items/filter | 更新拾取過濾器 | 30 / 分 |
+| POST | /cards/fuse | 金魂卡合成 | 60 / 分 |
+| POST | /sim/preview | 一鍵比較（GDD 9.6） | 1 / 3 秒 |
+| POST | /mvp/challenge | 挑戰目前出現中的 MVP | 每次出現 1 次 |
+| GET | /leaderboards/:id | 排行榜前 100 與自己名次 | 30 / 分 |
+| POST | /guilds | 建立公會 | 5 / 時 |
+| GET | /guilds/:id | 公會資訊 | 60 / 分 |
+| POST | /guilds/:id/join · /leave · /kick · /promote · /transfer | 公會管理 | 30 / 分 |
+| POST | /guilds/:id/boss/attack | 公會 Boss 挑戰（每日 3 次） | 3 / 日 |
+| POST | /guilds/:id/donate | 捐獻公會幣 | 30 / 分 |
+| GET | /market/search | 交易所搜尋（分頁） | 60 / 分 |
+| POST | /market/list | 上架 | 20 / 時 |
+| POST | /market/buy | 購買 | 30 / 日（筆數） |
+| POST | /market/cancel | 下架 | 30 / 時 |
+| POST | /chat/report | 檢舉訊息 | 20 / 日 |
+| PATCH | /me/name | 改名（30 天一次） | — |
+
+錯誤格式統一：`{ "error": { "code": "INVENTORY_FULL", "message": "背包已滿" } }`，code 用大寫蛇形，客戶端依 code 顯示在地化訊息。
+
+---
+
+## 4. WebSocket（`/v1/ws`，帶 JWT 連線）
+
+伺服器 → 客戶端訊息（`{ "type": ..., "data": ... }`）：
+
+| type | 何時 |
+| --- | --- |
+| `mvp.spawn` / `mvp.end` | MVP 出現 / 窗口結束 |
+| `mvp.firstKill` | 全服首殺公告 |
+| `chat.message` | 世界 / 公會 / 系統訊息 |
+| `guild.update` | 公會成員、Boss 血量變化 |
+| `market.sold` | 自己的掛單成交 |
+| `server.notice` | 維護公告 |
+| `state.invalidate` | 伺服器端狀態變了（例如交易成交），客戶端重抓 `/me` |
+
+客戶端 → 伺服器：`chat.send`、`ping`。其他寫入一律走 REST。
+多台伺服器時以 Redis pub/sub 轉發廣播。
+
+---
+
+## 5. 資料庫（PostgreSQL，Prisma）
+
+主要資料表：
+
+| 表 | 重點欄位 |
+| --- | --- |
+| `accounts` | id, steamId (unique), displayName, createdAt, bannedUntil, chatMutedUntil, playSeconds |
+| `players` | accountId, level, xp, gold, mapId, lastSettledAt, rngState, legendaryPity, filterRules (jsonb), stateVersion |
+| `characters` | playerId, slot (0–3), classId, level 相關, stats (jsonb), skills (jsonb), autoCast (jsonb) |
+| `items` | id (uuid), ownerPlayerId, location (`inventory` / `equipped` / `market` / `mail`), baseId, rarity, ilvl, affixes (jsonb), refine, sockets (jsonb), identified, bound, createdAt |
+| `card_collection` | playerId, cardId, count, firstAt |
+| `efficiency_cache` | 也可只放 Redis；DB 保留最近一次供除錯 |
+| `item_audit` | itemId, action (`create`/`destroy`/`transfer`/`modify`), fromPlayer, toPlayer, reason, at |
+| `guilds` / `guild_members` / `guild_boss_weeks` / `guild_boss_attacks` | |
+| `market_listings` | id, sellerId, itemId (unique), price, status, createdAt, expiresAt, soldAt, buyerId |
+| `chat_messages` | channel, senderId, text, at（保留 30 天） |
+| `chat_reports` / `moderation_actions` | |
+| `idempotency_keys` | accountId, key, responseJson, createdAt（保留 24 小時） |
+| `economy_daily` | 日期、金幣產出、回收、各稀有度產出、成交量 |
+
+規則：
+- 會改玩家資源的操作，一律在單一資料庫交易內完成，並 `SELECT ... FOR UPDATE` 鎖住 `players` 那一列；`players.stateVersion` 每次 +1。
+- 物品只能透過 `services/inventory.ts` 的函式建立、銷毀、轉移，函式內必寫 `item_audit`。
+- 遷移用 `prisma migrate`；正式環境只跑 `migrate deploy`。
+
+---
+
+## 6. Redis 用途
+
+- 排行榜：sorted set（`lb:level`、`lb:cards`、`lb:mvp:<id>:<week>`、`lb:guildboss:<week>`）。
+- 頻率限制：每帳號每路由的滑動視窗計數。
+- 效率快取：`eff:<loadoutHash>:<mapId>`，TTL 24 小時。
+- 聊天：世界頻道最近 200 則（list）、pub/sub。
+- MVP 排程狀態與挑戰窗口。
+
+---
+
+## 7. 定時工作（`apps/server/src/jobs/`）
+
+| 工作 | 頻率 |
+| --- | --- |
+| MVP 排程與窗口結束 | 每 10 秒檢查 |
+| 交易所過期下架 | 每 5 分鐘 |
+| 公會 Boss 週結算與重置 | 每週一 00:00 Asia/Taipei |
+| 排行榜週重置 | 每週一 00:00 Asia/Taipei |
+| 經濟日報表 | 每日 00:05 |
+| 清除過期 idempotency key、聊天紀錄 | 每日 |
+
+多台伺服器時用 Redis 鎖確保同一工作只有一台執行。
+
+---
+
+## 8. 客戶端網路層（Godot）
+
+- `client/scripts/net/api.gd`（autoload）：包 `HTTPRequest`，自動帶 JWT、Idempotency-Key、逾時 10 秒、失敗重試（只重試 GET 與帶相同 key 的寫入）。
+- `client/scripts/net/ws.gd`（autoload）：`WebSocketPeer`，斷線每 10 秒重連，收到訊息轉成 Godot signal。
+- `client/scripts/net/session.gd`：登入流程。開發版用訪客登入；正式版用 GodotSteam 取得驗證票證（之後的里程碑再接）。
+- 伺服器位址由 `client/config/env.cfg` 決定（dev / staging / prod），不寫死在程式。
+- 客戶端只保留顯示用快取，關閉時不寫任何遊戲狀態到本機。
+
+---
+
+## 9. 環境與部署
+
+- 本機：`docker compose up -d` 起 Postgres 與 Redis；`pnpm dev:server`。
+- 設定一律用環境變數（`.env`，提供 `.env.example`，`.env` 不進版控）：`DATABASE_URL`、`REDIS_URL`、`JWT_SECRET`、`STEAM_WEB_API_KEY`、`STEAM_APP_ID`、`NODE_ENV`、`MVP_INTERVAL_MIN`。
+- 伺服器打包成 Docker image。部署目標試玩版階段先不決定，ROADMAP M13 再處理。
+- 日誌：結構化 JSON（pino），每個請求帶 requestId 與 accountId。
+
+---
+
+## 10. 容量目標（試玩版）
+
+- 單台伺服器（2 vCPU / 4 GB）支撐 2,000 名同時在線：結算約 67 次 / 秒，p95 < 200 ms。
+- 效率重算單次 < 50 ms（6000 tick）。
+- 用 `tools/load-test` 模擬登入、結算、換裝、聊天混合流量驗證。

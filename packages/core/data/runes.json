@@ -1,0 +1,104 @@
+[
+  {
+    "id": "split",
+    "name": "分裂",
+    "name_en": "Split",
+    "text": "single 技能變成 3 發，每發倍率 ×0.5",
+    "appliesTo": ["single"],
+    "exclusiveWith": ["spread"],
+    "mods": {
+      "projectiles": 3,
+      "multiplierScale": 0.5
+    }
+  },
+  {
+    "id": "delay",
+    "name": "延遲",
+    "name_en": "Delay",
+    "text": "命中 2 秒後再爆一次，倍率 ×0.6",
+    "mods": {
+      "delayedHit": {
+        "delaySec": 2,
+        "multiplier": 0.6
+      }
+    }
+  },
+  {
+    "id": "convert_fire",
+    "name": "元素轉換．火",
+    "name_en": "Convert: Fire",
+    "text": "技能元素改為火",
+    "mods": {
+      "element": "fire"
+    }
+  },
+  {
+    "id": "convert_ice",
+    "name": "元素轉換．冰",
+    "name_en": "Convert: Ice",
+    "text": "技能元素改為冰",
+    "mods": {
+      "element": "ice"
+    }
+  },
+  {
+    "id": "convert_lightning",
+    "name": "元素轉換．雷",
+    "name_en": "Convert: Lightning",
+    "text": "技能元素改為雷",
+    "mods": {
+      "element": "lightning"
+    }
+  },
+  {
+    "id": "convert_poison",
+    "name": "元素轉換．毒",
+    "name_en": "Convert: Poison",
+    "text": "技能元素改為毒",
+    "mods": {
+      "element": "poison"
+    }
+  },
+  {
+    "id": "trigger",
+    "name": "觸發",
+    "name_en": "Trigger",
+    "text": "不再自動施放；改為被擊中時 20% 機率施放，倍率 ×1.4",
+    "mods": {
+      "triggerOn": {
+        "on": "struck",
+        "chance": 0.2
+      },
+      "multiplierScale": 1.4
+    }
+  },
+  {
+    "id": "spread",
+    "name": "擴散",
+    "name_en": "Spread",
+    "text": "aoe 半徑 +1",
+    "appliesTo": ["aoe"],
+    "exclusiveWith": ["split"],
+    "mods": {
+      "aoeRadiusAdd": 1
+    }
+  },
+  {
+    "id": "echo",
+    "name": "連發",
+    "name_en": "Echo",
+    "text": "15% 機率立刻再施放一次",
+    "mods": {
+      "echoChance": 0.15
+    }
+  },
+  {
+    "id": "leech",
+    "name": "吸血",
+    "name_en": "Leech",
+    "text": "本技能傷害 3% 轉為生命",
+    "mods": {
+      "leechPct": 0.03
+    }
+  }
+]

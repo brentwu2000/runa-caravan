@@ -1,10 +1,18 @@
-# Godot
-.godot/
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+# Secrets
+.env
+.env.*
+!.env.example
+# Godot client
+client/.godot/
+client/art/generated/*
+!client/art/generated/.gitkeep
+client/reports/
+client/addons/gdUnit4/reports/
 *.tmp
-/android/
-/export/
-# gdUnit4 run output
-reports/
-addons/gdUnit4/reports/
 # OS
 .DS_Store

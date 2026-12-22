@@ -1,0 +1,220 @@
+{
+  "tickRate": 10,
+  "field": {
+    "length": 40,
+    "partyX": [8, 6, 4],
+    "spawnX": 40,
+    "spawnSpacing": 1.5,
+    "monsterSpeed": 2.5,
+    "meleeRange": 1.5,
+    "rangedRange": 10,
+    "monsterRangedRange": 6,
+    "chainRadius": 3,
+    "conductRadius": 3
+  },
+  "wave": {
+    "minSize": 3,
+    "maxSize": 6,
+    "sizeJitter": 1,
+    "nextWaveDelaySec": 1.0,
+    "restHpPctPerSec": 0.1,
+    "restMpPctPerSec": 0.1
+  },
+  "threat": {
+    "frontShare": 0.7
+  },
+  "damage": {
+    "varianceMin": 0.95,
+    "varianceMax": 1.05,
+    "mitigationK": 500,
+    "hitBase": 0.8,
+    "hitPerPoint": 0.01,
+    "hitMin": 0.3,
+    "hitMax": 0.99,
+    "sameElement": 0.75,
+    "undeadHoly": 1.5,
+    "monsterBasicStatusChance": 0.0
+  },
+  "elementChart": {
+    "fire": {
+      "ice": 1.5,
+      "earth": 1.5,
+      "water": 0.5
+    },
+    "ice": {
+      "wind": 1.5,
+      "water": 1.5,
+      "fire": 0.5
+    },
+    "lightning": {
+      "water": 1.5,
+      "earth": 0.5
+    },
+    "water": {
+      "fire": 1.5,
+      "lightning": 0.5
+    },
+    "earth": {
+      "lightning": 1.5,
+      "wind": 0.5
+    },
+    "wind": {
+      "earth": 1.5,
+      "ice": 0.5
+    },
+    "holy": {
+      "dark": 1.5,
+      "holy": 0.25
+    },
+    "dark": {
+      "holy": 1.5,
+      "dark": 0.25
+    },
+    "poison": {
+      "poison": 0.0
+    }
+  },
+  "statuses": {
+    "durationSec": 4,
+    "fromElement": {
+      "fire": "burn",
+      "ice": "freeze",
+      "lightning": "shock",
+      "water": "wet",
+      "poison": "poison",
+      "dark": "curse",
+      "earth": "bind"
+    },
+    "burn": {
+      "dpsPct": 0.1
+    },
+    "freeze": {
+      "slowPct": 0.5,
+      "freezeAtStacks": 3,
+      "freezeSec": 1
+    },
+    "shock": {
+      "damageTakenPct": 0.1
+    },
+    "poison": {
+      "dpsPctPerStack": 0.02,
+      "maxStacks": 20
+    },
+    "curse": {
+      "healTakenPct": -0.5
+    },
+    "bind": {
+      "rootSec": 1
+    }
+  },
+  "reactions": {
+    "steam_burst": {
+      "status": "burn",
+      "element": "ice",
+      "radius": 2,
+      "multiplier": 1.5
+    },
+    "shatter": {
+      "status": "freeze",
+      "element": "lightning",
+      "forceCrit": true
+    },
+    "toxic_ignite": {
+      "status": "poison",
+      "element": "fire",
+      "perStack": 0.08
+    },
+    "conduct": {
+      "status": "shock",
+      "element": "water",
+      "share": 0.5,
+      "targets": 4
+    },
+    "purify": {
+      "status": "curse",
+      "element": "holy",
+      "multiplier": 1.0
+    },
+    "gale": {
+      "status": "bind",
+      "element": "wind",
+      "durationSec": 3,
+      "multiplier": 0.3,
+      "radius": 2,
+      "knockback": 1
+    }
+  },
+  "death": {
+    "reviveSec": 10,
+    "bossTimeoutSec": 120,
+    "burstWindowSec": 2,
+    "resistGapShare": 0.6,
+    "resistWindowSec": 30
+  },
+  "mvp": {
+    "respawnMinMinutes": 60,
+    "respawnMaxMinutes": 180
+  },
+  "summonRewards": false,
+  "monster": {
+    "hp": {
+      "coef": 40,
+      "exponent": 1.35
+    },
+    "atk": {
+      "base": 6,
+      "perLevel": 2.2
+    },
+    "defPerLevel": 1.5,
+    "mdefPerLevel": 1.0,
+    "flee": {
+      "base": 40,
+      "perLevel": 1
+    },
+    "hit": {
+      "base": 80,
+      "perLevel": 2
+    },
+    "aps": 1.0,
+    "xp": {
+      "coef": 8,
+      "exponent": 1.3
+    },
+    "gold": {
+      "perLevel": 3,
+      "varianceMin": 0.8,
+      "varianceMax": 1.2
+    },
+    "tierMult": {
+      "normal": {
+        "hp": 1,
+        "atk": 1,
+        "xp": 1,
+        "gold": 1
+      },
+      "elite": {
+        "hp": 3,
+        "atk": 1.5,
+        "xp": 5,
+        "gold": 4
+      },
+      "boss": {
+        "hp": 8,
+        "atk": 2,
+        "xp": 30,
+        "gold": 20
+      },
+      "mvp": {
+        "hp": 25,
+        "atk": 2.5,
+        "xp": 120,
+        "gold": 80
+      }
+    }
+  },
+  "autoCast": {
+    "maxSkills": 4,
+    "healThreshold": 0.6,
+    "cooldownReductionCap": 0.6
+  }
+}

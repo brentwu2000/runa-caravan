@@ -1,0 +1,569 @@
+[
+  {
+    "id": "heavy_slash",
+    "name": "重斬",
+    "name_en": "Heavy Slash",
+    "classId": "blade_guard",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 1.8,
+      "perLevel": 0.15
+    },
+    "cooldownSec": 4,
+    "mpCost": {
+      "base": 8,
+      "perLevel": 1
+    },
+    "runeSlots": 2
+  },
+  {
+    "id": "whirlwind",
+    "name": "旋風斬",
+    "name_en": "Whirlwind",
+    "classId": "blade_guard",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 1.2,
+      "perLevel": 0.1
+    },
+    "cooldownSec": 7,
+    "mpCost": {
+      "base": 14,
+      "perLevel": 1.5
+    },
+    "runeSlots": 2,
+    "aoeRadius": 2
+  },
+  {
+    "id": "war_cry",
+    "name": "戰吼",
+    "name_en": "War Cry",
+    "classId": "blade_guard",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "party",
+    "element": "none",
+    "cooldownSec": 20,
+    "mpCost": {
+      "base": 20,
+      "perLevel": 2
+    },
+    "runeSlots": 2,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "atk",
+            "op": "mul",
+            "value": {
+              "base": 0.2,
+              "perLevel": 0.02
+            }
+          },
+          "durationSec": 8,
+          "target": "party"
+        }
+      }
+    ],
+    "description": "全隊攻擊 +20%（+2%/級），8 秒"
+  },
+  {
+    "id": "shield_bash",
+    "name": "盾擊",
+    "name_en": "Shield Bash",
+    "classId": "blade_guard",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 1.0,
+      "perLevel": 0.08
+    },
+    "cooldownSec": 10,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "stun",
+          "durationSec": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "description": "暈眩 1 秒"
+  },
+  {
+    "id": "sword_mastery",
+    "name": "劍術精通",
+    "name_en": "Sword Mastery",
+    "classId": "blade_guard",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "atk",
+        "op": "mul",
+        "value": {
+          "base": 0.02,
+          "perLevel": 0.02
+        }
+      }
+    ],
+    "description": "攻擊 +2%/級"
+  },
+  {
+    "id": "iron_wall",
+    "name": "鐵壁",
+    "name_en": "Iron Wall",
+    "classId": "blade_guard",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": {
+          "base": 0.04,
+          "perLevel": 0.04
+        }
+      }
+    ],
+    "description": "防禦 +4%/級"
+  },
+  {
+    "id": "battle_thirst",
+    "name": "嗜戰",
+    "name_en": "Battle Thirst",
+    "classId": "blade_guard",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "physicalLifesteal",
+        "op": "add",
+        "value": {
+          "base": 0.005,
+          "perLevel": 0.005
+        }
+      }
+    ],
+    "description": "物理傷害吸血 0.5%/級"
+  },
+  {
+    "id": "counter_stance",
+    "name": "反擊架勢",
+    "name_en": "Counter Stance",
+    "classId": "blade_guard",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": {
+          "base": 0.02,
+          "perLevel": 0.02
+        },
+        "action": {
+          "do": "damage",
+          "element": "none",
+          "multiplier": 1.0,
+          "target": "self_target",
+          "damageType": "physical"
+        }
+      }
+    ],
+    "description": "被擊中時 2%/級 機率反擊 100%"
+  },
+  {
+    "id": "fireball",
+    "name": "火球",
+    "name_en": "Fireball",
+    "classId": "arcanist",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "fire",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 1.6,
+      "perLevel": 0.12
+    },
+    "cooldownSec": 3,
+    "mpCost": {
+      "base": 12,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "aoeRadius": 1,
+    "statusChance": 0.25,
+    "description": "灼燒機率 25%"
+  },
+  {
+    "id": "ice_spike",
+    "name": "冰錐",
+    "name_en": "Ice Spike",
+    "classId": "arcanist",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "ice",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 1.4,
+      "perLevel": 0.12
+    },
+    "cooldownSec": 3,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "statusChance": 0.3,
+    "description": "冰凍機率 30%"
+  },
+  {
+    "id": "chain_lightning",
+    "name": "雷鏈",
+    "name_en": "Chain Lightning",
+    "classId": "arcanist",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "chain",
+    "element": "lightning",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 0.9,
+      "perLevel": 0.08
+    },
+    "cooldownSec": 6,
+    "mpCost": {
+      "base": 18,
+      "perLevel": 1.5
+    },
+    "runeSlots": 2,
+    "chainTargets": 3,
+    "statusChance": 0.25,
+    "description": "感電機率 25%"
+  },
+  {
+    "id": "arcane_shield",
+    "name": "秘能護盾",
+    "name_en": "Arcane Shield",
+    "classId": "arcanist",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "self",
+    "element": "none",
+    "cooldownSec": 15,
+    "mpCost": {
+      "base": 20,
+      "perLevel": 2
+    },
+    "runeSlots": 2,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "shield",
+          "scale": "matk",
+          "multiplier": 2,
+          "target": "self"
+        }
+      }
+    ],
+    "description": "吸收 matk×2 傷害"
+  },
+  {
+    "id": "meditation",
+    "name": "冥想",
+    "name_en": "Meditation",
+    "classId": "arcanist",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "mpRegen",
+        "op": "mul",
+        "value": {
+          "base": 0.05,
+          "perLevel": 0.05
+        }
+      }
+    ],
+    "description": "MP 回復 +5%/級"
+  },
+  {
+    "id": "elemental_affinity",
+    "name": "元素親和",
+    "name_en": "Elemental Affinity",
+    "classId": "arcanist",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "statusChance",
+        "op": "add",
+        "value": {
+          "base": 0.02,
+          "perLevel": 0.02
+        }
+      }
+    ],
+    "description": "元素狀態機率 +2%/級"
+  },
+  {
+    "id": "mana_surge",
+    "name": "法力湧動",
+    "name_en": "Mana Surge",
+    "classId": "arcanist",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "magicCrit",
+        "op": "add",
+        "value": {
+          "base": 0.01,
+          "perLevel": 0.01
+        }
+      }
+    ],
+    "description": "魔法暴擊 +1%/級"
+  },
+  {
+    "id": "quick_cast",
+    "name": "快速詠唱",
+    "name_en": "Quick Cast",
+    "classId": "arcanist",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "cooldownReduction",
+        "op": "add",
+        "value": {
+          "base": 0.015,
+          "perLevel": 0.015
+        }
+      }
+    ],
+    "description": "冷卻 -1.5%/級"
+  },
+  {
+    "id": "double_shot",
+    "name": "二連矢",
+    "name_en": "Double Shot",
+    "classId": "ranger",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 0.9,
+      "perLevel": 0.07
+    },
+    "cooldownSec": 2,
+    "mpCost": {
+      "base": 6,
+      "perLevel": 0.5
+    },
+    "runeSlots": 2,
+    "hits": 2
+  },
+  {
+    "id": "arrow_rain",
+    "name": "箭雨",
+    "name_en": "Arrow Rain",
+    "classId": "ranger",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 0.7,
+      "perLevel": 0.05
+    },
+    "cooldownSec": 9,
+    "mpCost": {
+      "base": 16,
+      "perLevel": 1.5
+    },
+    "runeSlots": 2,
+    "aoeRadius": 2,
+    "hits": 3
+  },
+  {
+    "id": "venom_arrow",
+    "name": "毒箭",
+    "name_en": "Venom Arrow",
+    "classId": "ranger",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "poison",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 0.8,
+      "perLevel": 0.06
+    },
+    "cooldownSec": 5,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "statusChance": 1.0,
+    "statusStacks": 2,
+    "description": "必定上 2 層毒"
+  },
+  {
+    "id": "weak_point",
+    "name": "弱點標記",
+    "name_en": "Weak Point",
+    "classId": "ranger",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "cooldownSec": 12,
+    "mpCost": {
+      "base": 12,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "mark",
+          "durationSec": 6,
+          "value": {
+            "base": 0.15,
+            "perLevel": 0.01
+          },
+          "target": "self_target"
+        }
+      }
+    ],
+    "description": "目標受到傷害 +15%（+1%/級），6 秒"
+  },
+  {
+    "id": "hawk_sight",
+    "name": "鷹眼",
+    "name_en": "Hawk Sight",
+    "classId": "ranger",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critChance",
+        "op": "add",
+        "value": {
+          "base": 0.01,
+          "perLevel": 0.01
+        }
+      }
+    ],
+    "description": "暴擊 +1%/級"
+  },
+  {
+    "id": "precise_shot",
+    "name": "靈巧射擊",
+    "name_en": "Precise Shot",
+    "classId": "ranger",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "hit",
+        "op": "add",
+        "value": {
+          "base": 3,
+          "perLevel": 3
+        }
+      }
+    ],
+    "description": "命中 +3/級"
+  },
+  {
+    "id": "gale_step",
+    "name": "疾風步",
+    "name_en": "Gale Step",
+    "classId": "ranger",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": {
+          "base": 2,
+          "perLevel": 2
+        }
+      }
+    ],
+    "description": "閃避 +2/級"
+  },
+  {
+    "id": "hunter_instinct",
+    "name": "獵人本能",
+    "name_en": "Hunter Instinct",
+    "classId": "ranger",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "tier": ["elite", "boss", "mvp"]
+        },
+        "value": {
+          "base": 0.03,
+          "perLevel": 0.03
+        }
+      }
+    ],
+    "description": "對精英以上傷害 +3%/級"
+  }
+]

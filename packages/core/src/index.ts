@@ -1,0 +1,3 @@
+// Pure game rules (CLAUDE.md rule 3): no I/O, no clocks, no timers.
+// Time and RNG state are always passed in by the caller.
+export const CORE_VERSION = '0.0.0';

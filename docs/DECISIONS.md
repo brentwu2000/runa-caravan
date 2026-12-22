@@ -94,3 +94,19 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 卡片掉落演出（金光、翻面、MVP 卡自動截圖）屬於畫面層，留到 M7 / M8 | 核心只發出 drops 事件 |
 | 2026-12-22 | 金魂卡只放大正值，負面代價（如鏽石磨卡攻速 −3%）維持原值；Combat 有 card_book 時，新登錄的卡完成區域頁就立即把加成套到隊伍 | M5 驗證回饋 |
 | 2026-12-22 | 已知限制（之後處理）：中毒跳傷不套用 `dmg_poison` / `res_poison`（只影響毒屬性直擊）；螢光蛾卡對同時是 undead 又是 dark 的目標會疊成 +40%；抽魂鉗道具待營地商店（M6 以後）加入 | 記錄以免遺忘 |
+
+---
+
+## 2026-12-22 線上化轉向（新 ROADMAP M0–M13）
+
+以上 M0–M5 的 Godot / GDScript 紀錄保留作為參考：遊戲規則與數值的解讀（稀有度、保底、精煉、魂卡、戰鬥公式等）在移植到 TypeScript 時沿用，除非新 GDD / ARCHITECTURE 另有規定。GDScript 實作封存在 tag `archive/godot-m5`，移植時以 `git show archive/godot-m5:<path>` 讀取並對照。
+
+| 日期 | 決定 | 理由 |
+| --- | --- | --- |
+| 2026-12-22 | 改為個人線上遊戲：規則在 `packages/core`（TypeScript），伺服器 `apps/server`（Fastify / Prisma / Postgres / Redis），Godot 只做 `client/` 演出；新文件取代 docs/GDD.md、docs/ROADMAP.md、CLAUDE.md，新增 docs/ARCHITECTURE.md | 使用者決定；公會 Boss、PVP、交易所需要伺服器權威 |
+| 2026-12-22 | 版本：Node v26.7.0、pnpm 10.18.2、Godot 4.7.2.stable、TypeScript 6.0.3（7.x 不被 typescript-eslint 8.77 支援，peer 要求 < 6.1）、ESLint 10、Vitest 5、Prettier 3、tsx 4 | CLAUDE.md 第 1 節要求記錄版本 |
+| 2026-12-22 | `data/*.json` 原樣搬到 `packages/core/data/`；M1 寫 zod schema 時再對齊新 GDD 的欄位 | 數值與 GDD 相同，不重打 |
+| 2026-12-22 | 客戶端 lint：`client/scripts/net/` 與 `client/scripts/ui/` 禁止任何隨機（全域 randf 等、`pick_random`、`shuffle`、`RandomNumberGenerator`）；`scripts/render/` 可用於純演出 | CLAUDE.md 客戶端規則 |
+| 2026-12-22 | ESLint：全專案禁 `Math.random` 與 `*.randomInt`；core 另禁 `Date.now`、`new Date()`、`performance.now`、計時器，以及 fs / net / http / child_process 等 I/O 模組與 pg / ioredis / redis / fastify / prisma | CLAUDE.md 規則 3、4 |
+| 2026-12-22 | `pnpm check` = typecheck → lint → test → validate → ip-check → check:client（Godot import、client lint、gdUnit4）；M0 的 validate 只檢查 JSON 能解析，M1 換成 zod + 外鍵 | ROADMAP M0 |
+| 2026-12-22 | 這台機器沒有安裝 Docker：`docker-compose.yml` 已寫好（Postgres 17、Redis 7、另建 `rune_test` 資料庫），但尚未實際啟動；M6 伺服器整合測試前需要安裝 Docker Desktop 或 OrbStack | 環境限制 |

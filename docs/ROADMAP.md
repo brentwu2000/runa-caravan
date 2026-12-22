@@ -1,184 +1,223 @@
-# ROADMAP — 試玩版（Steam 新品節 Demo）
+# ROADMAP — 線上試玩版（Steam 新品節 Demo）
 
 依序完成。每個里程碑的「驗收」全部打勾才能進下一個。
-試玩版範圍：3 職業、區域 1–2（7 張地圖）、30 種怪、2 隻 MVP、稀有度到傳說、精煉到 +10、魂卡、拾取過濾器、離線收益、三種視窗模式。
+試玩版範圍：3 職業、區域 1–2（7 張地圖）、30 種怪、2 隻 MVP（全服事件）、稀有度到傳說、精煉到 +10、魂卡、拾取過濾器、線上與離線結算、三種視窗模式、帳號（訪客 + Steam）、排行榜、公會與公會 Boss、交易所、聊天。
+
+順序原則：先把規則（core）做對，再包成伺服器，最後接客戶端；客戶端開始前，所有玩法都能用 API 與測試跑通。
 
 ---
 
-## M0 專案骨架
+## M0 Monorepo 骨架
 
-- [x] 確認 Godot 版本（`godot --version`），記到 DECISIONS.md
-- [x] 建立 `project.godot`；依 CLAUDE.md 第 2 節建立目錄
-- [x] 專案設定：GDScript 警告 `untyped_declaration`、`unsafe_property_access`、`unsafe_method_access`、`unsafe_call_argument` 設為 error；2D 像素對齊；預設紋理過濾 Nearest
-- [x] 安裝對應版本的 gdUnit4 到 `addons/`，寫一個範例測試能跑過
-- [x] `tools/lint.gd`：掃 `scripts/` `tools/`（排除 `scripts/core/rng.gd` 與 lint 本身）
-    - 全域隨機呼叫：`randf(` `randi(` `randi_range(` `randf_range(` `randomize(` `.pick_random(` `.shuffle(`
-    - `scripts/core/` 內出現 `extends Node`、`get_tree`、`Input.`、`DisplayServer.`、`OS.`、`Engine.`、`await`
-- [x] `tools/ip_check.gd`：讀 `tools/ip_blocklist.txt`（英文詞整字比對、中文詞子字串比對，不分大小寫），掃 `scripts/` `scenes/` `data/` `tools/` `art/manifest.json`（排除黑名單本身），也檢查檔名；命中即列出檔案與行號並 `quit(1)`
-- [x] `tools/check.sh` 與 `tools/check.ps1`：依序跑測試、validate、lint、ip_check，任一失敗就以非零碼結束
-- [x] `docs/DECISIONS.md` 建立表格
+- [x] pnpm workspaces：`packages/core`、`apps/server`、`client/`（Godot 專案）、`tools/`
+- [x] TypeScript strict、ESLint（禁止 `Math.random`；core 禁止 import `fs`、`net`、`pg`、`ioredis`、`fastify`，禁止 `Date.now`）、Prettier、Vitest
+- [x] `docker-compose.yml`：Postgres、Redis（含測試用資料庫）
+- [x] `.env.example`、`.gitignore`（排除 `.env`、`client/.godot/`、`client/art/generated/`）
+- [x] Godot 專案建立、靜態型別警告設為 error、gdUnit4 安裝、`client/tools/lint.gd` 骨架
+- [x] `tools/ip-check.ts`：讀 `tools/ip_blocklist.txt`（英文整字、中文子字串、不分大小寫），掃 `packages/ apps/ client/ tools/` 的內容與檔名（排除黑名單本身與 docs），命中列出檔案行號並 exit 1
+- [x] `pnpm check` 串起 typecheck、lint、test、validate、ip-check、Godot headless lint
+- [x] `docs/DECISIONS.md`（記錄 Node、Godot 版本）
 
 **驗收**
-- [x] `tools/check` 全通過
-- [x] 在 `scripts/` 放一個含黑名單字詞的暫存檔，ip_check 失敗；在 `scripts/core/` 放一行 `randf()`，lint 失敗；刪掉後都通過
+- [x] `pnpm check` 全通過
+- [x] 放一個含黑名單字詞的檔案 → ip-check 失敗；在 core 寫 `Math.random()` → lint 失敗；刪除後通過
 
 ---
 
-## M1 核心資料層
+## M1 core：資料層
 
-- [x] `scripts/core/rng.gd`：包裝 `RandomNumberGenerator`，提供 `float()`（實作名 `next_float()`，見 DECISIONS） `int_range(a,b) pick(arr) weighted(items) chance(p)`，以及 `get_state()/set_state()` 供存檔
-- [x] `scripts/data/schema.gd`：GDD 中所有資料形狀的驗證函式（Element、Race、Effect、Skill、ClassDef、Monster、MapDef、ItemBase、AffixDef、LegendaryDef、CardDef、RuneDef、DropTable）；整數欄位轉 int；錯誤訊息包含檔名與 JSON 路徑
-- [x] `scripts/data/db.gd`：載入全部 JSON，提供 `get_monster(id)` 等唯讀查詢
-- [x] 建立 JSON：`classes.json`（6 職業，3 個 enabled）、`skills.json`（GDD 4.3 共 24 個）、`runes.json`（10 個）、`monsters.json`（GDD 6.3 共 30 隻 + 6.4 空殼）、`maps.json`（GDD 7.3 共 7 張）
-- [x] `tools/validate.gd`：驗證全部 JSON 並檢查外鍵（地圖引用的怪物、怪物的 cardId、技能的 classId 都存在）
+- [ ] `rng.ts`：mulberry32，`float int pick weighted chance`，`getState/setState`
+- [ ] `schemas.ts`：GDD 全部資料形狀的 zod schema
+- [ ] JSON：classes（6，3 個 enabled）、skills（24）、runes（10）、monsters（30 + 空殼）、maps（7）
+- [ ] `pnpm validate`：schema + 外鍵檢查
+- [ ] `pnpm export-client-data`：輸出顯示用欄位（名稱、說明、圖示 id、技能文字）到 `client/data/`，不含掉率與公式欄位
 
 **驗收**
-- [x] validate 通過；故意刪一隻被引用的怪物時，會報出是哪張地圖引用了它
-- [x] rng 測試：同種子產生相同序列；存取 state 後續序列一致；`weighted` 10 萬次抽樣分布誤差 < 1%
+- [ ] 刪一隻被引用的怪物 → validate 報出哪張地圖引用
+- [ ] rng 同種子同序列、state 存取後序列一致、`weighted` 10 萬次誤差 < 1%
+- [ ] 匯出的客戶端資料中搜尋不到 `dropTable`、`weight`、`chance` 等欄位（測試檢查）
 
 ---
 
-## M2 角色數值與效果系統
+## M2 core：角色數值與效果
 
-- [x] `stats.gd`：依 GDD 2.2 計算衍生數值，含門檻被動
-- [x] `effects.gd`：`collect_effects(character)` 攤平裝備、魂卡、符文、被動、buff 的效果；stat 先 add 後 mul
-- [x] 升級、配點、自動配點、轉職（Lv 10）
-- [x] 技能點分配與前置條件檢查
+- [ ] `stats.ts`（GDD 2.2–2.4，含門檻被動）
+- [ ] `effects.ts`：`collectEffects()`，stat 先 add 後 mul
+- [ ] 升級、配點、自動配點、轉職、技能點與前置條件
 
 **驗收**
-- [x] 每個衍生公式至少一個手算對照的單元測試
-- [x] 同時有 add 與 mul 的 stat，計算順序正確的測試
+- [ ] 每個衍生公式有手算對照測試；add / mul 順序測試
 
 ---
 
-## M3 戰鬥模擬（無畫面）
+## M3 core：戰鬥模擬與效率
 
-- [x] `combat.gd`：`step()` 前進一個 tick（10 tick/s）；波次生成、仇恨分配（前排 70%）、自動施放、普攻、冷卻、MP
-- [x] 傷害公式（GDD 5.2）、元素相剋、命中
-- [x] 元素狀態與 6 種連鎖反應（GDD 5.4）
-- [x] 技能符文 10 種、`exclusiveWith` 檢查
-- [x] 事件：core 內用自己的事件佇列（陣列）記錄 `hit crit kill struck tick skill_cast reaction death`，trigger 類效果在同一 tick 處理；畫面層每幀讀取並清空佇列來播特效（不要在 core 用 signal 綁 Node）
-- [x] 死亡、復活、全滅退圖、卡關原因判定（GDD 5.5）
-- [x] `tools/sim.gd`：參數 `--party --map --hours --seed --level --gear=white|blue|yellow --seeds=N`，輸出 JSON 到 `user://sim/` 並在終端印摘要表
+- [ ] `combat.ts`：10 tick/s、波次、仇恨、自動施放、傷害公式、元素相剋、命中
+- [ ] 元素狀態與 6 種連鎖（GDD 5.4）、符文 10 種與互斥
+- [ ] 事件佇列（hit、crit、kill、struck、reaction、death…），trigger 效果在同一 tick 處理
+- [ ] 死亡、復活、卡關原因
+- [ ] `efficiency.ts`：模擬 6000 tick 產生 `Efficiency`（GDD 11.1），種子 = hash(loadoutHash + mapId)
+- [ ] `loadoutHash()`：只包含會影響戰鬥的欄位，順序無關
+- [ ] `tools/sim.ts`
 
 **驗收**
-- [x] 同種子同參數跑兩次，輸出完全相同
-- [x] 每種連鎖反應各一個測試，確認觸發條件與狀態消耗
-- [x] headless 模擬 1 小時遊戲時間在一般筆電上 < 10 秒
-- [x] `sim --map=wheatfield_1 --hours=1` 有合理輸出（擊殺數 > 0、無 NaN / INF）
+- [ ] 同參數兩次輸出完全相同
+- [ ] 每種連鎖各一個測試
+- [ ] 單次效率計算 < 50 ms
+- [ ] sim 輸出無 NaN / Infinity
 
 ---
 
-## M4 掉落與裝備
+## M4 core：掉落、裝備、魂卡
 
-- [x] `data/items.json`：三職業武器底材與通用防具，ilvl 1–30 共至少 40 件底材
-- [x] `data/affixes.json`：至少 30 條（GDD 9.3）
-- [x] `data/legendaries.json`：GDD 9.4 的 12 件
-- [x] `loot.gd`：GDD 9.2 完整流程，含魔法尋找、tier、傳說來源篩選、保底
-- [x] 未鑑定狀態與鑑定
-- [x] `refine.gd`：精煉 +1 到 +10、守護石、帳號綁定旗標
-- [x] 重鑄、打孔
-- [x] 拾取過濾器（GDD 9.7）含預設規則
-- [x] 一鍵比較（複製目前戰鬥狀態，以固定種子跑 30 秒）
+- [ ] items（≥ 40 底材）、affixes（≥ 30）、legendaries（12）、cards（30）JSON
+- [ ] `loot.ts`：GDD 9.2 全流程、魔法尋找、傳說來源、保底
+- [ ] `refine.ts`、鑑定、重鑄、打孔、插卡、金魂卡合成、收集冊與區域頁獎勵
+- [ ] 拾取過濾器評估函式
+- [ ] 帳號綁定規則（史詩以上已鑑定、+7 以上、插卡）
 
 **驗收**
-- [x] 100 萬次稀有度抽樣分布與權重誤差 < 2%
-- [x] 保底測試：3000 次無傳說後，下一件史詩必定升為傳說
-- [x] 傳說只從其 `sources` 指定的地圖或怪物掉落
-- [x] 精煉 10 萬次，各等級成功率誤差 < 1%；+10 失敗會降級，有守護石不降
+- [ ] 100 萬次稀有度抽樣誤差 < 2%；保底 3000 次測試；傳說只從 sources 掉
+- [ ] 精煉 10 萬次各等級成功率誤差 < 1%；+10 失敗降級、守護石不降
+- [ ] 插卡後 `collectEffects` 含卡片效果；插上的卡仍計入收集冊
 
 ---
 
-## M5 魂卡與收集冊
+## M5 core：結算、MVP 挑戰、公會 Boss
 
-- [x] `data/cards.json`：30 張，全部用 Effect DSL
-- [x] 魂卡掉落、插卡、欄位限制、金魂卡合成
-- [x] 收集冊登錄與區域頁完成獎勵
+- [ ] `settle.ts`：輸入（玩家狀態、Efficiency、dt、rng）→ 輸出（摘要、物品、演出腳本、新狀態），GDD 11.2–11.3；擊殺 > 20,000 時的二項近似
+- [ ] `mvp.ts`：挑戰模擬（上限 180 秒）回傳結果、掉落、事件腳本
+- [ ] `guildBoss.ts`：60 秒挑戰回傳傷害
 
 **驗收**
-- [x] 插卡後 `collect_effects` 包含卡片效果的測試
-- [x] 插上裝備的卡仍計入收集冊
+- [ ] 結算 8 小時的期望收穫，與 sim 逐 tick 跑 8 小時的差距 < 15%（20 種子中位數）
+- [ ] 12 小時上限、`canClear=false` 時改用上一張地圖的測試
+- [ ] 演出腳本的擊殺數與摘要一致、時間遞增、長度 ≤ 30 秒
 
 ---
 
-## M6 存檔與離線收益
+## M6 伺服器基礎：帳號、玩家狀態、結算 API
 
-- [ ] `save.gd`：序列化成 Dictionary → JSON；`schemaVersion` 與 `save_migrations.gd`；寫 `.tmp` 後 `DirAccess.rename` 原子替換；保留 3 份備份；含 RNG state
-- [ ] 存檔路徑由呼叫端（app 層）傳入，core 不直接碰 `user://`，方便測試用暫存資料夾
-- [ ] `offline.gd`：GDD 11.1 的統計結算（二項 / 卜瓦松），12 小時上限
-- [ ] 線上最近 10 分鐘擊殺速率追蹤
+- [ ] Fastify 專案、pino 日誌（requestId、accountId）、zod 驗證請求與回應、統一錯誤格式
+- [ ] Prisma schema（ARCHITECTURE 第 5 節的 accounts、players、characters、items、card_collection、item_audit、idempotency_keys）與遷移
+- [ ] 訪客登入、JWT 存取 / 更新；Steam 票證驗證先寫介面與單元測試（用假的 Steam 回應），真正串接在 M12
+- [ ] Redis 頻率限制中介層；Idempotency-Key 中介層
+- [ ] `services/inventory.ts`（建立 / 銷毀 / 轉移 / 修改 + item_audit）
+- [ ] `GET /me`、`POST /idle/settle`、`POST /idle/map`；效率快取（Redis）與換裝後 3 秒合併重算
+- [ ] 所有玩家資源寫入在交易內並 `FOR UPDATE` 鎖 players 列，`stateVersion` 遞增
 
 **驗收**
-- [ ] 存檔 → 讀檔 → 繼續模擬，與不中斷的模擬結果一致（同種子）
-- [ ] 離線 8 小時的期望收穫，與 sim 實跑 8 小時的差距 < 15%（20 種子中位數）
-- [ ] 損壞的存檔會回退到最新的有效備份
+- [ ] 整合測試：新帳號 → 結算 → 等級與背包增加；同一 Idempotency-Key 重送回相同結果且不重複發物品
+- [ ] 同一帳號並行送 20 個結算請求，只有一個生效、其餘回 429 或等待後無重複收穫
+- [ ] 竄改請求（送不存在的 itemId、別人的 itemId、負數）全部被拒並有測試
+- [ ] 每件物品的建立與銷毀都能在 item_audit 查到
 
 ---
 
-## M7 佔位美術與戰鬥畫面
+## M7 伺服器：養成操作 API
 
-- [ ] `tools/gen_placeholder_art.gd`：用 `Image` 依 `shape`、`palette`、`size` 畫像素 sprite sheet（2 幀待機、2 幀攻擊、1 幀受擊），角色 32×32；輸出到 `art/generated/` 並寫 `art/manifest.json`
-- [ ] `scripts/app/game.gd`（autoload）：在 `_physics_process` 以 10 Hz 驅動 core 的 `step()`（`physics_ticks_per_second` 不要改，用累加器）
-- [ ] `scenes/strip/battle_strip.tscn`：背景色帶、小隊、怪物（AnimatedSprite2D）、傷害數字、元素狀態圖示、連鎖反應文字、掉寶光柱（依稀有度顏色，GPUParticles2D 或 CPUParticles2D）、地圖進度條、MVP 倒數
-- [ ] 畫面在兩個 tick 間做位置插值；畫面節點只讀 core 狀態與事件佇列，不寫入
+- [ ] party：equip、stats、skills（含符文）、class-change
+- [ ] items：identify、refine、reforge、socket、salvage、filter；cards：fuse
+- [ ] sim/preview（一鍵比較）
+- [ ] 背包上限與拾取過濾器在結算時生效
 
 **驗收**
-- [ ] 截圖 `docs/screenshots/M7.png`
-- [ ] 在 wheatfield_1 跑 10 分鐘，30 FPS 上限下平均 > 28 FPS（用 `Performance.get_monitor(Performance.TIME_FPS)` 記錄）
+- [ ] 每支 API 至少一個成功與一個失敗情境的整合測試
+- [ ] 換裝後下一次結算使用新的效率（測試）
+- [ ] 腳本走完「新帳號 → 掛機 → 轉職 → 換裝 → 插卡 → 精煉 → 換地圖」全流程只用 API
 
 ---
 
-## M8 視窗模式與系統整合
+## M8 客戶端基礎：連線、演出、工作列條
 
-- [ ] 專案設定：`display/window/per_pixel_transparency/allowed = true`、視窗透明、無邊框、置頂；根 viewport 背景透明
-- [ ] `scripts/app/window_manager.gd`（autoload）切換三種模式
-- [ ] strip：用 `DisplayServer.screen_get_usable_rect()` 貼齊工作區底部；用 `DisplayServer.window_set_mouse_passthrough(polygon)` 讓只有右端把手區域接收滑鼠，其他區域穿透
-- [ ] mini：320×180，可拖曳（自行處理拖曳）、透明度 30–100%（調整根節點 modulate 或背景 alpha）、穿透開關
-- [ ] panel：獨立 `Window`（主 viewport 設 `gui_embed_subwindows = false`），一般有邊框視窗；關閉時回到前一模式
-- [ ] 系統匣：Godot 4.3+ 的 `StatusIndicator` 節點（先查你版本的文件確認可用；不可用就記到 DECISIONS.md 並以 strip 上的選單按鈕替代）
-- [ ] 三種事件的工作列閃燈（`DisplayServer.window_request_attention()` 或 strip 自身閃爍）
-- [ ] `OS.low_processor_usage_mode` 與 `Engine.max_fps` 30 / 5 切換；偵測視窗被遮蔽或非焦點時降頻，模擬照跑
-- [ ] Windows 為主要目標，macOS strip 改貼在 Dock 上方
+- [ ] `pnpm gen-art`：依怪物 shape / palette / size 產生像素 sprite sheet 與 manifest
+- [ ] `client/scripts/net/api.gd`、`ws.gd`、`session.gd`（ARCHITECTURE 第 8 節），`config/env.cfg`
+- [ ] 啟動流程：訪客登入 → `GET /me` → 結算 → 顯示離線「旅團日誌」（若有）
+- [ ] `render/`：依演出腳本生成怪物、攻擊 / 死亡動畫、傷害數字（演出用）、連鎖反應文字、掉寶光柱、魂卡金光；腳本銜接不中斷
+- [ ] 每 30 秒結算；斷線顯示離線圖示並每 10 秒重連
+- [ ] 視窗三模式：strip（透明、無邊框、置頂、`screen_get_usable_rect` 貼齊工作區、`window_set_mouse_passthrough` 只讓把手可點）、mini（320×180、可拖曳、透明度、穿透開關）、panel（獨立 `Window`，`gui_embed_subwindows = false`）
+- [ ] `OS.low_processor_usage_mode`、`Engine.max_fps` 30 / 5 切換
+- [ ] 系統匣：Godot 4.3+ `StatusIndicator`（先查版本文件；不可用就記到 DECISIONS.md 並用 strip 上的選單按鈕）
 
 **驗收**
-- [ ] Windows 11 上 strip 不擋住工作列；穿透區可正常點到下面的桌面圖示；把手可點
-- [ ] 閒置 strip 模式 CPU < 2%、記憶體 < 200 MB（工作管理員量 5 分鐘，記到 DECISIONS.md）
-- [ ] 截圖 `docs/screenshots/M8-strip.png`、`M8-mini.png`
-- [ ] 以上需使用者實機確認，Claude Code 列出確認步驟請使用者回報
+- [ ] 截圖 `M8-strip.png`、`M8-mini.png`
+- [ ] 關掉伺服器 → 客戶端顯示離線、不崩潰；重開伺服器 → 自動恢復
+- [ ] 使用者實機確認：Windows 11 上 strip 不擋工作列、穿透區可點到桌面、把手可點；閒置 CPU < 2%、記憶體 < 200 MB（記到 DECISIONS.md）
 
 ---
 
-## M9 管理面板
+## M9 客戶端：管理面板
 
-- [ ] 背包（含比較、鑑定、分解、過濾器編輯）：用 `GridContainer` + 自訂 slot 控制項，tooltip 顯示詞綴
-- [ ] 裝備欄（10 格）與角色屬性頁、配點
-- [ ] 技能樹與自動施放欄位排序、符文插拔（拖放用 Control 的 `_get_drag_data` / `_drop_data`）
-- [ ] 魂卡冊與插卡介面
-- [ ] 精煉介面（成功時的閃光與 `Sfx.play("refine_success")` 呼叫）
+- [ ] 背包（比較、鑑定、分解、過濾器編輯）、裝備欄與屬性、配點
+- [ ] 技能樹、自動施放排序、符文拖放
+- [ ] 魂卡冊與插卡、精煉（成功閃光、`Sfx.play()`）、重鑄、打孔
 - [ ] 地圖選擇、MVP 自動前往開關、卡關原因提示
-- [ ] 離線結算「旅團日誌」
-- [ ] 一套共用 `Theme` 資源（像素風、旅行手帳感），所有面板套用
+- [ ] 共用像素風 `Theme`
+- [ ] 所有操作走 API，失敗時顯示錯誤碼對應訊息並回復畫面
 
 **驗收**
-- [ ] 從新存檔開始，只用面板操作可以完成：轉職、配點、裝備、插符文、插卡、精煉一次、換地圖
-- [ ] 每個面板頁截圖存到 `docs/screenshots/M9-*.png`
+- [ ] 從新帳號只用面板完成：轉職、配點、裝備、插符文、插卡、精煉、換地圖
+- [ ] 每頁截圖 `M9-*.png`
 
 ---
 
-## M10 平衡與試玩版打包
+## M10 線上功能：MVP 事件、排行榜、聊天
 
-- [ ] 用 sim 對照 GDD 第 14 節所有指標，20 種子中位數全部落在區間內
-- [ ] 調整紀錄寫進 DECISIONS.md
-- [ ] 新手引導：首次開啟的 5 步提示（工作列條是什麼、開面板、轉職、裝備、魂卡）
-- [ ] 下載對應版本的官方匯出範本，建立 Windows 匯出預設（`export_presets.cfg`），用 `godot --headless --export-release "Windows Desktop" build/rune-caravan.exe` 匯出
-- [ ] 最後一次 `tools/check`
+- [ ] `jobs/mvpScheduler`：排程、窗口、WS 廣播、首殺與最高傷害公告（Redis 鎖，多台只一台執行）
+- [ ] `POST /mvp/challenge`；客戶端 MVP 倒數、出現閃燈、自動前往、播放挑戰腳本
+- [ ] 排行榜（GDD 15.2）：Redis sorted set、週重置、客戶端排行榜頁
+- [ ] 聊天：世界 / 公會 / 系統頻道、頻率限制、Lv 10 門檻、敏感字過濾、檢舉、自動禁言、最近 200 則；客戶端聊天面板（strip 上只顯示系統公告跑馬燈）
+- [ ] 簡易管理工具（CLI 或受保護的 admin 路由）：禁言、解禁、查看檢舉
 
 **驗收**
-- [ ] 匯出的 exe 在乾淨的 Windows 上能直接執行，從開始到打敗 great_mochi 的流程可完成
-- [ ] 產出 `docs/DEMO_REPORT.md`：sim 指標表、已知問題、效能數據、匯出檔大小
+- [ ] 兩個訪客帳號同時在線：MVP 出現雙方都收到；各自挑戰、各自掉落；首殺公告正確
+- [ ] 聊天頻率限制、過濾、檢舉自動禁言都有整合測試
 
 ---
 
-## 之後（不在試玩版範圍，先別做）
+## M11 公會與公會 Boss
 
-剩下 3 個基礎職業與全部進階職業、區域 3–8、轉生、寵物、營地、公會、交易所、賽季、伺服器驗證、難度分級、神話與遠古稀有度、GodotSteam 整合（成就、雲端存檔）。
+- [ ] 公會建立、申請 / 審核、退出、踢人、升降職、轉讓、捐獻、公會等級 1–3、公會科技
+- [ ] 公會 Boss：每日 3 次、共同血量、強化版、週結算發獎（Redis 鎖）
+- [ ] 客戶端公會頁與公會 Boss 頁
+
+**驗收**
+- [ ] 10 個測試帳號同時打公會 Boss，總傷害與各人紀錄加總一致（並行測試）
+- [ ] 週結算獎勵比例正確；結算重跑不會重複發獎（冪等）
+
+---
+
+## M12 交易所與 Steam 登入
+
+- [ ] 交易所（GDD 15.4）：上架條件、可上架物品類型、價格上下限、手續費、48 小時過期、每日購買上限
+- [ ] 購買以列鎖防止重複成交；物品轉移全部寫 item_audit
+- [ ] 客戶端交易所頁（搜尋、上架、我的掛單、成交通知）
+- [ ] Steam 登入：客戶端接 GodotSteam 取得驗證票證，伺服器用 Steam Web API 驗證（需要使用者提供 App ID 與 Web API Key，放 `.env`）；正式環境關閉訪客登入
+
+**驗收**
+- [ ] 兩個帳號同時買同一筆掛單，只有一人成功（並行測試）
+- [ ] 不可上架的物品（魂卡、史詩以上、綁定）全部被拒
+- [ ] 交易前後全服金幣總量 = 原總量 − 手續費（測試）
+- [ ] Steam 登入在使用者提供金鑰後實機確認
+
+---
+
+## M13 平衡、壓測、部署、打包
+
+- [ ] sim 對照 GDD 第 14 節，20 種子中位數全部達標；調整記到 DECISIONS.md
+- [ ] `economy_daily` 報表工作
+- [ ] 壓測：2,000 名模擬玩家（登入、每 30 秒結算、換裝、聊天混合），單台 2 vCPU / 4 GB 下結算 p95 < 200 ms
+- [ ] 伺服器 Docker image、健康檢查路由、優雅關機；部署目標與方式請使用者決定後再做（列出 2–3 個選項與月費估算）
+- [ ] 新手引導 5 步
+- [ ] Godot Windows 匯出（官方匯出範本、`export_presets.cfg`），伺服器位址指向 staging
+- [ ] 最後一次 `pnpm check`
+
+**驗收**
+- [ ] 乾淨的 Windows 上安裝客戶端，連 staging 伺服器，從建立帳號到打敗 great_mochi 可完成
+- [ ] `docs/DEMO_REPORT.md`：sim 指標、壓測結果、效能數據、已知問題
+
+---
+
+## 之後（不在試玩版範圍）
+
+剩下 3 個基礎職業與全部進階職業、區域 3–8、轉生、寵物、營地、賽季、難度分級、神話與遠古稀有度、Steam 成就與雲端相關整合、正式營運的客服與管理後台。

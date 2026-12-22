@@ -1,0 +1,1283 @@
+[
+  {
+    "id": "str_flat",
+    "slots": "any",
+    "group": "attr_str",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "minIlvl": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "minIlvl": 20,
+        "min": 6,
+        "max": 10
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "str",
+      "op": "add",
+      "value": 0
+    },
+    "text": "力量 +{v}"
+  },
+  {
+    "id": "agi_flat",
+    "slots": "any",
+    "group": "attr_agi",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "minIlvl": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "minIlvl": 20,
+        "min": 6,
+        "max": 10
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "agi",
+      "op": "add",
+      "value": 0
+    },
+    "text": "敏捷 +{v}"
+  },
+  {
+    "id": "vit_flat",
+    "slots": "any",
+    "group": "attr_vit",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "minIlvl": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "minIlvl": 20,
+        "min": 6,
+        "max": 10
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "vit",
+      "op": "add",
+      "value": 0
+    },
+    "text": "體質 +{v}"
+  },
+  {
+    "id": "int_flat",
+    "slots": "any",
+    "group": "attr_int",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "minIlvl": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "minIlvl": 20,
+        "min": 6,
+        "max": 10
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "int",
+      "op": "add",
+      "value": 0
+    },
+    "text": "智力 +{v}"
+  },
+  {
+    "id": "dex_flat",
+    "slots": "any",
+    "group": "attr_dex",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "minIlvl": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "minIlvl": 20,
+        "min": 6,
+        "max": 10
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "dex",
+      "op": "add",
+      "value": 0
+    },
+    "text": "靈巧 +{v}"
+  },
+  {
+    "id": "luk_flat",
+    "slots": "any",
+    "group": "attr_luk",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "minIlvl": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "minIlvl": 20,
+        "min": 6,
+        "max": 10
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "luk",
+      "op": "add",
+      "value": 0
+    },
+    "text": "幸運 +{v}"
+  },
+  {
+    "id": "atk_pct",
+    "slots": ["weapon", "gloves", "ring", "amulet"],
+    "group": "atk_pct",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.03,
+        "max": 0.06
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.06,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.1,
+        "max": 0.15
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "atk",
+      "op": "mul",
+      "value": 0
+    },
+    "text": "攻擊 +{v}%"
+  },
+  {
+    "id": "matk_pct",
+    "slots": ["weapon", "offhand", "ring", "amulet"],
+    "group": "matk_pct",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.03,
+        "max": 0.06
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.06,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.1,
+        "max": 0.15
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "matk",
+      "op": "mul",
+      "value": 0
+    },
+    "text": "魔攻 +{v}%"
+  },
+  {
+    "id": "aps_pct",
+    "slots": ["weapon", "gloves"],
+    "group": "aps",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.03,
+        "max": 0.05
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.05,
+        "max": 0.08
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.08,
+        "max": 0.12
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "aps",
+      "op": "mul",
+      "value": 0
+    },
+    "text": "攻速 +{v}%"
+  },
+  {
+    "id": "crit_chance",
+    "slots": ["weapon", "gloves", "ring", "amulet"],
+    "group": "crit",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.01,
+        "max": 0.02
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.02,
+        "max": 0.04
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.04,
+        "max": 0.06
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "critChance",
+      "op": "add",
+      "value": 0
+    },
+    "text": "暴擊率 +{v}%"
+  },
+  {
+    "id": "crit_dmg",
+    "slots": ["weapon", "amulet", "gloves"],
+    "group": "critdmg",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.2
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.2,
+        "max": 0.3
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "critDmg",
+      "op": "add",
+      "value": 0
+    },
+    "text": "暴擊傷害 +{v}%"
+  },
+  {
+    "id": "max_hp_pct",
+    "slots": ["body", "head", "belt", "amulet", "offhand"],
+    "group": "hp_pct",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.03,
+        "max": 0.06
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.06,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.1,
+        "max": 0.14
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "maxHp",
+      "op": "mul",
+      "value": 0
+    },
+    "text": "最大生命 +{v}%"
+  },
+  {
+    "id": "max_hp_flat",
+    "slots": ["head", "body", "gloves", "boots", "belt", "offhand"],
+    "group": "hp_flat",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 10,
+        "max": 30
+      },
+      {
+        "minIlvl": 10,
+        "min": 30,
+        "max": 70
+      },
+      {
+        "minIlvl": 20,
+        "min": 70,
+        "max": 120
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "maxHp",
+      "op": "add",
+      "value": 0
+    },
+    "text": "最大生命 +{v}"
+  },
+  {
+    "id": "def_flat",
+    "slots": ["head", "body", "gloves", "boots", "belt", "offhand"],
+    "group": "def_flat",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 3,
+        "max": 8
+      },
+      {
+        "minIlvl": 10,
+        "min": 8,
+        "max": 15
+      },
+      {
+        "minIlvl": 20,
+        "min": 15,
+        "max": 25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "def",
+      "op": "add",
+      "value": 0
+    },
+    "text": "防禦 +{v}"
+  },
+  {
+    "id": "def_pct",
+    "slots": ["body", "head", "offhand"],
+    "group": "def_pct",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.04,
+        "max": 0.08
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.08,
+        "max": 0.12
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.12,
+        "max": 0.18
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "def",
+      "op": "mul",
+      "value": 0
+    },
+    "text": "防禦 +{v}%"
+  },
+  {
+    "id": "mdef_flat",
+    "slots": ["head", "body", "gloves", "boots", "belt", "amulet", "ring"],
+    "group": "mdef_flat",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 2,
+        "max": 5
+      },
+      {
+        "minIlvl": 10,
+        "min": 5,
+        "max": 10
+      },
+      {
+        "minIlvl": 20,
+        "min": 10,
+        "max": 16
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "mdef",
+      "op": "add",
+      "value": 0
+    },
+    "text": "魔防 +{v}"
+  },
+  {
+    "id": "res_fire",
+    "slots": ["head", "body", "gloves", "boots", "belt", "amulet", "ring", "offhand"],
+    "group": "res_fire",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "res_fire",
+      "op": "add",
+      "value": 0
+    },
+    "text": "火抗性 +{v}%"
+  },
+  {
+    "id": "res_ice",
+    "slots": ["head", "body", "gloves", "boots", "belt", "amulet", "ring", "offhand"],
+    "group": "res_ice",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "res_ice",
+      "op": "add",
+      "value": 0
+    },
+    "text": "冰抗性 +{v}%"
+  },
+  {
+    "id": "res_lightning",
+    "slots": ["head", "body", "gloves", "boots", "belt", "amulet", "ring", "offhand"],
+    "group": "res_lightning",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "res_lightning",
+      "op": "add",
+      "value": 0
+    },
+    "text": "雷抗性 +{v}%"
+  },
+  {
+    "id": "res_poison",
+    "slots": ["head", "body", "gloves", "boots", "belt", "amulet", "ring", "offhand"],
+    "group": "res_poison",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "res_poison",
+      "op": "add",
+      "value": 0
+    },
+    "text": "毒抗性 +{v}%"
+  },
+  {
+    "id": "res_earth",
+    "slots": ["head", "body", "gloves", "boots", "belt", "amulet", "ring", "offhand"],
+    "group": "res_earth",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "res_earth",
+      "op": "add",
+      "value": 0
+    },
+    "text": "地抗性 +{v}%"
+  },
+  {
+    "id": "dmg_fire",
+    "slots": ["weapon", "amulet", "ring"],
+    "group": "dmg_fire",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "dmg_fire",
+      "op": "add",
+      "value": 0
+    },
+    "text": "火屬性傷害 +{v}%"
+  },
+  {
+    "id": "dmg_ice",
+    "slots": ["weapon", "amulet", "ring"],
+    "group": "dmg_ice",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "dmg_ice",
+      "op": "add",
+      "value": 0
+    },
+    "text": "冰屬性傷害 +{v}%"
+  },
+  {
+    "id": "dmg_lightning",
+    "slots": ["weapon", "amulet", "ring"],
+    "group": "dmg_lightning",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "dmg_lightning",
+      "op": "add",
+      "value": 0
+    },
+    "text": "雷屬性傷害 +{v}%"
+  },
+  {
+    "id": "dmg_poison",
+    "slots": ["weapon", "amulet", "ring"],
+    "group": "dmg_poison",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "dmg_poison",
+      "op": "add",
+      "value": 0
+    },
+    "text": "毒屬性傷害 +{v}%"
+  },
+  {
+    "id": "dmg_earth",
+    "slots": ["weapon", "amulet", "ring"],
+    "group": "dmg_earth",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "dmg_earth",
+      "op": "add",
+      "value": 0
+    },
+    "text": "地屬性傷害 +{v}%"
+  },
+  {
+    "id": "dmg_wind",
+    "slots": ["weapon", "amulet", "ring"],
+    "group": "dmg_wind",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.25
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "dmg_wind",
+      "op": "add",
+      "value": 0
+    },
+    "text": "風屬性傷害 +{v}%"
+  },
+  {
+    "id": "vs_beast",
+    "slots": ["weapon", "ring"],
+    "group": "vs_beast",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "damageVs",
+      "filter": {
+        "race": "beast"
+      },
+      "value": 0
+    },
+    "text": "對野獸傷害 +{v}%"
+  },
+  {
+    "id": "vs_plant",
+    "slots": ["weapon", "ring"],
+    "group": "vs_plant",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "damageVs",
+      "filter": {
+        "race": "plant"
+      },
+      "value": 0
+    },
+    "text": "對植物傷害 +{v}%"
+  },
+  {
+    "id": "vs_insect",
+    "slots": ["weapon", "ring"],
+    "group": "vs_insect",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "damageVs",
+      "filter": {
+        "race": "insect"
+      },
+      "value": 0
+    },
+    "text": "對昆蟲傷害 +{v}%"
+  },
+  {
+    "id": "vs_humanoid",
+    "slots": ["weapon", "ring"],
+    "group": "vs_humanoid",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "damageVs",
+      "filter": {
+        "race": "humanoid"
+      },
+      "value": 0
+    },
+    "text": "對人形傷害 +{v}%"
+  },
+  {
+    "id": "vs_undead",
+    "slots": ["weapon", "ring"],
+    "group": "vs_undead",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "damageVs",
+      "filter": {
+        "race": "undead"
+      },
+      "value": 0
+    },
+    "text": "對不死傷害 +{v}%"
+  },
+  {
+    "id": "vs_demon",
+    "slots": ["weapon", "ring"],
+    "group": "vs_demon",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "damageVs",
+      "filter": {
+        "race": "demon"
+      },
+      "value": 0
+    },
+    "text": "對惡魔傷害 +{v}%"
+  },
+  {
+    "id": "vs_construct",
+    "slots": ["weapon", "ring"],
+    "group": "vs_construct",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "damageVs",
+      "filter": {
+        "race": "construct"
+      },
+      "value": 0
+    },
+    "text": "對構造體傷害 +{v}%"
+  },
+  {
+    "id": "vs_spirit",
+    "slots": ["weapon", "ring"],
+    "group": "vs_spirit",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "damageVs",
+      "filter": {
+        "race": "spirit"
+      },
+      "value": 0
+    },
+    "text": "對精靈傷害 +{v}%"
+  },
+  {
+    "id": "lifesteal",
+    "slots": ["weapon", "ring"],
+    "group": "lifesteal",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.005,
+        "max": 0.01
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.01,
+        "max": 0.02
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.02,
+        "max": 0.03
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "lifesteal",
+      "op": "add",
+      "value": 0
+    },
+    "text": "吸血 +{v}%"
+  },
+  {
+    "id": "mp_regen",
+    "slots": ["amulet", "ring", "head", "offhand"],
+    "group": "mp_regen",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.3,
+        "max": 0.6
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.6,
+        "max": 1.0
+      },
+      {
+        "minIlvl": 20,
+        "min": 1.0,
+        "max": 1.5
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "mpRegen",
+      "op": "add",
+      "value": 0
+    },
+    "text": "MP 回復 +{v}/秒"
+  },
+  {
+    "id": "cooldown",
+    "slots": ["head", "amulet"],
+    "group": "cdr",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.02,
+        "max": 0.04
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.04,
+        "max": 0.06
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.06,
+        "max": 0.08
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "cooldownReduction",
+      "op": "add",
+      "value": 0
+    },
+    "text": "冷卻縮減 +{v}%"
+  },
+  {
+    "id": "status_chance",
+    "slots": ["weapon", "gloves", "offhand"],
+    "group": "status",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.02,
+        "max": 0.04
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.04,
+        "max": 0.07
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.07,
+        "max": 0.1
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "statusChance",
+      "op": "add",
+      "value": 0
+    },
+    "text": "狀態機率 +{v}%"
+  },
+  {
+    "id": "gold_find",
+    "slots": "any",
+    "group": "gold_find",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "economy",
+      "stat": "goldFind",
+      "value": 0
+    },
+    "text": "金幣尋找 +{v}%"
+  },
+  {
+    "id": "magic_find",
+    "slots": ["amulet", "ring", "head", "boots"],
+    "group": "magic_find",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.05,
+        "max": 0.1
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.1,
+        "max": 0.15
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.15,
+        "max": 0.2
+      }
+    ],
+    "effect": {
+      "kind": "economy",
+      "stat": "magicFind",
+      "value": 0
+    },
+    "text": "魔法尋找 +{v}%"
+  },
+  {
+    "id": "xp_gain",
+    "slots": ["amulet", "ring", "head"],
+    "group": "xp_gain",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 0.02,
+        "max": 0.04
+      },
+      {
+        "minIlvl": 10,
+        "min": 0.04,
+        "max": 0.06
+      },
+      {
+        "minIlvl": 20,
+        "min": 0.06,
+        "max": 0.08
+      }
+    ],
+    "effect": {
+      "kind": "economy",
+      "stat": "xpGain",
+      "value": 0
+    },
+    "text": "經驗加成 +{v}%"
+  },
+  {
+    "id": "flee_flat",
+    "slots": ["boots", "belt", "gloves"],
+    "group": "flee",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "minIlvl": 10,
+        "min": 4,
+        "max": 7
+      },
+      {
+        "minIlvl": 20,
+        "min": 7,
+        "max": 10
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "flee",
+      "op": "add",
+      "value": 0
+    },
+    "text": "閃避 +{v}"
+  },
+  {
+    "id": "hit_flat",
+    "slots": ["weapon", "gloves", "ring"],
+    "group": "hit",
+    "tiers": [
+      {
+        "minIlvl": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "minIlvl": 10,
+        "min": 4,
+        "max": 7
+      },
+      {
+        "minIlvl": 20,
+        "min": 7,
+        "max": 10
+      }
+    ],
+    "effect": {
+      "kind": "stat",
+      "stat": "hit",
+      "op": "add",
+      "value": 0
+    },
+    "text": "命中 +{v}"
+  }
+]

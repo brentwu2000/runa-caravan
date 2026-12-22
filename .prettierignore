@@ -1,0 +1,4 @@
+client/
+docs/
+pnpm-lock.yaml
+*.md
