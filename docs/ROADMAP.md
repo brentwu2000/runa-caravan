@@ -52,19 +52,19 @@
 
 ## M3 core：戰鬥模擬與效率
 
-- [ ] `combat.ts`：10 tick/s、波次、仇恨、自動施放、傷害公式、元素相剋、命中
-- [ ] 元素狀態與 6 種連鎖（GDD 5.4）、符文 10 種與互斥
-- [ ] 事件佇列（hit、crit、kill、struck、reaction、death…），trigger 效果在同一 tick 處理
-- [ ] 死亡、復活、卡關原因
-- [ ] `efficiency.ts`：模擬 6000 tick 產生 `Efficiency`（GDD 11.1），種子 = hash(loadoutHash + mapId)
-- [ ] `loadoutHash()`：只包含會影響戰鬥的欄位，順序無關
-- [ ] `tools/sim.ts`
+- [x] `combat.ts`：10 tick/s、波次、仇恨、自動施放、傷害公式、元素相剋、命中
+- [x] 元素狀態與 6 種連鎖（GDD 5.4）、符文 10 種與互斥
+- [x] 事件佇列（hit、crit、kill、struck、reaction、death…），trigger 效果在同一 tick 處理
+- [x] 死亡、復活、卡關原因
+- [x] `efficiency.ts`：模擬 6000 tick 產生 `Efficiency`（GDD 11.1），種子 = hash(loadoutHash + mapId)
+- [x] `loadoutHash()`：只包含會影響戰鬥的欄位，順序無關
+- [x] `tools/sim.ts`
 
 **驗收**
-- [ ] 同參數兩次輸出完全相同
-- [ ] 每種連鎖各一個測試
-- [ ] 單次效率計算 < 50 ms
-- [ ] sim 輸出無 NaN / Infinity
+- [x] 同參數兩次輸出完全相同
+- [x] 每種連鎖各一個測試
+- [x] 單次效率計算 < 50 ms
+- [x] sim 輸出無 NaN / Infinity
 
 ---
 

@@ -11,6 +11,8 @@ export interface Buff {
   level: number;
   source: string;
   remainingSec: number;
+  /** Stack count of a stacking buff (buff action with id + maxStacks); default 1. */
+  stacks?: number;
 }
 
 export interface Character {

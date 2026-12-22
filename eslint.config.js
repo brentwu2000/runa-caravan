@@ -79,4 +79,10 @@ export default tseslint.config(
       'no-restricted-imports': ['error', coreImportBans],
     },
   },
+  {
+    // Core tests may time themselves (performance budget tests); randomness and I/O
+    // imports stay banned.
+    files: ['packages/core/test/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...randomBans] },
+  },
 );

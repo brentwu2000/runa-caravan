@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "validate": "tsx tools/validate.ts",
+    "sim": "tsx tools/sim.ts",
     "ip-check": "tsx tools/ip-check.ts",
     "check:client": "tsx tools/check-client.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm validate && pnpm ip-check && pnpm check:client",

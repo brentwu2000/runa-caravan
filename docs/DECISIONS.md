@@ -119,3 +119,9 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 沿用舊資料欄位：魂卡用單數 `slot`（GDD 10 寫 `slots`，但每張卡只有一種欄位）；trigger 的 aoe 傷害要求 `radius`（GDD 8 標為選填，但沒有半徑無法模擬）；`loot.materialId` 暫不檢查，材料物品表在 M4 建立時再加外鍵 | 保持與舊實作一致、之後好改 |
 | 2026-12-22 | M2（TS）：`Character` 是純 JSON 物件＋純函式（伺服器存 Postgres）；錯誤回傳 `null` 或錯誤碼；`ItemInstance` 沒有自帶 atk/matk/def/mdef 時改用底材（`baseId`）數值；魂卡一律存 `{id, gold?}`；金卡的 Scaling（base / perLevel）也只放大正值；檔名照 CLAUDE.md §6 用 camelCase（`effectSet.ts`） | M2 移植 |
 | 2026-12-22 | 屬性取整加 1e-9 防浮點誤差（100 × 1.15 = 115）；屬性與衍生數值最低為 0；`addXp` 忽略 NaN / 無限大並把小數無條件捨去；缺欄位的 `allocated` 視為 0；`when.hpBelow` 為嚴格小於 | M2 驗證回饋 |
+| 2026-12-22 | M3（TS）：戰鬥引擎由 `archive/godot-m5` 移植；MVP 不再由戰鬥計時生成（GDD 6.5 全服事件），改由呼叫端 `spawnBoss(id, timeoutSec?)`；掉落留 `hooks.onKill` / `onExtraLootRoll` 給 M4；trigger 巢狀 action 最多 2 層（舊版實際沒限制）；trigger 冷卻 key 用效果 JSON；怪物 buff 會同步更新 effects | M3 移植 |
+| 2026-12-22 | Efficiency：`canClear` = 無全滅、無 low_damage 卡關、擊殺 > 0，且地圖的王打得死；`stuckReason` 取最後一次；`xpPerMin` 為每位隊員、`goldPerMin` 為全隊；精英替身的擊殺記在原怪 id；`computedAt` 由呼叫端傳入 | GDD 11.1 |
+| 2026-12-22 | 6000 tick 內沒走到王時，另跑一場「只有王」的戰鬥（種子 hash(loadoutHash + mapId + "#boss")）：打得死就把「progressToBoss 隻小怪 + 1 隻王」當成循環折算進每分鐘數值，打不死則 canClear = false | 驗證發現苔林深處（150 隻才出王）的王從不進結算 |
+| 2026-12-22 | loadoutHash：FNV-1a 64-bit（16 位 hex），只含職業、等級、配點、技能（等級 > 0）、符文、裝備 baseId / atk / matk / def / mdef / refine / effects / cards、bonusEffects；不含 xp、uid、sockets、角色 buff（戰鬥不讀且會倒數）；物件 key 順序、效果與卡片順序不影響；隊員順序與符文順序會影響（位置、元素轉換）；效率種子 = FNV-1a 32(loadoutHash + mapId) | ARCHITECTURE 效率快取 |
+| 2026-12-22 | 效率計算實測 6000 tick 中位數 4–7.5 ms（目標 < 50 ms）；core 測試允許 `performance.now` 計時（只限 test 目錄，亂數與 I/O 禁令不變） | ROADMAP M3 |
+| 2026-12-22 | 已知待辦：效率快取 key 之後要加上遊戲資料版本（資料改版時舊快取失效），M6 伺服器實作快取時處理 | 驗證回饋 |
