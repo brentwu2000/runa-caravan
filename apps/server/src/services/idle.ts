@@ -117,7 +117,7 @@ export async function settleIdle(
     });
   }
 
-  const st = await loadIdleState(tx, data, accountId);
+  const st = await loadIdleState(tx, data, accountId, last);
   const effs = await deps.efficiency.forSettle(st.party, player.mapId);
   const requested = effs.get(player.mapId);
   const result = settle(data, {
@@ -137,6 +137,7 @@ export async function settleIdle(
     efficiencyFor: (id) => effs.get(id),
     offline: (now - last) / 1000 > OFFLINE_THRESHOLD_SEC,
     autoBuild: player.autoBuild,
+    extraBonus: st.guildEffects,
   });
   const ns = result.state;
 
@@ -233,6 +234,24 @@ export async function settleIdle(
     canClear: requested?.canClear ?? false,
     ...(requested?.stuckReason === undefined ? {} : { stuckReason: requested.stuckReason }),
   };
+}
+
+/**
+ * Settles before a change to the guild bonus (join, leave, kick, disband), so the time
+ * since the last settlement is rated with the bonus it actually had. Null when the player
+ * settled less than settle.minIntervalSec ago (nothing to settle yet).
+ */
+export async function settleIfDue(
+  deps: IdleDeps,
+  tx: LockedTx,
+  accountId: string,
+  player: PlayerRow,
+  now: number,
+): Promise<SettleOutcome | null> {
+  if (now - player.lastSettledAt.getTime() < deps.data.online.settle.minIntervalSec * 1000) {
+    return null;
+  }
+  return settleIdle(deps, tx, accountId, player, now);
 }
 
 /**

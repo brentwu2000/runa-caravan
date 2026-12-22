@@ -1,13 +1,13 @@
 class_name PanelWindow
 extends Window
 ## Management panel (GDD 12: 1280x720, its own OS window). Tabs: bag, equipment & stats
-## (with class change), skills & runes, soul cards, smithy, maps, MVP, leaderboards, chat
-## (the last three use `online`, the main scene's Online node). Every change goes through
+## (with class change), skills & runes, soul cards, smithy, maps, MVP, leaderboards, guild,
+## guild boss, chat (the last five use `online`, the main scene's Online node). Every change goes through
 ## PanelActions (the API); the pages redraw from PanelModel, so a failed action shows the
 ## localized error and the page returns to the server's state.
 
-const TAB_NAMES: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "maps", "mvp", "ranks", "chat"]
-const TAB_TITLES: Array[String] = ["背包", "裝備與屬性", "技能與符文", "魂卡", "鍛冶", "地圖", "MVP", "排行榜", "聊天"]
+const TAB_NAMES: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "maps", "mvp", "ranks", "guild", "gboss", "chat"]
+const TAB_TITLES: Array[String] = ["背包", "裝備與屬性", "技能與符文", "魂卡", "鍛冶", "地圖", "MVP", "排行榜", "公會", "公會 Boss", "聊天"]
 
 var model: PanelModel
 var actions: PanelActions
@@ -88,7 +88,7 @@ func _build() -> void:
 	root.add_child(tabs)
 	var scripts: Array[PanelTab] = [
 		BagTab.new(), EquipTab.new(), SkillsTab.new(), CardsTab.new(), SmithyTab.new(), MapsTab.new(),
-		MvpTab.new(), LeaderboardTab.new(), ChatTab.new(),
+		MvpTab.new(), LeaderboardTab.new(), GuildTab.new(), GuildBossTab.new(), ChatTab.new(),
 	]
 	for i: int in scripts.size():
 		var page: PanelTab = scripts[i]

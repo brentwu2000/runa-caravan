@@ -44,10 +44,10 @@ const ADMIN_ONLY = new Set([
   'NOT_AN_MVP_MAP',
 ]);
 
-// Server codes whose zh-TW messages have not reached the client yet. Empty: the M10
-// client half covers chat, MVP and leaderboard codes. The test fails if a listed code is
+// Server codes whose zh-TW messages have not reached the client yet. Empty: the M11
+// client half covers the guild and guild boss codes. The test fails if a listed code is
 // already covered.
-const PENDING_CLIENT_M10 = new Set<string>([]);
+const PENDING_CLIENT_M11 = new Set<string>([]);
 
 describe('client error messages', () => {
   it('cover every server error code', () => {
@@ -55,8 +55,8 @@ describe('client error messages', () => {
     const codes = [...serverCodes()];
     expect(codes.length).toBeGreaterThan(40);
     const missing = codes.filter((c) => !table.includes(`"${c}":`));
-    expect(missing.filter((c) => !ADMIN_ONLY.has(c) && !PENDING_CLIENT_M10.has(c))).toEqual([]);
+    expect(missing.filter((c) => !ADMIN_ONLY.has(c) && !PENDING_CLIENT_M11.has(c))).toEqual([]);
     // a pending code that the client already covers must leave the pending list
-    expect([...PENDING_CLIENT_M10].filter((c) => !missing.includes(c))).toEqual([]);
+    expect([...PENDING_CLIENT_M11].filter((c) => !missing.includes(c))).toEqual([]);
   });
 });

@@ -368,6 +368,21 @@ export function checkReferences(
     ref(monsters, gb.monsterId, 'monster', 'guildBoss.monsterId', '(online)');
     ref(maps, gb.mapId, 'map', 'guildBoss.mapId', '(online)');
   }
+  const guild = configs.online?.guild;
+  if (guild !== undefined) {
+    const maxLevel = guild.levelUpCost.length + 1;
+    if (gb !== undefined && maxLevel > gb.maxGuildLevel) {
+      err('guild.levelUpCost', `max guild level ${maxLevel} > guildBoss.maxGuildLevel (online)`);
+    }
+    guild.techs.forEach((t, i) => {
+      if (t.unlockLevel > maxLevel) {
+        err(`guild.techs[${i}].unlockLevel`, `above max guild level ${maxLevel} (online)`);
+      }
+      t.levels.forEach((l, j) =>
+        effectRefs(l.effects, `guild.techs[${i}].levels[${j}].effects`, '(online)'),
+      );
+    });
+  }
   const acct = configs.online?.account;
   if (acct !== undefined) {
     ref(maps, acct.startMapId, 'map', 'account.startMapId', '(online)');

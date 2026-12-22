@@ -26,9 +26,10 @@ signal state_invalidate(data: Dictionary)
 signal chat_message(data: Dictionary)
 signal chat_ack(data: Dictionary)
 signal chat_muted(data: Dictionary)
+## `guild.update {guildId, reason, accountId, by, boss?}` (members and the affected account).
+signal guild_update(data: Dictionary)
 signal error_received(data: Dictionary)
-## A type this client does not know (guild.update, market.sold, server.notice before
-## their milestones).
+## A type this client does not know (market.sold, server.notice before their milestones).
 signal other(type: String, data: Variant)
 
 const BACKOFF_SEC: Array[int] = [1, 2, 5, 10]
@@ -166,6 +167,8 @@ func handle_text(text: String) -> String:
 			chat_ack.emit(data)
 		"chat.muted":
 			chat_muted.emit(data)
+		"guild.update":
+			guild_update.emit(data)
 		"error":
 			error_received.emit(data)
 		"":

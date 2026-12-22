@@ -99,12 +99,19 @@ rune-caravan/
 | GET | /leaderboards | 排行榜清單（`level`、`cards`、`mvp/<mvpId>`）與本週 | 30 / 分 |
 | GET | /leaderboards/:id | 排行榜前 100 與自己名次（`level`、`cards`） | 30 / 分 |
 | GET | /leaderboards/mvp/:mvpId | MVP 最快擊殺週榜（`?week=YYYY-Www` 查舊週） | 30 / 分 |
-| GET | /chat/history | 頻道最近 200 則（`?channel=world\|system`） | 30 / 分 |
-| POST | /guilds | 建立公會 | 5 / 時 |
-| GET | /guilds/:id | 公會資訊 | 60 / 分 |
-| POST | /guilds/:id/join · /leave · /kick · /promote · /transfer | 公會管理 | 30 / 分 |
-| POST | /guilds/:id/boss/attack | 公會 Boss 挑戰（每日 3 次） | 3 / 日 |
-| POST | /guilds/:id/donate | 捐獻公會幣 | 30 / 分 |
+| GET | /chat/history | 頻道最近 200 則（`?channel=world\|guild\|system`；guild 為自己的公會） | 30 / 分 |
+| POST | /guilds | 建立公會（body `{name}`；Lv 20、50,000 金幣） | 5 / 時 |
+| GET | /guilds | 公會列表 / 搜尋（`?q=&page=`） | 60 / 分 |
+| GET | /guilds/mine | 自己的公會（或 null）與自己的申請 | 60 / 分 |
+| GET | /guilds/:id | 公會資訊（成員、科技、資金；幹部以上看得到申請） | 60 / 分 |
+| POST | /guilds/:id/apply · /withdraw · /leave | 申請加入、撤回申請、退出（會長只能在剩自己時退出＝解散） | 30 / 分 |
+| POST | /guilds/:id/approve · /reject | 審核申請（幹部以上；body `{accountId}`） | 30 / 分 |
+| POST | /guilds/:id/kick · /promote · /demote · /transfer | 會長：踢人、升降幹部、轉讓（body `{accountId}`） | 30 / 分 |
+| POST | /guilds/:id/donate | 捐獻（body `{currency: guildCoin\|gold, amount}`）→ 公會資金與個人貢獻 | 30 / 分 |
+| POST | /guilds/:id/level-up · /tech | 幹部以上：用資金升公會等級、升科技（body `{techId}`） | 30 / 分 |
+| POST | /guilds/:id/boss/attack | 公會 Boss 挑戰（每人每日 3 次，台灣時間換日；資料庫強制） | 10 / 分 |
+| GET | /guilds/:id/boss | 公會 Boss 狀態：本週血量、今日剩餘次數、公會內排名、上次週結算獎勵 | 60 / 分 |
+| GET | /leaderboards/guildboss | 公會 Boss 週榜（公會本週總傷害，`?week=YYYY-Www`） | 30 / 分 |
 | GET | /market/search | 交易所搜尋（分頁） | 60 / 分 |
 | POST | /market/list | 上架 | 20 / 時 |
 | POST | /market/buy | 購買 | 30 / 日（筆數） |
@@ -134,7 +141,7 @@ rune-caravan/
 | `chat.ack` | 自己的 `chat.send` 已送出（clientId、id） |
 | `chat.muted` | 自己被禁言（until） |
 | `error` | 訊息被拒（code、message、replyTo、clientId、retryAfterSec） |
-| `guild.update` | 公會成員、Boss 血量變化 |
+| `guild.update` | 公會變動（只給成員與當事人）：`{guildId, reason, accountId, by, boss?}`，reason 見 `routes/guilds.schema.ts`；`boss` 為挑戰後的血量池與該次傷害 |
 | `market.sold` | 自己的掛單成交 |
 | `server.notice` | 維護公告 |
 | `state.invalidate` | 伺服器端狀態變了（例如交易成交），客戶端重抓 `/me` |
@@ -158,7 +165,8 @@ rune-caravan/
 | `card_collection` | playerId, cardId, count, firstAt |
 | `efficiency_cache` | 也可只放 Redis；DB 保留最近一次供除錯 |
 | `item_audit` | itemId, action (`create`/`destroy`/`transfer`/`modify`), fromPlayer, toPlayer, reason, at |
-| `guilds` / `guild_members` / `guild_boss_weeks` / `guild_boss_attacks` | |
+| `guilds` / `guild_members` / `guild_applications` / `guild_donations` / `guild_techs` | 名稱在未解散公會中唯一（不分大小寫）；每人一個公會；每公會一位會長（部分唯一索引） |
+| `guild_boss_weeks` / `guild_boss_attacks` / `guild_boss_rewards` | 週（台灣 ISO 週）血量池與階段；每次挑戰（帳號＋日＋序號唯一）；週結算發獎（公會＋週＋帳號主鍵，冪等） |
 | `market_listings` | id, sellerId, itemId (unique), price, status, createdAt, expiresAt, soldAt, buyerId |
 | `chat_messages` | channel, senderId, text, at（保留 30 天） |
 | `chat_reports` / `moderation_actions` | |
@@ -167,6 +175,7 @@ rune-caravan/
 
 規則：
 - 會改玩家資源的操作，一律在單一資料庫交易內完成，並 `SELECT ... FOR UPDATE` 鎖住 `players` 那一列；`players.stateVersion` 每次 +1。
+- 鎖順序固定：`players` 列（多人時依帳號 id 遞增）→ `guilds` 列 → `guild_boss_weeks` 列 / `mvp_events` 列；不可反向。
 - 物品只能透過 `services/inventory.ts` 的函式建立、銷毀、轉移，函式內必寫 `item_audit`。
 - 遷移用 `prisma migrate`；正式環境只跑 `migrate deploy`。
 
@@ -177,7 +186,7 @@ rune-caravan/
 - 排行榜：sorted set（`lb:level`、`lb:cards`、`lb:mvp:<id>:<week>`、`lb:guildboss:<week>`）。
 - 頻率限制：每帳號每路由的滑動視窗計數。
 - 效率快取：`eff:<loadoutHash>:<mapId>`，TTL 24 小時。
-- 聊天：世界頻道最近 200 則（list）、pub/sub。
+- 聊天：世界 / 系統頻道與每個公會（`chat:recent:guild:<guildId>`）最近 200 則（list）、pub/sub。
 - MVP 排程狀態與挑戰窗口。
 
 ---
@@ -188,7 +197,7 @@ rune-caravan/
 | --- | --- |
 | MVP 排程與窗口結束 | 每 10 秒檢查 |
 | 交易所過期下架 | 每 5 分鐘 |
-| 公會 Boss 週結算與重置 | 每週一 00:00 Asia/Taipei |
+| 公會 Boss 週結算與重置 | 每 60 秒檢查已結束的週（週一 00:00 Asia/Taipei 換週即重置），Redis 鎖 |
 | 排行榜週重置 | 每週一 00:00 Asia/Taipei |
 | 經濟日報表 | 每日 00:05 |
 | 清除過期 idempotency key、聊天紀錄 | 每日 |

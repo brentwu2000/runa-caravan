@@ -28,10 +28,12 @@ const app = await buildApp({
 });
 
 app.rune.mvpScheduler.start();
+app.rune.guildBossWeekly.start();
 const stopJobs = [
   scheduleIdempotencyCleanup(db, redis, app.log),
   scheduleChatCleanup(app.rune.chat, redis, app.rune.keyPrefix, app.log),
   () => app.rune.mvpScheduler.stop(),
+  () => app.rune.guildBossWeekly.stop(),
 ];
 
 let closing = false;

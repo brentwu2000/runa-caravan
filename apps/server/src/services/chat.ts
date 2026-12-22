@@ -1,7 +1,8 @@
-// Chat (GDD 15.5, ARCHITECTURE 4-6). Channels: world (Lv gate), guild (M11: no guilds yet,
-// sending answers GUILD_REQUIRED), system (server announcements only). Every message is
-// stored in chat_messages (moderation log, retainDays) and the last historySize per channel
-// in a Redis list; delivery goes through the WS hub (Redis pub/sub across instances).
+// Chat (GDD 15.5, ARCHITECTURE 4-6). Channels: world (Lv gate), guild (members only: stored
+// with guild_id, history per guild, delivered to the guild's members only), system (server
+// announcements only). Every message is stored in chat_messages (moderation log, retainDays)
+// and the last historySize per channel (per guild for the guild channel) in a Redis list;
+// delivery goes through the WS hub (Redis pub/sub across instances).
 import { randomUUID } from 'node:crypto';
 import { filterChatText, sanitizeChatText, type GameData } from '@rune/core';
 import type { Redis } from 'ioredis';
@@ -40,28 +41,46 @@ export class ChatService {
     private readonly rateLimiter: RateLimiter,
   ) {}
 
-  private recentKey(channel: Channel): string {
-    return `${this.prefix}chat:recent:${channel}`;
+  private recentKey(channel: Channel, guildId?: string): string {
+    return guildId === undefined
+      ? `${this.prefix}chat:recent:${channel}`
+      : `${this.prefix}chat:recent:${channel}:${guildId}`;
   }
 
-  private async store(msg: ChatMessageDto): Promise<void> {
+  /** Stores and broadcasts (guild channel: to `guild.members` only). */
+  private async store(
+    msg: ChatMessageDto,
+    guild?: { id: string; members: string[] },
+  ): Promise<void> {
     await this.db.chatMessage.create({
       data: {
         id: msg.id,
         channel: msg.channel,
+        guildId: guild?.id ?? null,
         senderId: msg.senderId,
         text: msg.text,
         at: new Date(msg.at),
       },
     });
-    const key = this.recentKey(msg.channel);
+    const key = this.recentKey(msg.channel, guild?.id);
     const size = this.data.online.chat.historySize;
     await this.redis
       .multi()
       .lpush(key, JSON.stringify(msg))
       .ltrim(key, 0, size - 1)
       .exec();
-    await this.hub.publish({ to: 'all' }, { type: 'chat.message', data: msg });
+    await this.hub.publish(
+      guild === undefined ? { to: 'all' } : { to: 'accounts', ids: guild.members },
+      { type: 'chat.message', data: msg },
+    );
+  }
+
+  private async guildOf(accountId: string): Promise<string | null> {
+    const m = await this.db.guildMember.findUnique({
+      where: { accountId },
+      select: { guildId: true },
+    });
+    return m?.guildId ?? null;
   }
 
   /** Player message (WS chat.send). Throws AppError with the reason it is refused. */
@@ -70,11 +89,14 @@ export class ChatService {
     if (channel === 'system') {
       throw new AppError(403, 'CHAT_CHANNEL_READ_ONLY', 'the system channel is read-only');
     }
+    let guildId: string | null = null;
     if (channel === 'guild') {
-      // M11 adds guilds and membership; until then nobody is in a guild
-      throw new AppError(403, 'GUILD_REQUIRED', 'join a guild to use the guild channel');
-    }
-    if (channel !== 'world') throw new AppError(400, 'CHAT_CHANNEL_INVALID', 'unknown channel');
+      guildId = await this.guildOf(accountId);
+      if (guildId === null) {
+        throw new AppError(403, 'GUILD_REQUIRED', 'join a guild to use the guild channel');
+      }
+    } else if (channel !== 'world')
+      throw new AppError(400, 'CHAT_CHANNEL_INVALID', 'unknown channel');
     // control / format characters removed (NUL would also make Postgres reject the row)
     // the length limit applies to the text that is stored and broadcast (the filter never
     // makes it longer, but checking the final text keeps that true by construction)
@@ -92,7 +114,7 @@ export class ChatService {
     if (account.chatMutedUntil !== null && account.chatMutedUntil.getTime() > t) {
       throw new AppError(403, 'CHAT_MUTED', `muted until ${account.chatMutedUntil.toISOString()}`);
     }
-    if ((account.player?.level ?? 1) < cfg.worldMinLevel) {
+    if (channel === 'world' && (account.player?.level ?? 1) < cfg.worldMinLevel) {
       throw new AppError(
         403,
         'CHAT_LEVEL_TOO_LOW',
@@ -105,13 +127,20 @@ export class ChatService {
     );
     const msg: ChatMessageDto = {
       id: randomUUID(),
-      channel: 'world',
+      channel: guildId === null ? 'world' : 'guild',
       senderId: accountId,
       senderName: account.displayName,
       text,
       at: t,
     };
-    await this.store(msg);
+    if (guildId === null) await this.store(msg);
+    else {
+      const members = await this.db.guildMember.findMany({
+        where: { guildId },
+        select: { accountId: true },
+      });
+      await this.store(msg, { id: guildId, members: members.map((m) => m.accountId) });
+    }
     return msg;
   }
 
@@ -130,10 +159,14 @@ export class ChatService {
     return msg;
   }
 
-  /** Recent messages of a channel, oldest first. */
-  async history(channel: Channel): Promise<ChatMessageDto[]> {
-    if (channel === 'guild') return [];
-    const raw = await this.redis.lrange(this.recentKey(channel), 0, -1);
+  /** Recent messages of a channel, oldest first (guild: the caller's guild, [] if none). */
+  async history(channel: Channel, accountId: string): Promise<ChatMessageDto[]> {
+    let guildId: string | undefined;
+    if (channel === 'guild') {
+      guildId = (await this.guildOf(accountId)) ?? undefined;
+      if (guildId === undefined) return [];
+    }
+    const raw = await this.redis.lrange(this.recentKey(channel, guildId), 0, -1);
     return raw.map((r) => JSON.parse(r) as ChatMessageDto).reverse();
   }
 

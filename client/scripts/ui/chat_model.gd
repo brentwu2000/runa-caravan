@@ -17,6 +17,10 @@ const ACK_TIMEOUT_MS: int = 10000
 const MAX_SEEN: int = 500
 
 var my_account_id: String = ""
+## The guild channel is open (the caller is in a guild; set from GuildModel).
+var in_guild: bool = false
+## Guild whose messages the guild channel holds ("" = none).
+var guild_id: String = ""
 ## channel -> Array[Dictionary] (ChatMessageDto), oldest first.
 var messages: Dictionary = {"world": [], "guild": [], "system": []}
 ## clientId -> {"channel", "text", "at" (local ms)}, in send order.
@@ -46,6 +50,17 @@ func load_history(channel: String, list: Array) -> void:
 			out.append(m)
 	_trim(out)
 	messages[channel] = out
+	changed.emit()
+
+
+## Membership changed (joined, left, kicked, another guild): the guild channel starts
+## empty for the new guild (its history is loaded again when shown).
+func set_guild(id: String) -> void:
+	in_guild = not id.is_empty()
+	if id == guild_id:
+		return
+	guild_id = id
+	messages["guild"] = []
 	changed.emit()
 
 
@@ -100,7 +115,7 @@ func next_client_id(local_ms: int) -> String:
 func send_block(channel: String, text: String, local_ms: int, server_ms: int) -> String:
 	if channel == "system":
 		return "CHAT_CHANNEL_READ_ONLY"
-	if channel == "guild":
+	if channel == "guild" and not in_guild:
 		return "GUILD_REQUIRED"
 	var t: String = text.strip_edges()
 	if t.is_empty() or t.length() > MAX_LENGTH:

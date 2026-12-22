@@ -21,7 +21,7 @@ const ATTRIBUTE_NAMES: Dictionary = {
 }
 const MATERIAL_NAMES: Dictionary = {
 	"refine_ore": "精煉礦", "soulCrystal": "魂晶", "diamondChisel": "鑽石鑿",
-	"identifyScroll": "鑑定卷軸", "guardStone": "守護石",
+	"identifyScroll": "鑑定卷軸", "guardStone": "守護石", "guildCoin": "公會幣",
 }
 const STUCK_TEXT: Dictionary = {
 	"low_damage": ["傷害不足：王戰超過 120 秒還打不倒", "精煉或更換武器、把點數配在主要攻擊屬性、學習傷害技能"],
@@ -237,6 +237,17 @@ func apply_mvp_auto(body: Dictionary) -> void:
 func apply_map(body: Dictionary) -> void:
 	map_id = Js.s(body, "mapId", map_id)
 	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	changed.emit()
+
+
+## GuildActionResponse.state {stateVersion, gold, materials} (create, donate): the
+## resources the server left after the write; null / {} = unchanged.
+func apply_guild_state(st: Dictionary) -> void:
+	if st.is_empty() or Js.i(st, "stateVersion") < state_version:
+		return
+	gold = Js.i(st, "gold", gold)
+	materials = Js.dict(st, "materials").duplicate()
+	state_version = Js.i(st, "stateVersion")
 	changed.emit()
 
 

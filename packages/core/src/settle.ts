@@ -12,7 +12,7 @@
 // - XP / gold use the per-kill formulas of Combat with the kill counts: each member gets
 //   round(monster xp × (1 + own xpGain)) per kill; gold is the expected roll
 //   gold × mean variance × (1 + monster goldFind + party goldFind). Economy stats come from
-//   the characters with the card-book page bonus (bonusEffects) applied.
+//   the characters with the card-book page bonus and input.extraBonus (guild techs) applied.
 // - Loot: up to settle.perKillRollMaxKills kills, every kill runs rollKill in a random
 //   kill order (full flow, pity, magic / card find). Above it, low rarities (below
 //   loot.boostFromRarity: common, magic) are binomial counts and every rare-or-better item
@@ -39,7 +39,7 @@ import { fullBagVictim, pickupItem, salvageOre, sellGold, type FilterAction } fr
 import { Rng } from './rng.js';
 import { binomial, poisson } from './sampling.js';
 import { normalizeScript, type ScriptEvent } from './script.js';
-import { TIERS, type DropTable, type FilterRule, type Monster } from './schemas.js';
+import { TIERS, type DropTable, type Effect, type FilterRule, type Monster } from './schemas.js';
 import { computeStats } from './stats.js';
 
 type Tier = Monster['tier'];
@@ -74,6 +74,11 @@ export interface SettleInput {
   offline?: boolean;
   /** Level-ups auto-allocate attributes and auto-learn skills (no promotion). Default false. */
   autoBuild?: boolean;
+  /**
+   * Party-wide bonus effects besides the card book (guild techs, GDD 15.3). They join the
+   * card-book bonus in Character.bonusEffects of the economy stats and of the new state.
+   */
+  extraBonus?: Effect[];
 }
 
 export interface RarityCounts {
@@ -204,7 +209,8 @@ export function settle(data: GameData, input: SettleInput): SettleResult {
   }
 
   // ---- party economy with the card-book bonus
-  const bonus = cardBookBonus(data, st.cards);
+  const extra = input.extraBonus ?? [];
+  const bonus = [...cardBookBonus(data, st.cards), ...extra];
   const econ = st.party.map(
     (ch) => computeStats({ ...ch, buffs: [], bonusEffects: bonus }, data).economy,
   );
@@ -411,7 +417,7 @@ export function settle(data: GameData, input: SettleInput): SettleResult {
 
   // ---- xp, levels
   const party = st.party.map((ch) => cloneCharacter(ch));
-  const newBonus = cardBookBonus(data, cards);
+  const newBonus = [...cardBookBonus(data, cards), ...extra];
   const levelsGained = party.map((ch, i) => {
     const gained = addXp(ch, data, xpByMember[i] ?? 0);
     if (gained > 0 && input.autoBuild === true) {

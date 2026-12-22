@@ -8,6 +8,7 @@ import {
   Rng,
   type CardCollection,
   type Character,
+  type Effect,
   type FilterRule,
   type GameData,
   type ItemInstance,
@@ -16,6 +17,7 @@ import {
 import type { Db, Prisma } from '../db/client.js';
 import type { LockedTx, PlayerRow, TxClient } from '../db/tx.js';
 import { inTransaction, lockPlayers } from '../db/tx.js';
+import { guildEffectsOf } from './guild.js';
 import { createItems, toRecord, type ItemRecord } from './inventory.js';
 
 export interface CharacterRow {
@@ -32,8 +34,10 @@ export interface CharacterRow {
 
 export interface IdleState {
   characterIds: string[];
-  /** Party for core (bonusEffects = card-book page bonus). */
+  /** Party for core (bonusEffects = card-book page bonus + guild tech effects). */
   party: Character[];
+  /** Guild tech effects (GDD 15.3) included in bonusEffects; settle's extraBonus. */
+  guildEffects: Effect[];
   bag: ItemRecord[];
   equipped: ItemRecord[];
   cards: CardCollection;
@@ -177,23 +181,30 @@ export async function loadIdleState(
   tx: TxClient | LockedTx,
   data: GameData,
   accountId: string,
+  /**
+   * Settlement: the guild bonus as it stood at this time (the period start), so joining a
+   * guild or a tech upgrade never applies to time before it (DECISIONS M11).
+   */
+  guildAsOf?: number,
 ): Promise<IdleState> {
-  const [chars, items, cardRows] = await Promise.all([
+  const [chars, items, cardRows, guildEffects] = await Promise.all([
     tx.character.findMany({ where: { playerId: accountId }, orderBy: { slot: 'asc' } }),
     tx.item.findMany({
       where: { ownerPlayerId: accountId, location: { in: ['inventory', 'equipped'] } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     }),
     tx.cardCollection.findMany({ where: { playerId: accountId }, orderBy: { cardId: 'asc' } }),
+    guildEffectsOf(tx, data, accountId, guildAsOf),
   ]);
   const records = items.map(toRecord);
   const equipped = records.filter((r) => r.location === 'equipped');
   const bag = records.filter((r) => r.location === 'inventory');
   const cards: CardCollection = {};
   for (const c of cardRows) cards[c.cardId] = { count: c.count, gold: c.gold };
-  const bonus = cardBookBonus(data, cards);
+  // guild techs join the party bonus, so they reach combat stats and the loadoutHash
+  const bonus = [...cardBookBonus(data, cards), ...guildEffects];
   const party = chars.map((c) => ({ ...toCharacter(c, equipped), bonusEffects: bonus }));
-  return { characterIds: chars.map((c) => c.id), party, bag, equipped, cards };
+  return { characterIds: chars.map((c) => c.id), party, guildEffects, bag, equipped, cards };
 }
 
 export function filterRulesOf(p: PlayerRow): FilterRule[] {

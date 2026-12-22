@@ -1,6 +1,7 @@
 class_name ChatTab
 extends PanelTab
-## Chat (GDD 15.5): world and system channels (guild is disabled until guilds exist),
+## Chat (GDD 15.5): world, guild (members only: opens once GuildModel knows a guild) and
+## system channels,
 ## history on open, send over WS `chat.send` (the message shows as "sending" until its
 ## chat.ack), the server's cooldown (retryAfterSec) and mute, and a report button on other
 ## players' messages. Filtering, rate and level rules are the server's.
@@ -15,7 +16,9 @@ var scroll: ScrollContainer
 var input: LineEdit
 var send_btn: Button
 var note: Label
+var guild_note: Label
 var _loaded: Dictionary = {}
+var _loaded_guild: String = ""
 var _tick: float = 0.0
 var _redraw_queued: bool = false
 
@@ -32,12 +35,9 @@ func _build() -> void:
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(90, 0)
 		b.pressed.connect(func() -> void: select_channel(id))
-		if id == "guild":
-			b.disabled = true
-			b.tooltip_text = "加入公會後開放（公會功能在下一個版本）"
 		bar.add_child(b)
 		channel_buttons.append(b)
-	var guild_note: Label = UiTheme.label("公會頻道：加入公會後開放", 12, UiTheme.TEXT_DIM)
+	guild_note = UiTheme.label("", 12, UiTheme.TEXT_DIM)
 	guild_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(guild_note)
 	bar.add_child(UiTheme.button("重新載入", func() -> void: load_history(channel)))
@@ -70,6 +70,7 @@ func _build() -> void:
 	v.add_child(note)
 	if panel.online != null:
 		panel.online.chat.changed.connect(_queue_redraw)
+		panel.online.guild.changed.connect(_on_guild_changed)
 	visibility_changed.connect(func() -> void:
 		if is_visible_in_tree():
 			open())
@@ -84,7 +85,7 @@ func open() -> void:
 
 
 func load_history(ch: String) -> ApiResponse:
-	if panel.online == null or ch == "guild":
+	if panel.online == null or (ch == "guild" and not _in_guild()):
 		return null
 	_loaded[ch] = true
 	var r: ApiResponse = await panel.online.load_history(ch)
@@ -92,6 +93,24 @@ func load_history(ch: String) -> ApiResponse:
 		_loaded.erase(ch)
 		panel.report(r, "")
 	return r
+
+
+func _in_guild() -> bool:
+	return panel.online != null and panel.online.guild.in_guild()
+
+
+## Joined / left / another guild: the guild channel's history is loaded again.
+func _on_guild_changed() -> void:
+	if panel.online == null:
+		return
+	if panel.online.chat.guild_id != _loaded_guild:
+		_loaded.erase("guild")
+		_loaded_guild = panel.online.chat.guild_id
+	if channel == "guild" and not _in_guild():
+		channel = "world"
+	_queue_redraw()
+	if is_visible_in_tree() and channel == "guild":
+		open()
 
 
 func select_channel(ch: String) -> void:
@@ -132,6 +151,10 @@ func refresh() -> void:
 		return
 	for i: int in CHANNEL_IDS.size():
 		channel_buttons[i].set_pressed_no_signal(CHANNEL_IDS[i] == channel)
+	var guild_btn: Button = channel_buttons[CHANNEL_IDS.find("guild")]
+	guild_btn.disabled = not _in_guild()
+	guild_btn.tooltip_text = "" if _in_guild() else "加入公會後開放"
+	guild_note.text = "" if _in_guild() else "公會頻道：加入公會後開放"
 	clear(list_box)
 	if panel.online == null:
 		list_box.add_child(UiTheme.label("尚未連線。", 13, UiTheme.TEXT_DIM))
@@ -171,10 +194,10 @@ func _update_note() -> void:
 	var chat: ChatModel = panel.online.chat
 	var o: Online = panel.online
 	var parts: Array[String] = []
-	var can_type: bool = channel == "world"
+	var can_type: bool = channel == "world" or (channel == "guild" and _in_guild())
 	if channel == "system":
 		parts.append("系統頻道只顯示公告（MVP、全服大事）。")
-	elif channel == "guild":
+	elif channel == "guild" and not _in_guild():
 		parts.append(ErrorMessages.text("GUILD_REQUIRED"))
 	if not o.ws_up():
 		parts.append("即時連線中斷，正在重新連線…")
@@ -190,9 +213,9 @@ func _update_note() -> void:
 	if not chat.last_error.is_empty():
 		parts.append("上一則：" + chat.last_error)
 	if parts.is_empty():
-		parts.append("世界頻道：旅團等級 10 以上可發言，每 3 秒 1 則。")
+		parts.append("公會頻道：只有公會成員看得到，每 3 秒 1 則。" if channel == "guild" else "世界頻道：旅團等級 10 以上可發言，每 3 秒 1 則。")
 	note.text = "　".join(parts)
-	input.editable = channel == "world"
+	input.editable = channel == "world" or (channel == "guild" and _in_guild())
 	send_btn.disabled = not can_type
 
 

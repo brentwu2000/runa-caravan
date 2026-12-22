@@ -10,11 +10,16 @@ extends Node
 ## - mvp.result (auto-go, own) -> GET /mvp/current, then play myAttempt.script
 ## - state.invalidate -> SessionMachine reloads /me
 ## - chat.* -> ChatModel; system channel messages -> the strip marquee
+## - M11 guilds: GuildModel (GET /guilds/mine, writes, guild boss status / attack);
+##   guild.update -> refetch what it names (GuildModel.refetch_for; "boss" also moves the
+##   pool bar from its payload at once); the attack's script plays on the strip like an MVP
 
 signal mvp_spawned(event: Dictionary)
 ## An attempt (manual or auto-go) whose script the strip should play.
 signal play_attempt(attempt: Dictionary)
 signal link_changed(up: bool)
+## A guild boss attack (POST /boss/attack answer) whose script the strip should play.
+signal play_guild_boss(attack: Dictionary)
 
 var api: ApiClient
 var ws: WsClient
@@ -23,12 +28,16 @@ var names: ClientData
 var mvp: MvpModel
 var chat: ChatModel = ChatModel.new()
 var marquee: MarqueeQueue = MarqueeQueue.new()
+var guild: GuildModel = GuildModel.new()
 var my_account_id: String = ""
 ## Auto-go results waiting for their script (eventId -> true).
 var _auto_pending: Dictionary = {}
 ## Attempts already played (eventId -> true).
 var _played: Dictionary = {}
 var _clock_ms: Callable
+## Guild refetches running / asked again while running (kind -> true).
+var _inflight: Dictionary = {}
+var _again: Dictionary = {}
 
 
 func setup(client: ApiClient, ws_client: WsClient, machine: SessionMachine, client_data: ClientData, clock_ms: Callable = Callable()) -> void:
@@ -49,6 +58,8 @@ func setup(client: ApiClient, ws_client: WsClient, machine: SessionMachine, clie
 	ws.chat_ack.connect(func(d: Dictionary) -> void: chat.on_ack(d))
 	ws.chat_muted.connect(func(d: Dictionary) -> void: chat.on_muted(d))
 	ws.error_received.connect(_on_ws_error)
+	ws.guild_update.connect(_on_guild_update)
+	guild.changed.connect(func() -> void: chat.set_guild(guild.guild_id()))
 
 
 func _process(_delta: float) -> void:
@@ -74,6 +85,7 @@ func ws_up() -> bool:
 func set_account(account_id: String) -> void:
 	my_account_id = account_id
 	chat.my_account_id = account_id
+	guild.my_account_id = account_id
 
 
 # ------------------------------------------------------------------ MVP
@@ -129,13 +141,17 @@ func _on_result(data: Dictionary) -> void:
 	await refresh_mvp()
 
 
-func _on_invalidate(_data: Dictionary) -> void:
+func _on_invalidate(data: Dictionary) -> void:
 	session.invalidate_me()
+	# the weekly guild boss rewards arrived: the page's "last reward" line changes
+	if Js.s(data, "reason").begins_with("guild") and guild.in_guild():
+		schedule_guild("boss")
 
 
 func _on_hello(data: Dictionary) -> void:
 	set_account(Js.s(data, "accountId"))
-	# events may have spawned or ended while the socket was down
+	# events may have spawned or ended (and the guild changed) while the socket was down
+	schedule_guild("mine")
 	await refresh_mvp()
 
 
@@ -183,3 +199,120 @@ func boards() -> ApiResponse:
 
 func leaderboard(board: String, week: String) -> ApiResponse:
 	return await api.request("GET", LeaderboardView.path(board, week))
+
+
+# ------------------------------------------------------------------ guilds (GDD 15.3)
+
+## GET /guilds/mine: the own guild (or none) and the own applications.
+func refresh_guild() -> ApiResponse:
+	var r: ApiResponse = await api.request("GET", "/guilds/mine")
+	if r.is_ok():
+		guild.load_mine(r.body())
+	return r
+
+
+func load_guild_detail() -> ApiResponse:
+	if not guild.in_guild():
+		return await refresh_guild()
+	var r: ApiResponse = await api.request("GET", "/guilds/%s" % guild.guild_id())
+	if r.is_ok():
+		guild.load_detail(r.body())
+	elif r.error_code == "GUILD_NOT_FOUND" or r.error_code == "GUILD_NOT_MEMBER":
+		await refresh_guild()
+	return r
+
+
+func search_guilds(query: String, page: int = 1) -> ApiResponse:
+	var path: String = "/guilds?page=%d" % maxi(1, page)
+	if not query.strip_edges().is_empty():
+		path += "&q=%s" % query.strip_edges().uri_encode()
+	var r: ApiResponse = await api.request("GET", path)
+	if r.is_ok():
+		guild.load_search(r.body())
+	return r
+
+
+func create_guild(guild_name: String) -> ApiResponse:
+	return await _guild_write("POST", "/guilds", {"name": guild_name.strip_edges()})
+
+
+## A write on guild `id`: "apply", "withdraw", "leave", "level-up" (no body), "approve",
+## "reject", "kick", "promote", "demote", "transfer" ({accountId}), "donate", "tech".
+func guild_action(id: String, action: String, body: Dictionary = {}) -> ApiResponse:
+	return await _guild_write("POST", "/guilds/%s/%s" % [id, action], body)
+
+
+func _guild_write(method: String, path: String, body: Dictionary) -> ApiResponse:
+	var r: ApiResponse = await api.request(method, path, body)
+	if r.is_ok():
+		guild.apply_action(r.body())
+		# an application (or its withdrawal, or leaving) is listed by /guilds/mine only
+		if not guild.in_guild():
+			await refresh_guild()
+	elif r.error_code in ["GUILD_NOT_FOUND", "GUILD_NOT_MEMBER", "GUILD_ALREADY_MEMBER", "GUILD_APPLICATION_NOT_FOUND"]:
+		await refresh_guild()
+	return r
+
+
+## GET /guilds/:id/boss (also syncs the server clock for the reset countdowns).
+func refresh_guild_boss() -> ApiResponse:
+	if not guild.in_guild():
+		return null
+	var sent_at: int = local_ms()
+	var r: ApiResponse = await api.request("GET", "/guilds/%s/boss" % guild.guild_id())
+	if r.is_ok():
+		if not ws.clock.synced:
+			ws.clock.sync(Js.i(r.body(), "serverTime"), local_ms(), local_ms() - sent_at)
+		guild.load_boss(r.body())
+	elif r.error_code == "GUILD_NOT_MEMBER" or r.error_code == "GUILD_NOT_FOUND":
+		await refresh_guild()
+	return r
+
+
+func guild_boss_board() -> ApiResponse:
+	var r: ApiResponse = await api.request("GET", "/leaderboards/guildboss")
+	if r.is_ok():
+		guild.load_board(r.body())
+	return r
+
+
+## POST /guilds/:id/boss/attack: the server simulates the fight; its script plays on the
+## strip, the pool and attempts come from the answer, then the status is refetched.
+func attack_guild_boss() -> ApiResponse:
+	var r: ApiResponse = await api.request("POST", "/guilds/%s/boss/attack" % guild.guild_id(), {})
+	if r.is_ok():
+		guild.apply_attack(r.body())
+		play_guild_boss.emit(r.body())
+		schedule_guild("boss")
+	elif r.error_code == "GUILD_BOSS_NO_ATTEMPTS" or r.error_code == "GUILD_BOSS_WEEK_CLOSED":
+		schedule_guild("boss")
+	elif r.error_code == "GUILD_NOT_MEMBER" or r.error_code == "GUILD_NOT_FOUND":
+		await refresh_guild()
+	return r
+
+
+func _on_guild_update(data: Dictionary) -> void:
+	if Js.s(data, "reason") == "boss":
+		guild.apply_boss_update(data)
+	for kind: String in GuildModel.refetch_for(data, my_account_id, guild.guild_id()):
+		schedule_guild(kind)
+
+
+## Runs one refetch ("mine", "guild", "boss"); a burst of updates costs at most one more
+## request per kind after the running one.
+func schedule_guild(kind: String) -> void:
+	if _inflight.has(kind):
+		_again[kind] = true
+		return
+	_inflight[kind] = true
+	match kind:
+		"mine":
+			await refresh_guild()
+		"guild":
+			await load_guild_detail()
+		"boss":
+			await refresh_guild_boss()
+	_inflight.erase(kind)
+	if _again.has(kind):
+		_again.erase(kind)
+		schedule_guild(kind)

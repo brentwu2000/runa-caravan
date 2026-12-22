@@ -31,8 +31,45 @@ describe('export-client-data', () => {
       expect(out[name]).toBeUndefined();
     }
     expect(out['rarities.json']).toBeDefined();
-    // only the auto-cast slot count, for the skills page layout
-    expect(out['ui.json']).toEqual([{ id: 'autoCast', maxSkills: 4 }]);
+    // the auto-cast slot count (skills page layout) and the guild page's input hints
+    expect(out['ui.json']).toEqual([
+      { id: 'autoCast', maxSkills: 4 },
+      {
+        id: 'guild',
+        createMinLevel: 20,
+        createCostGold: 50000,
+        nameMinLength: 2,
+        nameMaxLength: 10,
+        donationGold: 100,
+        donationGuildCoin: 1,
+        bossMonsterId: 'hollow_warden',
+      },
+    ]);
+  });
+
+  it('exports guild techs as names, costs and display text only', () => {
+    const techs = out['guild_techs.json'] as {
+      id: string;
+      maxLevel: number;
+      levels: { cost: number; text: string }[];
+    }[];
+    const online = files['online.json'] as { guild: { techs: { id: string }[] } };
+    expect(techs.map((t) => t.id)).toEqual(online.guild.techs.map((t) => t.id));
+    const lore = techs.find((t) => t.id === 'caravan_lore');
+    expect(lore?.maxLevel).toBe(3);
+    expect(lore?.levels[0]).toEqual({ cost: 1000, text: '經驗 +2%' });
+    expect(techs.find((t) => t.id === 'sturdy_wagons')?.levels[1]?.text).toBe('最大生命 +6%');
+    for (const t of techs) {
+      expect(Object.keys(t).sort()).toEqual([
+        'id',
+        'levels',
+        'maxLevel',
+        'name',
+        'name_en',
+        'unlockLevel',
+      ]);
+      for (const l of t.levels) expect(Object.keys(l).sort()).toEqual(['cost', 'text']);
+    }
   });
 
   it('detects a forbidden key at any depth', () => {

@@ -88,11 +88,88 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
     out['rarities.json'] = loot.rarities.map((r) => ({ id: r.id }));
   }
   // UI limits the panel lays out (not rules: the server validates them again)
+  const ui: Record<string, unknown>[] = [];
   const combat = files['combat.json'] as { autoCast?: { maxSkills?: number } } | undefined;
   if (combat?.autoCast?.maxSkills !== undefined) {
-    out['ui.json'] = [{ id: 'autoCast', maxSkills: Math.floor(combat.autoCast.maxSkills) }];
+    ui.push({ id: 'autoCast', maxSkills: Math.floor(combat.autoCast.maxSkills) });
   }
+  const online = files['online.json'] as
+    { guild?: GuildConfig; guildBoss?: { monsterId: string; attemptsPerDay: number } } | undefined;
+  const guild = online?.guild;
+  if (guild !== undefined) {
+    // hints the guild page shows next to its inputs (the server checks them again)
+    ui.push({
+      id: 'guild',
+      createMinLevel: guild.createMinLevel,
+      createCostGold: guild.createCostGold,
+      nameMinLength: guild.nameMinLength,
+      nameMaxLength: guild.nameMaxLength,
+      donationGold: guild.donation.gold,
+      donationGuildCoin: guild.donation.guildCoin,
+      bossMonsterId: online?.guildBoss?.monsterId,
+    });
+    out['guild_techs.json'] = guild.techs.map((t) => ({
+      id: t.id,
+      name: t.name,
+      name_en: t.name_en,
+      unlockLevel: t.unlockLevel,
+      maxLevel: t.levels.length,
+      // per level: the funds it costs and a display line (never the effect records)
+      levels: t.levels.map((l) => ({ cost: l.cost, text: techText(l.effects) })),
+    }));
+  }
+  if (ui.length > 0) out['ui.json'] = ui;
   return out;
+}
+
+interface GuildTechEffect {
+  kind: string;
+  stat?: string;
+  op?: string;
+  value?: unknown;
+}
+
+interface GuildConfig {
+  createMinLevel: number;
+  createCostGold: number;
+  nameMinLength: number;
+  nameMaxLength: number;
+  donation: { gold: number; guildCoin: number };
+  techs: {
+    id: string;
+    name: string;
+    name_en?: string;
+    unlockLevel: number;
+    levels: { cost: number; effects: GuildTechEffect[] }[];
+  }[];
+}
+
+/** zh-TW names of the stats guild techs raise (display text only). */
+export const TECH_STAT_NAMES: Readonly<Record<string, string>> = {
+  xpGain: '經驗',
+  goldFind: '金幣',
+  magicFind: '寶物發現',
+  cardFind: '魂卡發現',
+  variantFind: '變種發現',
+  maxHp: '最大生命',
+  atk: '攻擊',
+  matk: '魔攻',
+  def: '防禦',
+  mdef: '魔防',
+};
+
+/** "經驗 +2%" lines of one tech level (percent for economy stats and `mul` stats). */
+export function techText(effects: readonly GuildTechEffect[]): string {
+  return effects
+    .map((e) => {
+      const stat = e.stat ?? e.kind;
+      const label = TECH_STAT_NAMES[stat] ?? stat;
+      const v = typeof e.value === 'number' ? e.value : 0;
+      const pct = e.kind === 'economy' || e.op === 'mul';
+      const n = pct ? `${Math.round(v * 1000) / 10}%` : `${v}`;
+      return `${label} +${n}`;
+    })
+    .join('、');
 }
 
 /** Keys that must never reach the client, at any depth (checked by the test). */

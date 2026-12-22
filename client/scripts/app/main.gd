@@ -9,7 +9,8 @@ extends Control
 ## --env=<name>, --open-panel (opens the management panel once /me is loaded),
 ## --acceptance=m9 (runs PanelAcceptance: a fresh guest account driven through the panel;
 ## see scripts/app/panel_acceptance.gd), --acceptance=m10 (OnlineAcceptance, with
-## --session=<name> per instance), --session=<name> (own login file, see session.gd).
+## --session=<name> per instance), --acceptance=m11 (GuildAcceptance, two instances),
+## --session=<name> (own login file, see session.gd).
 ##
 ## M10: once the session is online the WebSocket starts (Ws autoload); Online wires MVP,
 ## chat and the system-announcement marquee. Losing only the WebSocket keeps the strip
@@ -88,6 +89,7 @@ func _ready() -> void:
 	online.link_changed.connect(func(_up: bool) -> void: _on_state(_session_state))
 	online.mvp_spawned.connect(_on_mvp_spawned)
 	online.play_attempt.connect(_on_play_attempt)
+	online.play_guild_boss.connect(_on_play_guild_boss)
 	online.mvp.changed.connect(_update_mvp_row)
 	_on_state(m.state)
 	if _acceptance == "m9":
@@ -100,6 +102,11 @@ func _ready() -> void:
 		drv10.name = "OnlineAcceptance"
 		add_child(drv10)
 		drv10.begin(self)
+	elif _acceptance == "m11":
+		var drv11: GuildAcceptance = GuildAcceptance.new()
+		drv11.name = "GuildAcceptance"
+		add_child(drv11)
+		drv11.begin(self)
 	Session.start()
 
 
@@ -523,6 +530,19 @@ func _on_play_attempt(attempt: Dictionary) -> void:
 	var title: String = "MVP 挑戰：「%s」%s" % [mvp.monster(Js.s(attempt, "mvpId")), "（自動前往）" if Js.b(attempt, "auto") else ""]
 	_stage.play_mvp(attempt, title, mvp.result_text(attempt))
 	_update_mvp_row()
+
+
+## A guild boss attack plays like an MVP attempt: the boss comes from the script's spawn.
+func _on_play_guild_boss(attack: Dictionary) -> void:
+	var a: Dictionary = attack.duplicate(true)
+	var boss: String = ""
+	for e: Dictionary in Js.dicts(Js.arr(attack, "script")):
+		if Js.s(e, "kind") == "spawn":
+			boss = Js.s(e, "monsterId")
+			break
+	a["mvpId"] = boss
+	var title: String = "公會 Boss：「%s」%s" % [data.name_of("monsters", boss), "（強化版）" if Js.b(attack, "enhanced") else ""]
+	_stage.play_mvp(a, title, GuildModel.attack_text(attack))
 
 
 func _on_mvp_button() -> void:

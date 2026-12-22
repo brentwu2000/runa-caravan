@@ -29,6 +29,8 @@ model Account {
   idempotencyKeys IdempotencyKey[]
   mvpAttempts    MvpAttempt[]
   chatMessages   ChatMessage[]
+  guildMember    GuildMember?
+  guildApplications GuildApplication[]
 
   @@map("accounts")
 }
@@ -305,4 +307,181 @@ model ModerationAction {
   @@index([accountId, at])
   @@index([source, reviewedAt])
   @@map("moderation_actions")
+}
+
+enum GuildRole {
+  leader
+  officer
+  member
+
+  @@map("guild_role")
+}
+
+/// A guild (GDD 15.3). Name unique among live guilds (partial index on lower(name) in the
+/// migration); a guild whose last member left is kept with disbanded_at for the weekly
+/// settlement. Lock order: players rows (ascending account id) -> guilds row -> boss week.
+model Guild {
+  id          String    @id @db.Uuid
+  /// Display name as entered (sanitized).
+  name        String
+  /// NFKC + lower-case of name: live names are unique on it (partial index, migration).
+  nameKey     String    @map("name_key")
+  level       Int       @default(1)
+  /// Donated funds not yet spent on level-ups or techs.
+  funds       BigInt    @default(0)
+  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
+  disbandedAt DateTime? @map("disbanded_at") @db.Timestamptz(3)
+
+  members      GuildMember[]
+  applications GuildApplication[]
+  techs        GuildTech[]
+  techUpgrades GuildTechUpgrade[]
+  donations    GuildDonation[]
+  bossWeeks    GuildBossWeek[]
+
+  @@map("guilds")
+}
+
+/// One guild per account (primary key). Inserted / changed / deleted only while that
+/// account's players row and the guild row are locked. One leader per guild (partial index).
+model GuildMember {
+  accountId    String    @id @map("account_id") @db.Uuid
+  guildId      String    @map("guild_id") @db.Uuid
+  role         GuildRole
+  /// Funds this member donated in total.
+  contribution BigInt    @default(0)
+  joinedAt     DateTime  @map("joined_at") @db.Timestamptz(3)
+
+  guild        Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  account      Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([guildId])
+  @@map("guild_members")
+}
+
+/// Open join requests; removed on approve / reject or when the applicant joins any guild.
+model GuildApplication {
+  guildId   String   @map("guild_id") @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  at        DateTime @db.Timestamptz(3)
+
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([guildId, accountId])
+  @@index([accountId])
+  @@map("guild_applications")
+}
+
+/// Donation log (currency 'guildCoin' or 'gold', amount charged, funds credited).
+model GuildDonation {
+  id        BigInt   @id @default(autoincrement())
+  guildId   String   @map("guild_id") @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  currency  String
+  amount    Int
+  funds     Int
+  at        DateTime @db.Timestamptz(3)
+
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, at])
+  @@index([accountId, at])
+  @@map("guild_donations")
+}
+
+model GuildTech {
+  guildId String @map("guild_id") @db.Uuid
+  techId  String @map("tech_id")
+  level   Int
+
+  guild   Guild  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@id([guildId, techId])
+  @@map("guild_techs")
+}
+
+/// When each tech level was reached. A settlement uses the levels reached at or before the
+/// start of its period (players.last_settled_at), so upgrades never apply retroactively.
+model GuildTechUpgrade {
+  guildId String   @map("guild_id") @db.Uuid
+  techId  String   @map("tech_id")
+  level   Int
+  at      DateTime @db.Timestamptz(3)
+
+  guild   Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@id([guildId, techId, level])
+  @@map("guild_tech_upgrades")
+}
+
+/// A guild's boss week (ISO week in Asia/Taipei). stage = defeats so far (stage > 0 is the
+/// enhanced boss); pool_* is the current stage's shared hp. Attempts lock this row (after
+/// the attacker's players row); the weekly job closes it (FOR UPDATE), then pays rewards.
+model GuildBossWeek {
+  guildId       String    @map("guild_id") @db.Uuid
+  week          String
+  stage         Int       @default(0)
+  /// Guild level the current stage's pool was sized with.
+  guildLevel    Int       @map("guild_level")
+  poolMax       Int       @map("pool_max")
+  poolRemaining Int       @map("pool_remaining")
+  /// Sum of every attempt's damage this week (all stages).
+  totalDamage   BigInt    @default(0) @map("total_damage")
+  closedAt      DateTime? @map("closed_at") @db.Timestamptz(3)
+  settledAt     DateTime? @map("settled_at") @db.Timestamptz(3)
+
+  guild         Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  attempts      GuildBossAttempt[]
+  rewards       GuildBossReward[]
+
+  @@id([guildId, week])
+  @@index([settledAt, week])
+  @@map("guild_boss_weeks")
+}
+
+/// One guild boss attempt. (account, day, seq) is unique with seq in 1..attemptsPerDay, so
+/// the daily limit also holds in the database (per account, whatever the guild).
+model GuildBossAttempt {
+  id        String   @id @db.Uuid
+  guildId   String   @map("guild_id") @db.Uuid
+  week      String
+  accountId String   @map("account_id") @db.Uuid
+  /// Asia/Taipei calendar day (YYYY-MM-DD).
+  day       String
+  seq       Int
+  stage     Int
+  damage    Int
+  seconds   Float
+  defeated  Boolean
+  /// Fight seed drawn from the player's RNG (replays the script with core guildBossAttempt).
+  seed      Int
+  at        DateTime @db.Timestamptz(3)
+  script    Json
+
+  bossWeek  GuildBossWeek @relation(fields: [guildId, week], references: [guildId, week], onDelete: Cascade)
+
+  @@unique([accountId, day, seq])
+  @@index([guildId, week])
+  @@map("guild_boss_attacks")
+}
+
+/// Weekly settlement payout, one per (guild, week, account): inserted in the same locked
+/// transaction that credits the player, so a rerun never pays twice.
+model GuildBossReward {
+  guildId   String   @map("guild_id") @db.Uuid
+  week      String
+  accountId String   @map("account_id") @db.Uuid
+  damage    BigInt
+  defeats   Int
+  /// material id -> count credited (guild coins included).
+  materials Json
+  runes     Json
+  at        DateTime @db.Timestamptz(3)
+
+  bossWeek  GuildBossWeek @relation(fields: [guildId, week], references: [guildId, week], onDelete: Cascade)
+
+  @@id([guildId, week, accountId])
+  @@index([accountId, at])
+  @@map("guild_boss_rewards")
 }

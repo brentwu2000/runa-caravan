@@ -23,7 +23,154 @@
     "hpPerGuildLevel": 5000000,
     "enhancedHpMult": 2,
     "attemptsPerDay": 3,
-    "maxGuildLevel": 3
+    "maxGuildLevel": 3,
+    "settleCheckIntervalSec": 60,
+    "weeklyRewards": [
+      {
+        "materials": {
+          "soulCrystal": 12,
+          "guildCoin": 600
+        },
+        "runeBoxes": 3
+      },
+      {
+        "materials": {
+          "soulCrystal": 24,
+          "guildCoin": 1200
+        },
+        "runeBoxes": 6
+      },
+      {
+        "materials": {
+          "soulCrystal": 36,
+          "guildCoin": 1800
+        },
+        "runeBoxes": 9
+      },
+      {
+        "materials": {
+          "soulCrystal": 48,
+          "guildCoin": 2400
+        },
+        "runeBoxes": 12
+      }
+    ]
+  },
+  "guild": {
+    "createMinLevel": 20,
+    "createCostGold": 50000,
+    "nameMinLength": 2,
+    "nameMaxLength": 10,
+    "memberCapBase": 27,
+    "memberCapPerLevel": 1,
+    "memberCapMax": 30,
+    "maxOfficers": 3,
+    "maxPendingApplications": 5,
+    "coinMaterialId": "guildCoin",
+    "donation": {
+      "guildCoin": 1,
+      "gold": 100
+    },
+    "levelUpCost": [3000, 8000],
+    "techs": [
+      {
+        "id": "caravan_lore",
+        "name": "旅團見聞",
+        "name_en": "Caravan Lore",
+        "unlockLevel": 1,
+        "levels": [
+          {
+            "cost": 1000,
+            "effects": [
+              {
+                "kind": "economy",
+                "stat": "xpGain",
+                "value": 0.02
+              }
+            ]
+          },
+          {
+            "cost": 2500,
+            "effects": [
+              {
+                "kind": "economy",
+                "stat": "xpGain",
+                "value": 0.04
+              }
+            ]
+          },
+          {
+            "cost": 5000,
+            "effects": [
+              {
+                "kind": "economy",
+                "stat": "xpGain",
+                "value": 0.06
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "coin_sense",
+        "name": "金幣嗅覺",
+        "name_en": "Coin Sense",
+        "unlockLevel": 2,
+        "levels": [
+          {
+            "cost": 2000,
+            "effects": [
+              {
+                "kind": "economy",
+                "stat": "goldFind",
+                "value": 0.03
+              }
+            ]
+          },
+          {
+            "cost": 5000,
+            "effects": [
+              {
+                "kind": "economy",
+                "stat": "goldFind",
+                "value": 0.06
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sturdy_wagons",
+        "name": "堅固篷車",
+        "name_en": "Sturdy Wagons",
+        "unlockLevel": 3,
+        "levels": [
+          {
+            "cost": 3000,
+            "effects": [
+              {
+                "kind": "stat",
+                "stat": "maxHp",
+                "op": "mul",
+                "value": 0.03
+              }
+            ]
+          },
+          {
+            "cost": 6000,
+            "effects": [
+              {
+                "kind": "stat",
+                "stat": "maxHp",
+                "op": "mul",
+                "value": 0.06
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "listPageSize": 20
   },
   "leaderboards": {
     "topN": 100,

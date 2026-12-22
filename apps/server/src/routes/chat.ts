@@ -1,4 +1,4 @@
-// GET /v1/chat/history?channel=world|system and POST /v1/chat/report (GDD 15.5). Sending
+// GET /v1/chat/history?channel=world|guild|system (guild: the caller's guild) and POST /v1/chat/report (GDD 15.5). Sending
 // is WS `chat.send` (routes/ws.ts).
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -26,10 +26,13 @@ export function chatRoutes(app: FastifyInstance, ctx: AppContext): void {
     auth: true,
     rateLimit: { max: 30, windowSec: 60 },
     response: z.strictObject({ channel: z.enum(CHANNELS), messages: z.array(ChatMessageDto) }),
-    handler: async ({ req }) => {
+    handler: async ({ req, accountId }) => {
       const q = HistoryQuery.safeParse(req.query ?? {});
       if (!q.success) throw validationError(q.error.issues);
-      return { channel: q.data.channel, messages: await ctx.chat.history(q.data.channel) };
+      return {
+        channel: q.data.channel,
+        messages: await ctx.chat.history(q.data.channel, accountId),
+      };
     },
   });
 

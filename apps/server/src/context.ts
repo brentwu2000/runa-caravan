@@ -7,8 +7,11 @@ import type { Db } from './db/client.js';
 import type { Idempotency } from './middleware/idempotency.js';
 import type { RateLimiter } from './middleware/rateLimit.js';
 import type { MvpScheduler } from './jobs/mvpScheduler.js';
+import type { GuildBossWeekly } from './jobs/guildBossWeekly.js';
 import type { ChatService } from './services/chat.js';
 import type { EfficiencyService } from './services/efficiency.js';
+import type { GuildService } from './services/guild.js';
+import type { GuildBossService } from './services/guildBoss.js';
 import type { LeaderboardService } from './services/leaderboard.js';
 import type { MvpService } from './services/mvp.js';
 import type { WsHub } from './ws/hub.js';
@@ -32,4 +35,7 @@ export interface AppContext {
   leaderboards: LeaderboardService;
   mvp: MvpService;
   mvpScheduler: MvpScheduler;
+  guilds: GuildService;
+  guildBoss: GuildBossService;
+  guildBossWeekly: GuildBossWeekly;
 }

@@ -903,6 +903,63 @@ export const OnlineConfig = z.strictObject({
     enhancedHpMult: z.number().min(1),
     attemptsPerDay: int.min(1),
     maxGuildLevel: int.min(1),
+    /** How often the weekly settlement job looks for finished weeks (ARCHITECTURE 7). */
+    settleCheckIntervalSec: z.number().positive(),
+    /**
+     * Weekly settlement pool by guild progress: entry min(defeats, length - 1). Each amount is
+     * split among the week's attackers by damage share (largest remainder, core guild.ts).
+     * `materials` are credited to players.materials (guild coins: guild.coinMaterialId);
+     * every rune box opens at settlement into one uniformly rolled rune.
+     */
+    weeklyRewards: z
+      .array(
+        z.strictObject({
+          materials: z.record(str, int.min(0)),
+          runeBoxes: int.min(0),
+        }),
+      )
+      .min(1),
+  }),
+  /** Guilds (GDD 15.3). */
+  guild: z.strictObject({
+    /** Party max level needed to found a guild, and its gold cost. */
+    createMinLevel: int.min(1),
+    createCostGold: int.min(0),
+    nameMinLength: int.min(1),
+    nameMaxLength: int.min(1),
+    /** Member cap = min(memberCapMax, memberCapBase + memberCapPerLevel × guild level). */
+    memberCapBase: int.min(1),
+    memberCapPerLevel: int.min(0),
+    memberCapMax: int.min(1),
+    maxOfficers: int.min(0),
+    /** Open applications one player may have at a time. */
+    maxPendingApplications: int.min(1),
+    /** players.materials key of the guild coin currency (weekly rewards, donations). */
+    coinMaterialId: str,
+    /**
+     * Donations: currency -> units per guild fund point. The amount must be a positive
+     * multiple; the funds pay for level-ups and techs and count as member contribution.
+     */
+    donation: z.strictObject({ guildCoin: int.min(1), gold: int.min(1) }),
+    /** Funds to go from level i + 1 to i + 2; max guild level = length + 1. */
+    levelUpCost: z.array(int.min(1)),
+    /** Guild techs: every member's party gets the effects of the tech's current level. */
+    techs: z
+      .array(
+        z.strictObject({
+          id: str,
+          name: str,
+          name_en: str.optional(),
+          /** Guild level that unlocks the tech. */
+          unlockLevel: int.min(1),
+          /** levels[i]: cost of reaching level i + 1 and the full effect list at it. */
+          levels: z.array(z.strictObject({ cost: int.min(1), effects: z.array(Effect) })).min(1),
+        }),
+      )
+      .refine((ts) => new Set(ts.map((t) => t.id)).size === ts.length, {
+        message: 'duplicate tech id',
+      }),
+    listPageSize: int.min(1).max(100),
   }),
   /** Leaderboards (GDD 15.2): top N shown; weekly boards reset Monday 00:00 local time. */
   leaderboards: z.strictObject({

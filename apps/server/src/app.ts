@@ -14,6 +14,7 @@ import type { AppContext } from './context.js';
 import type { Db } from './db/client.js';
 import type { LoadedGameData } from './gameData.js';
 import { errorResponse } from './http.js';
+import { GuildBossWeekly } from './jobs/guildBossWeekly.js';
 import { MvpScheduler } from './jobs/mvpScheduler.js';
 import { Idempotency } from './middleware/idempotency.js';
 import { RateLimiter } from './middleware/rateLimit.js';
@@ -21,16 +22,20 @@ import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { cardRoutes } from './routes/cards.js';
 import { chatRoutes } from './routes/chat.js';
+import { guildRoutes } from './routes/guilds.js';
 import { idleRoutes } from './routes/idle.js';
 import { itemRoutes } from './routes/items.js';
 import { leaderboardRoutes } from './routes/leaderboards.js';
 import { meRoutes } from './routes/me.js';
 import { mvpRoutes } from './routes/mvp.js';
+import { warmLoadout } from './routes/warm.js';
 import { partyRoutes } from './routes/party.js';
 import { simRoutes } from './routes/sim.js';
 import { wsRoutes } from './routes/ws.js';
 import { ChatService } from './services/chat.js';
 import { EfficiencyService } from './services/efficiency.js';
+import { GuildService } from './services/guild.js';
+import { GuildBossService } from './services/guildBoss.js';
 import { LeaderboardService } from './services/leaderboard.js';
 import { MvpService } from './services/mvp.js';
 import { WsHub } from './ws/hub.js';
@@ -154,6 +159,54 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     leaderboards,
     log,
   });
+  const efficiency = new EfficiencyService(
+    deps.redis,
+    deps.game.data,
+    deps.game.version,
+    now,
+    deps.efficiencyMergeMs,
+    (e) => app.log.error({ err: e }, 'efficiency recompute failed'),
+  );
+  const guilds = new GuildService({
+    db: deps.db,
+    data: deps.game.data,
+    now,
+    hub,
+    log,
+    idle: { data: deps.game.data, dataVersion: deps.game.version, efficiency },
+    // joined / left / kicked: the guild bonus is part of the loadout; the settlement taken
+    // first feeds the leaderboards like POST /v1/idle/settle does
+    afterMembership: async (accountId, settled) => {
+      warmLoadout(ctx, accountId);
+      if (settled === null) return;
+      // the player was settled as a side effect: tell their client to reload /me
+      await hub.publish(
+        { to: 'accounts', ids: [accountId] },
+        { type: 'state.invalidate', data: { reason: 'guild.membership' } },
+      );
+      await leaderboards.recordLevel(accountId, settled.player.level, settled.player.lastSettledAt);
+      if (settled.result.summary.newCards.length > 0) {
+        await leaderboards.refreshCards(accountId, settled.player.lastSettledAt);
+      }
+    },
+  });
+  const guildBoss = new GuildBossService({
+    db: deps.db,
+    redis: deps.redis,
+    data: deps.game.data,
+    now,
+    prefix: keyPrefix,
+    hub,
+    guilds,
+    log,
+  });
+  const guildBossWeekly = new GuildBossWeekly({
+    redis: deps.redis,
+    prefix: keyPrefix,
+    intervalSec: deps.game.data.online.guildBoss.settleCheckIntervalSec,
+    boss: guildBoss,
+    log,
+  });
   const mvpScheduler = new MvpScheduler({
     db: deps.db,
     redis: deps.redis,
@@ -176,14 +229,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     signer: new TokenSigner(deps.jwtSecret, now),
     rateLimiter,
     idempotency: new Idempotency(deps.db, now),
-    efficiency: new EfficiencyService(
-      deps.redis,
-      deps.game.data,
-      deps.game.version,
-      now,
-      deps.efficiencyMergeMs,
-      (e) => app.log.error({ err: e }, 'efficiency recompute failed'),
-    ),
+    efficiency,
     steam: deps.steam,
     keyPrefix,
     hub,
@@ -191,6 +237,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     leaderboards,
     mvp,
     mvpScheduler,
+    guilds,
+    guildBoss,
+    guildBossWeekly,
   };
   app.decorate('rune', ctx);
 
@@ -206,6 +255,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   );
   app.addHook('onClose', async () => {
     mvpScheduler.stop();
+    guildBossWeekly.stop();
     await hub.close();
     await ctx.efficiency.close();
   });
@@ -221,6 +271,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   mvpRoutes(app, ctx);
   leaderboardRoutes(app, ctx);
   chatRoutes(app, ctx);
+  guildRoutes(app, ctx);
   adminRoutes(app, ctx, deps.adminToken);
   wsRoutes(app, ctx);
   await app.ready();
