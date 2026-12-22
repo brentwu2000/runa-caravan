@@ -6,6 +6,8 @@ import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import { AppError, validationError } from '../errors.js';
 import { errorResponse } from '../http.js';
+import { addDays, computeEconomyDay, listEconomyDays } from '../services/economy.js';
+import { taipeiDay } from '../services/party.js';
 
 const MuteBody = z.strictObject({
   accountId: z.uuid(),
@@ -16,6 +18,11 @@ const MuteBody = z.strictObject({
 const UnmuteBody = z.strictObject({ accountId: z.uuid(), note: z.string().max(500).optional() });
 const SpawnBody = z.strictObject({ mapId: z.string().min(1).max(64) });
 const ReviewBody = z.strictObject({ actionId: z.coerce.number().int().min(1) });
+const Day = z.iso.date();
+const EconomyQuery = z.strictObject({ from: Day.optional(), to: Day.optional() });
+const EconomyRunBody = z.strictObject({ day: Day });
+/** Longest economy report range per request (days). */
+const ECONOMY_MAX_DAYS = 366;
 
 function digest(s: string): Buffer {
   return createHash('sha256').update(s).digest();
@@ -155,6 +162,33 @@ export function adminRoutes(
       const eventId = await ctx.mvpScheduler.spawn(b.mapId);
       if (eventId === null) throw new AppError(409, 'MVP_ALREADY_ACTIVE', 'an MVP is already up');
       return { eventId };
+    }),
+  );
+
+  // economy_daily reports (ARCHITECTURE 7), newest first; default: the last 30 Taipei days
+  app.get(
+    '/v1/admin/economy/daily',
+    handle(async (req) => {
+      const q = parse(EconomyQuery, req.query);
+      const to = q.to ?? taipeiDay(ctx.now());
+      const from = q.from ?? addDays(to, -29);
+      if (from > to || addDays(from, ECONOMY_MAX_DAYS - 1) < to) {
+        throw new AppError(400, 'VALIDATION_ERROR', `from..to must be 1-${ECONOMY_MAX_DAYS} days`);
+      }
+      return { from, to, days: await listEconomyDays(ctx.db, from, to) };
+    }),
+  );
+
+  // (re)compute one day now, e.g. after a late fix; idempotent (overwrites the day's row)
+  app.post(
+    '/v1/admin/economy/daily/run',
+    handle(async (req) => {
+      const b = parse(EconomyRunBody, req.body);
+      // only finished days: a partial report would never be recomputed by the job
+      if (b.day >= taipeiDay(ctx.now())) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'day is not finished yet');
+      }
+      return { day: await computeEconomyDay(ctx.db, b.day, ctx.now()) };
     }),
   );
 }

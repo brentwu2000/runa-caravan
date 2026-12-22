@@ -9,6 +9,7 @@ import type { RateLimiter } from './middleware/rateLimit.js';
 import type { MvpScheduler } from './jobs/mvpScheduler.js';
 import type { GuildBossWeekly } from './jobs/guildBossWeekly.js';
 import type { MarketExpiry } from './jobs/marketExpiry.js';
+import type { EconomyDaily } from './jobs/economyDaily.js';
 import type { ChatService } from './services/chat.js';
 import type { EfficiencyService } from './services/efficiency.js';
 import type { GuildService } from './services/guild.js';
@@ -20,6 +21,8 @@ import type { WsHub } from './ws/hub.js';
 
 export interface AppContext {
   nodeEnv: 'development' | 'test' | 'production';
+  /** Guest login even in production (load tests only; ALLOW_GUEST_LOGIN=1). */
+  allowGuestLogin: boolean;
   db: Db;
   redis: Redis;
   data: GameData;
@@ -42,4 +45,7 @@ export interface AppContext {
   guildBossWeekly: GuildBossWeekly;
   market: MarketService;
   marketExpiry: MarketExpiry;
+  economyDaily: EconomyDaily;
+  /** draining = shutting down: /readyz answers 503 (main.ts sets it on SIGTERM). */
+  lifecycle: { draining: boolean };
 }

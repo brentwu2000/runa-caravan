@@ -1,0 +1,84 @@
+# Example production stack for one VPS (docs/ops/DEPLOY_OPTIONS.md option A). NOT TESTED:
+# the development machine has no Docker. Copy to docker-compose.prod.yml on the server and
+# put the secrets in .env.production there (never in git; see .env.example):
+#   NODE_ENV=production, JWT_SECRET, ADMIN_TOKEN, STEAM_WEB_API_KEY, STEAM_APP_ID,
+#   POSTGRES_PASSWORD, TRUST_PROXY_HOPS=1 (behind the reverse proxy)
+#
+#   docker build -f apps/server/Dockerfile -t rune-server:<version> .
+#   docker compose -f docker-compose.prod.yml run --rm migrate    # prisma migrate deploy
+#   docker compose -f docker-compose.prod.yml up -d server
+#
+# Never set ALLOW_GUEST_LOGIN here (load tests only). TLS is terminated by a reverse proxy
+# (e.g. Caddy) in front of `server`; only the proxy publishes ports.
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rune
+      POSTGRES_DB: rune
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U rune -d rune']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # one-off: apply migrations (prisma migrate deploy), run before starting a new version
+  migrate:
+    image: rune-server:${RUNE_VERSION:-latest}
+    profiles: ['ops']
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgresql://rune:${POSTGRES_PASSWORD}@postgres:5432/rune
+    command: ['./node_modules/.bin/prisma', 'migrate', 'deploy']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  server:
+    image: rune-server:${RUNE_VERSION:-latest}
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgresql://rune:${POSTGRES_PASSWORD}@postgres:5432/rune
+      REDIS_URL: redis://redis:6379/0
+      HOST: 0.0.0.0
+      PORT: '3000'
+      SHUTDOWN_DRAIN_DELAY_MS: '3000'
+    stop_grace_period: 25s
+    expose: ['3000']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    # Caddyfile:  game.example.com { reverse_proxy server:3000 }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on: [server]
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:

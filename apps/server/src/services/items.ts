@@ -3,6 +3,7 @@
 // holding the players row, change items only through services/inventory.ts and bump
 // stateVersion. Changing an equipped item changes the loadout, so it needs a recent
 // settlement (DECISIONS) and the caller re-warms the efficiency cache.
+import { recordGold } from './economy.js';
 import {
   addSocket,
   attemptRefine,
@@ -118,6 +119,7 @@ function asGear(item: ItemInstance): GearItem {
 
 async function saveWrite(
   tx: LockedTx,
+  now: number,
   accountId: string,
   player: PlayerRow,
   rec: ItemRecord,
@@ -127,6 +129,10 @@ async function saveWrite(
 ): Promise<ItemWrite> {
   const updated = await modifyItem(tx, accountId, rec.id, { item }, reason);
   const stateVersion = player.stateVersion + 1;
+  if (res.gold !== player.gold) {
+    if (reason !== 'identify' && reason !== 'refine') throw new Error(`untracked gold: ${reason}`);
+    await recordGold(tx, now, accountId, reason, res.gold - player.gold);
+  }
   await tx.player.update({
     where: { accountId },
     data: {
@@ -169,7 +175,7 @@ export async function identify(
     materials = spendMaterials(materials, data.loot.identifyScrollCost);
   }
   const item = identifyItem(data.loot, rec.item);
-  const w = await saveWrite(tx, accountId, player, rec, item, 'identify', { gold, materials });
+  const w = await saveWrite(tx, now, accountId, player, rec, item, 'identify', { gold, materials });
   return { ...w, costGold };
 }
 
@@ -215,7 +221,7 @@ export async function refine(
   const r = attemptRefine(cfg, rng, rec.item, { guard: input.guard, smithLevel: 0 });
   if (!r.ok) throw new AppError(409, 'REFINE_MAX_LEVEL', 'the item is at the maximum refine level');
   if (r.value.guardUsed) materials = spendMaterials(materials, cfg.guardCost);
-  const w = await saveWrite(tx, accountId, player, rec, r.value.item, 'refine', {
+  const w = await saveWrite(tx, now, accountId, player, rec, r.value.item, 'refine', {
     gold,
     materials,
     rng: rngColumn(rng),
@@ -250,7 +256,7 @@ export async function reforge(
     throw new AppError(status, code, msg);
   }
   const materials = spendMaterials(jsonCounts(player.materials), data.loot.rerollCost);
-  return saveWrite(tx, accountId, player, rec, r.value, 'reforge', {
+  return saveWrite(tx, now, accountId, player, rec, r.value, 'reforge', {
     gold: player.gold,
     materials,
     rng: rngColumn(rng),
@@ -308,7 +314,7 @@ export async function socket(
       throw new AppError(status, code, msg);
     }
     const materials = spendMaterials(jsonCounts(player.materials), data.loot.socketCost);
-    const w = await saveWrite(tx, accountId, player, rec, r.value, 'add_socket', {
+    const w = await saveWrite(tx, now, accountId, player, rec, r.value, 'add_socket', {
       gold: player.gold,
       materials,
     });
@@ -322,7 +328,7 @@ export async function socket(
   }
   const card = r.value.collection[input.cardId] ?? { count: 0, gold: 0 };
   await saveCard(tx, accountId, input.cardId, card);
-  const w = await saveWrite(tx, accountId, player, rec, r.value.item, 'insert_card', {
+  const w = await saveWrite(tx, now, accountId, player, rec, r.value.item, 'insert_card', {
     gold: player.gold,
     materials: jsonCounts(player.materials),
   });

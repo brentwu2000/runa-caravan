@@ -16,6 +16,7 @@ import type { Prisma } from '../src/db/client.js';
 import { createPrisma } from '../src/db/client.js';
 import { withPlayerLocked } from '../src/db/tx.js';
 import { loadGameData } from '../src/gameData.js';
+import { recordGold } from '../src/services/economy.js';
 import { createItems } from '../src/services/inventory.js';
 import { jsonCounts } from '../src/services/player.js';
 
@@ -74,10 +75,12 @@ try {
       for (const [k, n] of Object.entries(more)) out[k] = (out[k] ?? 0) + n;
       return out;
     };
+    const goldDelta = BigInt(Number(one('gold') ?? '0'));
+    await recordGold(tx, now, accountId, 'dev_grant', goldDelta);
     await tx.player.update({
       where: { accountId },
       data: {
-        gold: p.gold + BigInt(Number(one('gold') ?? '0')),
+        gold: p.gold + goldDelta,
         materials: add(p.materials, counts('material')),
         runes: add(p.runes, counts('rune')),
         stateVersion: p.stateVersion + 1,

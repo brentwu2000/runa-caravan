@@ -11,6 +11,15 @@ const Env = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   STEAM_WEB_API_KEY: z.string().optional(),
   STEAM_APP_ID: z.string().optional(),
+  /**
+   * Load tests only: "1" registers POST /v1/auth/guest even with NODE_ENV=production. Any
+   * other value (or unset) keeps it off; never set it on a server real players use.
+   */
+  ALLOW_GUEST_LOGIN: z.enum(['', '0', '1']).default(''),
+  /** Graceful shutdown: how long to wait for requests, sockets and jobs before exiting. */
+  SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
+  /** Graceful shutdown: /readyz answers 503 this long before the listener closes. */
+  SHUTDOWN_DRAIN_DELAY_MS: z.coerce.number().int().min(0).max(60_000).default(0),
   /** Behind a reverse proxy set this to the hop count (e.g. 1) so req.ip is the client. */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   /** Admin routes (/v1/admin/*) are enabled only when this is set (at least 24 characters). */
@@ -44,6 +53,9 @@ export interface Config {
   port: number;
   logLevel: string;
   trustProxyHops: number;
+  allowGuestLogin: boolean;
+  shutdownTimeoutMs: number;
+  shutdownDrainDelayMs: number;
   databaseUrl: string;
   redisUrl: string;
   jwtSecret: string;
@@ -73,6 +85,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     redisUrl: e.REDIS_URL,
     jwtSecret: e.JWT_SECRET,
     trustProxyHops: e.TRUST_PROXY_HOPS,
+    allowGuestLogin: e.ALLOW_GUEST_LOGIN === '1',
+    shutdownTimeoutMs: e.SHUTDOWN_TIMEOUT_MS,
+    shutdownDrainDelayMs: e.SHUTDOWN_DRAIN_DELAY_MS,
     steam: apiKey !== '' && appId !== '' ? { apiKey, appId } : undefined,
     adminToken: e.ADMIN_TOKEN === undefined || e.ADMIN_TOKEN === '' ? undefined : e.ADMIN_TOKEN,
     mvpIntervalMin:

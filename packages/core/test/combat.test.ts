@@ -68,16 +68,18 @@ describe('damage formula (GDD 5.2, 5.3, 6.2)', () => {
 
   it('computes monster stats as GDD 6.2', () => {
     const s = computeMonsterStats(monster('great_mochi'), cfg, 'normal').stats;
-    // Lv 15 normal about 1,550 HP; atk round(6 + 33) = 39; def 23 (22.5)
-    expect(s['maxHp']).toBe(1548);
-    expect(s['atk']).toBe(39);
+    // M13 balance (combat.json monster: hp.coef 40 -> 25, atk 6 + 2.2/lv -> 3 + 1.2/lv,
+    // tierMult.mvp.hp 25 -> 40): Lv 15 normal round(25 × 15^1.35) = 968 HP; atk
+    // round(3 + 18) = 21; def 23 (22.5)
+    expect(s['maxHp']).toBe(968);
+    expect(s['atk']).toBe(21);
     expect(s['def']).toBe(23);
     expect(s['mdef']).toBe(15);
     expect(s['flee']).toBe(55);
     const mvp = computeMonsterStats(monster('great_mochi'), cfg).stats;
     expect(mvp['maxHp']).toBeGreaterThan(38695);
     expect(mvp['maxHp']).toBeLessThan(38705);
-    expect(mvp['atk']).toBe(97.5);
+    expect(mvp['atk']).toBe(52.5);
     // def round(26 × 1.5) = 39, ability def +50%
     expect(computeMonsterStats(monster('bark_beetle'), cfg).stats['def']).toBeCloseTo(58.5, 6);
   });

@@ -22,7 +22,8 @@
     "test:server": "vitest run --project server",
     "dev:server": "pnpm --filter @rune/server dev",
     "db:migrate": "pnpm --filter @rune/server db:migrate",
-    "db:generate": "pnpm --filter @rune/server db:generate"
+    "db:generate": "pnpm --filter @rune/server db:generate",
+    "load-test": "tsx tools/load-test/run.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

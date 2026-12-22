@@ -14,6 +14,7 @@
 // (it locks no players row), which waits for every in-flight challenge to commit, so top
 // damage is computed over all recorded attempts; a challenge that starts after that sees
 // closed_at and gets MVP_NOT_ACTIVE. awardTopDamage follows the same players -> event order.
+import { recordGold } from './economy.js';
 import { challengeMvp, rollMvpBonus, type GameData } from '@rune/core';
 import type { Db, Prisma } from '../db/client.js';
 import { withPlayerLocked, type LockedTx } from '../db/tx.js';
@@ -212,6 +213,13 @@ export class MvpService {
         stateVersion,
       },
     });
+    await recordGold(
+      tx,
+      now,
+      accountId,
+      reason === 'mvp_top_damage' ? 'mvp_top_damage' : 'mvp_drop',
+      gold - player.gold,
+    );
     return {
       byTag: f.byTag,
       state: {

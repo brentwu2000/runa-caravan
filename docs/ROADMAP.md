@@ -204,11 +204,11 @@
 
 ## M13 平衡、壓測、部署、打包
 
-- [ ] sim 對照 GDD 第 14 節，20 種子中位數全部達標；調整記到 DECISIONS.md
-- [ ] `economy_daily` 報表工作
+- [x] sim 對照 GDD 第 14 節，20 種子中位數全部達標；調整記到 DECISIONS.md
+- [x] `economy_daily` 報表工作
 - [ ] 壓測：2,000 名模擬玩家（登入、每 30 秒結算、換裝、聊天混合），單台 2 vCPU / 4 GB 下結算 p95 < 200 ms
 - [ ] 伺服器 Docker image、健康檢查路由、優雅關機；部署目標與方式請使用者決定後再做（列出 2–3 個選項與月費估算）
-- [ ] 新手引導 5 步
+- [x] 新手引導 5 步
 - [ ] Godot Windows 匯出（官方匯出範本、`export_presets.cfg`），伺服器位址指向 staging
 - [ ] 最後一次 `pnpm check`
 

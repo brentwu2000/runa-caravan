@@ -1,4 +1,4 @@
-// POST /v1/auth/guest (non-production only), /v1/auth/steam, /v1/auth/refresh.
+// POST /v1/auth/guest (non-production, or ALLOW_GUEST_LOGIN=1 for load tests), /v1/auth/steam, /v1/auth/refresh.
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context.js';
 import { AppError } from '../errors.js';
@@ -15,7 +15,8 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
     now: ctx.now,
   };
 
-  if (ctx.nodeEnv !== 'production') {
+  // production: only with the load-test switch ALLOW_GUEST_LOGIN=1 (config.ts)
+  if (ctx.nodeEnv !== 'production' || ctx.allowGuestLogin) {
     route(app, ctx, {
       method: 'POST',
       url: '/v1/auth/guest',

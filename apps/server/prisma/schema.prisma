@@ -189,6 +189,8 @@ model ItemAudit {
   @@index([itemId])
   @@index([fromPlayer])
   @@index([toPlayer])
+  /// economy_daily scans one day of audit rows (M13).
+  @@index([at])
   @@map("item_audit")
 }
 
@@ -569,4 +571,42 @@ model MarketFlag {
   @@unique([accountA, accountB])
   @@index([lastAt])
   @@map("market_flags")
+}
+
+/// M13 gold ledger: gold in / out per Asia/Taipei day, account and source, upserted in the
+/// transaction that changes players.gold (services/economy.ts). Summarized into economy_daily;
+/// rows older than 90 days are pruned by the report job.
+model EconomyGoldLedger {
+  day       DateTime @db.Date
+  accountId String   @map("account_id") @db.Uuid
+  /// settle, mvp_drop, identify, refine, respec_*, guild_*, market_buy / market_sale (transfers), market_fee ...
+  source    String
+  goldIn    BigInt   @default(0) @map("gold_in")
+  goldOut   BigInt   @default(0) @map("gold_out")
+  events    Int      @default(0)
+
+  @@id([day, accountId, source])
+  @@map("economy_gold_ledger")
+}
+
+/// M13 economy report, one row per Asia/Taipei day (jobs/economyDaily.ts; re-runs overwrite).
+model EconomyDaily {
+  day            DateTime @id @db.Date
+  /// Gold entering / leaving the game (player-to-player transfers excluded).
+  goldCreated    BigInt   @map("gold_created")
+  goldDestroyed  BigInt   @map("gold_destroyed")
+  /// source -> { in, out, events }.
+  goldBySource   Json     @map("gold_by_source")
+  /// rarity -> count, from item_audit create / destroy.
+  itemsCreated   Json     @map("items_created")
+  itemsDestroyed Json     @map("items_destroyed")
+  marketSales    Int      @map("market_sales")
+  marketVolume   BigInt   @map("market_volume")
+  marketFees     BigInt   @map("market_fees")
+  /// Accounts that settled that day.
+  activePlayers  Int      @map("active_players")
+  newAccounts    Int      @map("new_accounts")
+  computedAt     DateTime @map("computed_at") @db.Timestamptz(3)
+
+  @@map("economy_daily")
 }

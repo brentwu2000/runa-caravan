@@ -3,8 +3,8 @@
   "startingAttribute": 5,
   "attributePointsPerLevel": 5,
   "xpCurve": {
-    "base": 50,
-    "exponent": 2.2
+    "base": 11,
+    "exponent": 3.0
   },
   "skillPointStartLevel": 2,
   "skillPointsPerLevel": 1,

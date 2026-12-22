@@ -47,7 +47,7 @@ function isUniqueViolation(e: unknown): boolean {
 
 export class MvpScheduler {
   private timer: NodeJS.Timeout | undefined;
-  private running = false;
+  private inflight: Promise<void> | undefined;
 
   constructor(private readonly deps: MvpSchedulerDeps) {}
 
@@ -264,12 +264,12 @@ export class MvpScheduler {
 
   start(): void {
     const run = (): void => {
-      if (this.running) return;
-      this.running = true;
-      this.tick()
+      if (this.inflight !== undefined) return;
+      this.inflight = this.tick()
+        .then(() => undefined)
         .catch((err: unknown) => this.deps.log.error({ err }, 'mvp scheduler tick failed'))
         .finally(() => {
-          this.running = false;
+          this.inflight = undefined;
         });
     };
     this.timer = setInterval(run, this.deps.data.online.mvp.checkIntervalSec * 1000);
@@ -280,5 +280,10 @@ export class MvpScheduler {
   stop(): void {
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
+  }
+
+  /** Resolves when the running pass (if any) has finished (graceful shutdown). */
+  async drain(): Promise<void> {
+    await this.inflight;
   }
 }

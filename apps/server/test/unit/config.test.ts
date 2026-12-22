@@ -30,6 +30,21 @@ describe('config', () => {
   });
 });
 
+describe('ALLOW_GUEST_LOGIN (load-test switch)', () => {
+  it('is off unless exactly "1" and rejects anything else', () => {
+    expect(loadConfig({ ...base, NODE_ENV: 'production' }).allowGuestLogin).toBe(false);
+    expect(loadConfig({ ...base, ALLOW_GUEST_LOGIN: '0' }).allowGuestLogin).toBe(false);
+    expect(loadConfig({ ...base, ALLOW_GUEST_LOGIN: '1' }).allowGuestLogin).toBe(true);
+    expect(() => loadConfig({ ...base, ALLOW_GUEST_LOGIN: 'true' })).toThrow(/ALLOW_GUEST_LOGIN/);
+  });
+
+  it('has bounded shutdown timeouts', () => {
+    expect(loadConfig(base).shutdownTimeoutMs).toBe(15_000);
+    expect(loadConfig(base).shutdownDrainDelayMs).toBe(0);
+    expect(() => loadConfig({ ...base, SHUTDOWN_TIMEOUT_MS: '0' })).toThrow(/SHUTDOWN_TIMEOUT_MS/);
+  });
+});
+
 describe('map unlocking', () => {
   it('opens maps along unlockAfter once the level reaches their minimum', () => {
     const { data } = loadGameData();

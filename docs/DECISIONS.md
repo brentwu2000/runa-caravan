@@ -189,3 +189,11 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 到期：每 300 秒一輪、Redis 鎖、每輪最多 200 筆且新到期優先；賣家背包滿則保留託管並佔名額，每 900 秒重試，或用下架領回 | 驗證回饋 |
 | 2026-12-22 | GET /market/quote 跑與上架相同的拒絕檢查與錯誤碼，帶 price 時回伺服器計算的 fee / net；客戶端上架表單 300 ms 後重新報價，只顯示伺服器的 fee / net；成交與到期通知用工作列 8 秒 toast + 面板狀態列與頁內清單；mine / search 附 serverTime 供倒數對時 | CLAUDE.md 規則 1 |
 | 2026-12-22 | Steam 登入（M12 最後一項）待使用者提供 Steam App ID、Web API Key，並同意安裝 GodotSteam（第三方 GDExtension 原生二進位）後再做 | 需使用者決定 |
+| 2026-12-22 | M13 平衡（sim --progress，4 組 20 種子中位數全達標，另以 500–519 獨立重現）：xpCurve 50×lv^2.2 → 11×lv^3.0；monster.hp.coef 40 → 25；monster.atk 6+2.2×lv → 3+1.2×lv；tierMult.mvp.hp 25 → 40（MVP 血量不變）；wave.restHpPctPerSec 0.1 → 0.3；windmill_keeper atk −40%。GDD 2.4 / 6.2 的係數以資料為準（GDD 文字待使用者決定是否更新） | 基準：Lv15→30 只要 2.1 h、新進地圖每小時死 21–171 次、great_mochi 藍裝滅團；只調係數、不改公式。結算 M5「great_mochi 約 50 秒滅團」的已知問題已解決 |
+| 2026-12-22 | 「同等級地圖死亡 < 3/h」逐圖判定：in-range（等級在 levelRange 內、待 ≥ 10 分鐘的種子）與 entry（達 levelRange[0] 時的隊伍快照凍結跑 1 h）兩者中位數都要 < 3；sim --progress 玩家模型見 docs/balance/M13-sim.md；結算 vs 逐 tick 以 --freeze=1 固定等級比較 | 整段合併會被長時間待的地圖稀釋 |
+| 2026-12-22 | 平衡副作用：Lv30 以上所需經驗 ×3–9（Lv99 10.7M），後續區域要重調；MVP 攻擊約 −46%、公會 Boss 60 秒傷害約 +10%；苔林每小時金幣 +17–27%（GDD 無金幣目標，以 economy_daily 觀察）；wheatfield_2 入圖死亡中位數 1.5 但變異大 | 試玩版範圍外 / 待觀察 |
+| 2026-12-22 | 經濟：每次改 players.gold 都在同一交易寫 `economy_gold_ledger`（台灣日 × 帳號 × 來源；交易所買賣算玩家間轉移，不計產出 / 回收；dev grant 也記帳）；`economy_daily` 每 5 分鐘檢查、00:05 後算前一天、回補 7 天、流水帳留 90 天，維運常數放伺服器程式；管理員只能重算已結束的日子 | GDD 經濟；驗證：所有帳號流水帳總和 = 金幣變化 |
+| 2026-12-22 | 維運：`/healthz`、`/readyz` 不在 /v1、不驗證不限流不寫日誌；SIGTERM 時 readyz 503 → 停排程 → 關監聽、WS 1001、等進行中請求 → 等排程釋放鎖 → 關 DB / Redis，上限 15 秒，排空期間回 `Connection: close`；`SHUTDOWN_DRAIN_DELAY_MS` 預設 0（範例 compose 設 3000）；`ALLOW_GUEST_LOGIN=1`（只接受剛好 "1"）僅供壓測 | M13 |
+| 2026-12-22 | Docker 映像以 tsx 執行原始碼並保留 workspace 結構與 server devDependencies（tsx、prisma CLI）；本機沒有 Docker，映像尚未建置；遷移以同映像另跑 `prisma migrate deploy` | 待部署機器建置 |
+| 2026-12-22 | 壓測（自寫 tools/load-test，k6 未安裝）：Apple M3 / 16 GB 上 2,000 人結算 p50/p95/p99 = 7/18–22/40–59 ms、HTTP 0 錯；500 人獨立重測 p95 24 ms。2 vCPU / 4 GB 的目標尚未在目標機器量測，ROADMAP 該項暫不勾選 | 待部署後重跑 |
+| 2026-12-22 | 新手引導 5 步（GDD 未定義，用預設）：歡迎 → 開面板 → 換上掉落裝備 → 配點 → 換地圖或轉職；第 3–5 步只認玩家自己送出且被伺服器接受的寫入（結算退圖、自動配點不算）；每步可略過、整體可跳過、每帳號一次（存 `user://onboarding.cfg`，之後可改伺服器旗標），選單可重看 | M13 |

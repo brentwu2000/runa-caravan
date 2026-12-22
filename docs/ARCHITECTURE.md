@@ -76,7 +76,7 @@ rune-caravan/
 | 方法 | 路徑 | 說明 | 頻率限制 |
 | --- | --- | --- | --- |
 | POST | /auth/steam | 送 Steam 票證，回 JWT（存取 15 分鐘 + 更新 30 天） | 10 / 分 / IP |
-| POST | /auth/guest | 訪客登入，僅 `NODE_ENV != production` | — |
+| POST | /auth/guest | 訪客登入，僅 `NODE_ENV != production`（壓測專用開關 `ALLOW_GUEST_LOGIN=1` 例外，正式環境禁用） | — |
 | POST | /auth/refresh | 換新 JWT | 30 / 時 |
 | GET | /me | 完整玩家狀態（小隊、裝備、背包、收集冊、設定） | 60 / 分 |
 | POST | /idle/settle | 掛機結算（GDD 11.2），回摘要 + 演出腳本 + 狀態差異 | 間隔 ≥ 10 秒 |
@@ -123,7 +123,11 @@ rune-caravan/
 | GET | /admin/chat/reports | 管理：近 7 天檢舉（依被檢舉帳號分組）與自動禁言審核清單 | 120 / 分 / IP |
 | GET | /admin/market/flags | 管理：交易所審核清單（同一對帳號 7 日內互相成交 ≥ 3 筆，`market_flags`） | 120 / 分 / IP |
 | POST | /admin/mvp/spawn | 管理：立刻讓某張地圖的 MVP 出現 | 120 / 分 / IP |
+| GET | /admin/economy/daily | 管理：經濟日報表（`?from=&to=` 台灣日 YYYY-MM-DD，預設最近 30 天，最多 366 天） | 120 / 分 / IP |
+| POST | /admin/economy/daily/run | 管理：立即（重新）計算某一天（body `{day}`；覆寫同一列，重跑結果相同） | 120 / 分 / IP |
 | PATCH | /me/name | 改名（30 天一次） | — |
+
+健康檢查（不在 `/v1` 下，不需登入、不限流、不寫請求日誌）：`GET /healthz` 存活（只要行程能回應）；`GET /readyz` 就緒（PostgreSQL `SELECT 1` 與 Redis `PING` 各 1 秒內成功，關機排空中回 503）。
 
 錯誤格式統一：`{ "error": { "code": "INVENTORY_FULL", "message": "背包已滿" } }`，code 用大寫蛇形，客戶端依 code 顯示在地化訊息。
 
@@ -176,7 +180,8 @@ rune-caravan/
 | `chat_messages` | channel, senderId, text, at（保留 30 天） |
 | `chat_reports` / `moderation_actions` | |
 | `idempotency_keys` | accountId, key, responseJson, createdAt（保留 24 小時） |
-| `economy_daily` | 日期、金幣產出、回收、各稀有度產出、成交量 |
+| `economy_gold_ledger` | day（台灣日）, accountId, source, goldIn, goldOut, events；改 `players.gold` 的交易內同時 upsert（每帳號一列，無熱點）；保留 90 天 |
+| `economy_daily` | day（台灣日）、金幣產出 / 回收（扣除玩家間轉移 market_buy / market_sale）、各來源明細、各稀有度物品產出 / 銷毀（item_audit）、交易所成交筆數 / 金額 / 手續費、活躍玩家（當日有結算）、新帳號 |
 
 規則：
 - 會改玩家資源的操作，一律在單一資料庫交易內完成，並 `SELECT ... FOR UPDATE` 鎖住 `players` 那一列；`players.stateVersion` 每次 +1。
@@ -205,7 +210,7 @@ rune-caravan/
 | 交易所過期下架（每輪最多 `expiryBatchSize` 筆，新過期的優先；退回賣家；背包滿則保留託管、`expiryRetrySec` 後重試） | 每 5 分鐘（`market.expiryCheckIntervalSec`），Redis 鎖 |
 | 公會 Boss 週結算與重置 | 每 60 秒檢查已結束的週（週一 00:00 Asia/Taipei 換週即重置），Redis 鎖 |
 | 排行榜週重置 | 每週一 00:00 Asia/Taipei |
-| 經濟日報表 | 每日 00:05 |
+| 經濟日報表（前一個台灣日；回補最近 7 天缺的日子；結果覆寫同一列） | 每 5 分鐘檢查，00:05 之後執行，Redis 鎖 |
 | 清除過期 idempotency key、聊天紀錄 | 每日 |
 
 多台伺服器時用 Redis 鎖確保同一工作只有一台執行。
@@ -228,6 +233,8 @@ rune-caravan/
 - 設定一律用環境變數（`.env`，提供 `.env.example`，`.env` 不進版控）：`DATABASE_URL`、`REDIS_URL`、`JWT_SECRET`、`STEAM_WEB_API_KEY`、`STEAM_APP_ID`、`NODE_ENV`、`MVP_INTERVAL_MIN`。
 - 伺服器打包成 Docker image。部署目標試玩版階段先不決定，ROADMAP M13 再處理。
 - 日誌：結構化 JSON（pino），每個請求帶 requestId 與 accountId。
+- 映像檔：`apps/server/Dockerfile`（從 repo 根目錄建置）；範例 `docker-compose.prod.example.yml`；遷移用同一映像檔獨立執行 `prisma migrate deploy`。部署選項見 `docs/ops/DEPLOY_OPTIONS.md`。
+- 優雅關機（`src/shutdown.ts`）：SIGTERM → `/readyz` 503、回應加 `Connection: close` →（`SHUTDOWN_DRAIN_DELAY_MS`）→ 停排程 → 關閉監聽、WS 以 1001 關閉、等進行中的請求 → 等進行中的排程工作（釋放 Redis 鎖）→ 關 DB / Redis；總上限 `SHUTDOWN_TIMEOUT_MS`（預設 15 秒，逾時 exit 1）。
 
 ---
 

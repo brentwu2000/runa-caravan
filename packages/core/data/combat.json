@@ -17,7 +17,7 @@
     "maxSize": 6,
     "sizeJitter": 1,
     "nextWaveDelaySec": 1.0,
-    "restHpPctPerSec": 0.1,
+    "restHpPctPerSec": 0.3,
     "restMpPctPerSec": 0.1
   },
   "threat": {
@@ -158,12 +158,12 @@
   "summonRewards": false,
   "monster": {
     "hp": {
-      "coef": 40,
+      "coef": 25,
       "exponent": 1.35
     },
     "atk": {
-      "base": 6,
-      "perLevel": 2.2
+      "base": 3,
+      "perLevel": 1.2
     },
     "defPerLevel": 1.5,
     "mdefPerLevel": 1.0,
@@ -205,7 +205,7 @@
         "gold": 20
       },
       "mvp": {
-        "hp": 25,
+        "hp": 40,
         "atk": 2.5,
         "xp": 120,
         "gold": 80

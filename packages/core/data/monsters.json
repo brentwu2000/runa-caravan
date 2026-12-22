@@ -228,6 +228,7 @@
     "element": "wind",
     "size": "large",
     "behavior": "aggressive",
+    "abilities": [{ "kind": "stat", "stat": "atk", "op": "mul", "value": -0.4 }],
     "shape": "biped",
     "palette": ["#8b5a2b", "#d2b48c", "#4a4a4a"],
     "artNote": "區域 Boss，木製機關人",

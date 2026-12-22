@@ -41,6 +41,11 @@ export interface SimOptions {
   gear: string;
   /** Starting legendary pity (default 0). */
   pity?: number;
+  /**
+   * Hold the loadout fixed: no XP applied, no auto build (totals still count the XP). For
+   * like-for-like comparisons with settle, which uses the starting loadout throughout.
+   */
+  freezeLevel?: boolean;
 }
 
 export interface SimHour {
@@ -134,6 +139,8 @@ export function runSim(data: GameData, opts: SimOptions, presets: GearPresets): 
     plans: opts.party,
     recordEvents: false,
     retreatOnWipe: false,
+    grantXp: opts.freezeLevel !== true,
+    autoBuild: opts.freezeLevel !== true,
     hooks: lootHooks(data, lootState, (drops, c) => tallyDrops(loot, drops, c.time)),
   });
   const tickRate = data.combat.tickRate;

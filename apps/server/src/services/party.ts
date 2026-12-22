@@ -2,6 +2,7 @@
 // class change. Every function runs inside a LockedTx holding the players row, needs a
 // recent settlement (the new loadout must not be applied to unsettled time, DECISIONS) and
 // bumps stateVersion. Items move only through services/inventory.ts.
+import { recordGold } from './economy.js';
 import {
   allocateAttribute,
   autoAllocateAttributes,
@@ -215,6 +216,7 @@ export async function changeStats(
     }
     const fee = respecFee(data, player, ch.level, now);
     gold = spendGold(gold, fee.gold);
+    await recordGold(tx, now, accountId, 'respec_stats', -fee.gold);
     feeGold = fee.gold;
     extra = { gold, respecDay: fee.respecDay, freeRespecsUsed: fee.freeRespecsUsed };
     resetAttributes(ch);
@@ -289,6 +291,7 @@ export async function changeSkills(
     }
     const fee = respecFee(data, player, ch.level, now);
     gold = spendGold(gold, fee.gold);
+    await recordGold(tx, now, accountId, 'respec_skills', -fee.gold);
     feeGold = fee.gold;
     extra = { gold, respecDay: fee.respecDay, freeRespecsUsed: fee.freeRespecsUsed };
     resetSkills(ch);

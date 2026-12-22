@@ -15,6 +15,7 @@ import type { Db } from './db/client.js';
 import type { LoadedGameData } from './gameData.js';
 import { errorResponse } from './http.js';
 import { GuildBossWeekly } from './jobs/guildBossWeekly.js';
+import { EconomyDaily } from './jobs/economyDaily.js';
 import { MarketExpiry } from './jobs/marketExpiry.js';
 import { MvpScheduler } from './jobs/mvpScheduler.js';
 import { Idempotency } from './middleware/idempotency.js';
@@ -24,6 +25,7 @@ import { authRoutes } from './routes/auth.js';
 import { cardRoutes } from './routes/cards.js';
 import { chatRoutes } from './routes/chat.js';
 import { guildRoutes } from './routes/guilds.js';
+import { healthRoutes } from './routes/health.js';
 import { marketRoutes } from './routes/market.js';
 import { idleRoutes } from './routes/idle.js';
 import { itemRoutes } from './routes/items.js';
@@ -45,6 +47,8 @@ import { WsHub } from './ws/hub.js';
 
 export interface AppDeps {
   nodeEnv: 'development' | 'test' | 'production';
+  /** Register POST /v1/auth/guest in production too (load tests only). Default false. */
+  allowGuestLogin?: boolean;
   jwtSecret: string;
   db: Db;
   redis: Redis;
@@ -218,6 +222,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     market,
     log,
   });
+  const economyDaily = new EconomyDaily({
+    db: deps.db,
+    redis: deps.redis,
+    prefix: keyPrefix,
+    now,
+    log,
+  });
   const mvpScheduler = new MvpScheduler({
     db: deps.db,
     redis: deps.redis,
@@ -232,6 +243,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const ctx: AppContext = {
     nodeEnv: deps.nodeEnv,
+    allowGuestLogin: deps.allowGuestLogin ?? false,
     db: deps.db,
     redis: deps.redis,
     data: deps.game.data,
@@ -253,11 +265,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     guildBossWeekly,
     market,
     marketExpiry,
+    economyDaily,
+    lifecycle: { draining: false },
   };
   app.decorate('rune', ctx);
 
   app.addHook('onSend', async (req, reply) => {
     reply.header('x-request-id', req.id);
+    // shutting down: end keep-alive connections after this response, so the listener can
+    // close once the requests in flight have been answered
+    if (ctx.lifecycle.draining) reply.header('connection', 'close');
   });
   app.setErrorHandler((err, req, reply) => {
     const r = errorResponse(err, req);
@@ -270,11 +287,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     mvpScheduler.stop();
     guildBossWeekly.stop();
     marketExpiry.stop();
+    economyDaily.stop();
     await hub.close();
     await ctx.efficiency.close();
   });
-  await app.register(websocket, { options: { maxPayload: 8 * 1024 } });
+  await app.register(websocket, {
+    options: { maxPayload: 8 * 1024 },
+    // on close, tell every client "going away" (1001) so it reconnects to another instance
+    preClose: (done) => {
+      ctx.lifecycle.draining = true;
+      for (const c of app.websocketServer.clients) c.close(1001, 'server shutting down');
+      done();
+    },
+  });
 
+  healthRoutes(app, ctx);
   authRoutes(app, ctx);
   meRoutes(app, ctx);
   idleRoutes(app, ctx);

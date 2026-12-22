@@ -1,5 +1,6 @@
 // Idle settlement and map choice (GDD 11.2, ARCHITECTURE 5). Each runs inside one
 // transaction holding the players row (FOR UPDATE); stateVersion += 1 on every write.
+import { recordGold } from './economy.js';
 import {
   levelCap,
   skillBar,
@@ -211,6 +212,8 @@ export async function settleIdle(
       gameDataVersion: deps.dataVersion,
     },
   });
+  // M13 economy ledger (also the day's active-player list, hence always)
+  await recordGold(tx, now, accountId, 'settle', BigInt(Math.round(ns.gold)) - player.gold, true);
   // play time (GDD 15.4 market condition): the settled span, capped like the settlement
   const playedSec = Math.floor(
     Math.min(now - last, data.online.settle.maxOfflineHours * 3600_000) / 1000,

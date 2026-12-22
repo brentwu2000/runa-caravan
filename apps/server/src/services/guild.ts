@@ -15,6 +15,7 @@
 // leaving player first in the same transaction (their players row is already locked), and
 // a settlement uses the tech levels reached by the start of its period (guild_tech_upgrades),
 // so neither membership nor tech changes re-rate time before them.
+import { recordGold } from './economy.js';
 import { randomUUID } from 'node:crypto';
 import {
   filterChatText,
@@ -421,6 +422,7 @@ export class GuildService {
       await tx.guildApplication.deleteMany({ where: { accountId } });
       const stateVersion = p.stateVersion + 1;
       await tx.player.update({ where: { accountId }, data: { gold, stateVersion } });
+      await recordGold(tx, now.getTime(), accountId, 'guild_create', gold - p.gold);
       const body: GuildActionResponse = {
         guild: await this.detail(tx, guildId, accountId),
         state: { stateVersion, gold: Number(gold), materials: jsonCounts(p.materials) },
@@ -695,6 +697,7 @@ export class GuildService {
       else materials = spendMaterials(materials, { [cfg.coinMaterialId]: amount });
       const stateVersion = p.stateVersion + 1;
       await tx.player.update({ where: { accountId }, data: { gold, materials, stateVersion } });
+      await recordGold(tx, this.deps.now(), accountId, 'guild_donate', gold - p.gold);
       await tx.guild.update({
         where: { id: guildId },
         data: { funds: guild.funds + BigInt(funds) },

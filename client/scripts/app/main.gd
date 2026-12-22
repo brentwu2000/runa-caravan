@@ -11,13 +11,17 @@ extends Control
 ## see scripts/app/panel_acceptance.gd), --acceptance=m10 (OnlineAcceptance, with
 ## --session=<name> per instance), --acceptance=m11 (GuildAcceptance, two instances),
 ## --acceptance=m12 (MarketAcceptance, two instances with --role=a|b),
+## --acceptance=m13 (OnboardingAcceptance: the 5-step guide with a fresh guest),
 ## --session=<name> (own login file, see session.gd).
+##
+## M13: the new-player guide (Onboarding) runs for every account until finished or
+## skipped; the menu's "新手引導" restarts it. Other acceptance runs and captures turn it off.
 ##
 ## M10: once the session is online the WebSocket starts (Ws autoload); Online wires MVP,
 ## chat and the system-announcement marquee. Losing only the WebSocket keeps the strip
 ## "online" (REST decides that) and just marks the live link as down.
 
-enum MenuId { STRIP, MINI, PANEL, PAUSE, QUIT }
+enum MenuId { STRIP, MINI, PANEL, PAUSE, QUIT, GUIDE }
 
 const BAND_COLOR: Color = Color(0.08, 0.07, 0.11, 0.55)
 const CAPTURE_BACKDROP: Color = Color("3b4a5c")
@@ -52,6 +56,7 @@ var _fps: int = 0
 var _open_panel_on_me: bool = false
 var _acceptance: String = ""
 var online: Online
+var onboarding: Onboarding = null
 var _mvp_row: HBoxContainer
 var _mvp_label: Label
 var _mvp_btn: Button
@@ -99,6 +104,11 @@ func _ready() -> void:
 	online.mvp.changed.connect(_update_mvp_row)
 	online.market_notice.connect(_show_toast)
 	_on_state(m.state)
+	if _capture_path.is_empty() and (_acceptance.is_empty() or _acceptance == "m13"):
+		onboarding = Onboarding.new()
+		onboarding.name = "Onboarding"
+		add_child(onboarding)
+		onboarding.setup(self, _hud, _menu, ui_scale, "user://onboarding-acceptance.cfg" if _acceptance == "m13" else OnboardingModel.DEFAULT_PATH)
 	if _acceptance == "m9":
 		var drv: PanelAcceptance = PanelAcceptance.new()
 		drv.name = "PanelAcceptance"
@@ -119,6 +129,11 @@ func _ready() -> void:
 		drv12.name = "MarketAcceptance"
 		add_child(drv12)
 		drv12.begin(self)
+	elif _acceptance == "m13":
+		var drv13: OnboardingAcceptance = OnboardingAcceptance.new()
+		drv13.name = "OnboardingAcceptance"
+		add_child(drv13)
+		drv13.begin(self)
 	Session.start()
 
 
@@ -270,6 +285,7 @@ func _fill_menu(p: PopupMenu) -> void:
 	p.add_radio_check_item("工作列條", MenuId.STRIP)
 	p.add_radio_check_item("迷你浮窗", MenuId.MINI)
 	p.add_item("開啟面板", MenuId.PANEL)
+	p.add_item("新手引導", MenuId.GUIDE)
 	p.add_check_item("暫停演出", MenuId.PAUSE)
 	p.add_separator()
 	p.add_item("離開", MenuId.QUIT)
@@ -418,6 +434,9 @@ func _on_menu(id: int) -> void:
 			_set_mode(WindowModes.Mode.MINI)
 		MenuId.PANEL:
 			_open_panel()
+		MenuId.GUIDE:
+			if onboarding != null:
+				onboarding.restart()
 		MenuId.PAUSE:
 			paused = not paused
 			_stage.paused = paused
@@ -438,6 +457,8 @@ func _open_panel() -> PanelWindow:
 	_panel.setup(Api.client, _me, data, art, ui_scale)
 	_panel.actions.settled.connect(_on_panel_settled)
 	_show_centered(_panel)
+	if onboarding != null:
+		onboarding.on_panel_opened(_panel)
 	return _panel
 
 
@@ -482,6 +503,8 @@ func _on_me(me: Dictionary) -> void:
 	var player: Dictionary = Js.dict(me, "player")
 	_show_numbers(Js.i(player, "level"), Js.i(player, "gold"))
 	_set_party(Js.arr(me, "party"))
+	if onboarding != null:
+		onboarding.on_me(me)
 	if _panel != null and is_instance_valid(_panel):
 		_panel.on_me(me)
 	elif _open_panel_on_me:

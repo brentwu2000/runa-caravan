@@ -52,18 +52,19 @@ describe('new character', () => {
 });
 
 describe('xp curve and leveling (GDD 2.4)', () => {
-  it('xpToNext = floor(50 × lv^2.2)', () => {
-    expect(xpToNext(data, 1)).toBe(50); // 50 * 1
-    expect(xpToNext(data, 2)).toBe(229); // floor(50 * 4.5948) = floor(229.74)
-    expect(xpToNext(data, 10)).toBe(7924); // floor(50 * 158.489) = floor(7924.47)
+  // M13 balance: progression.json xpCurve 50 × lv^2.2 -> 11 × lv^3.0 (DECISIONS)
+  it('xpToNext = floor(11 × lv^3.0)', () => {
+    expect(xpToNext(data, 1)).toBe(11); // 11 * 1
+    expect(xpToNext(data, 2)).toBe(88); // 11 * 8
+    expect(xpToNext(data, 10)).toBe(11000); // 11 * 1000
   });
 
   it('levels up as many times as the xp covers', () => {
     const ch = createCharacter(data);
-    expect(addXp(ch, data, 49)).toBe(0);
-    expect(ch.xp).toBe(49);
-    // 49 + 235 = 284 -> -50 (Lv 2) = 234 -> -229 (Lv 3) = 5
-    expect(addXp(ch, data, 1 + 229 + 5)).toBe(2);
+    expect(addXp(ch, data, 10)).toBe(0);
+    expect(ch.xp).toBe(10);
+    // 10 + 94 = 104 -> -11 (Lv 2) = 93 -> -88 (Lv 3) = 5
+    expect(addXp(ch, data, 1 + 88 + 5)).toBe(2);
     expect(ch.level).toBe(3);
     expect(ch.xp).toBe(5);
     expect(unspentAttributePoints(ch, data)).toBe(10); // (3 - 1) * 5
@@ -283,8 +284,8 @@ describe('M2 verification follow-ups (character)', () => {
     const ch = createCharacter(data);
     expect(addXp(ch, data, Number.NaN)).toBe(0);
     expect(addXp(ch, data, Infinity)).toBe(0);
-    addXp(ch, data, 10.9);
-    expect(ch.xp).toBe(10);
+    addXp(ch, data, 8.9); // below xpToNext(1) = 11
+    expect(ch.xp).toBe(8);
   });
 
   it('treats a missing allocated attribute as 0 and a negative bar limit as empty', () => {

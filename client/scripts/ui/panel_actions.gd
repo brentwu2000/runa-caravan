@@ -11,6 +11,9 @@ extends RefCounted
 ## A settlement this panel triggered (the strip plays its script).
 signal settled(response: Dictionary)
 signal busy_changed(busy: bool)
+## A loadout write the server accepted, after the model applied it (the new-player guide
+## listens): kind "equip" | "stats" | "class" | "map", the request body sent.
+signal confirmed(kind: String, request: Dictionary)
 
 var api: ApiClient
 var model: PanelModel
@@ -46,6 +49,7 @@ func equip(character_id: String, slot: String, item_id: String) -> ApiResponse:
 	var r: ApiResponse = await _run("POST", "/party/equip", body)
 	if r.is_ok():
 		model.apply_party(r.body())
+		confirmed.emit("equip", body)
 	return r
 
 
@@ -88,9 +92,11 @@ func set_auto_cast(character_id: String, skill_ids: Array[String]) -> ApiRespons
 
 
 func class_change(character_id: String, class_id: String) -> ApiResponse:
-	var r: ApiResponse = await _run("POST", "/party/class-change", {"characterId": character_id, "classId": class_id})
+	var body: Dictionary = {"characterId": character_id, "classId": class_id}
+	var r: ApiResponse = await _run("POST", "/party/class-change", body)
 	if r.is_ok():
 		model.apply_party(r.body())
+		confirmed.emit("class", body)
 	return r
 
 
@@ -151,9 +157,11 @@ func set_mvp_auto_go(enabled: bool) -> ApiResponse:
 
 
 func change_map(map_id: String) -> ApiResponse:
-	var r: ApiResponse = await _run("POST", "/idle/map", {"mapId": map_id})
+	var body: Dictionary = {"mapId": map_id}
+	var r: ApiResponse = await _run("POST", "/idle/map", body)
 	if r.is_ok():
 		model.apply_map(r.body())
+		confirmed.emit("map", body)
 	return r
 
 
@@ -163,6 +171,7 @@ func _stats(body: Dictionary) -> ApiResponse:
 	var r: ApiResponse = await _run("POST", "/party/stats", body)
 	if r.is_ok():
 		model.apply_stats(r.body())
+		confirmed.emit("stats", body)
 	return r
 
 

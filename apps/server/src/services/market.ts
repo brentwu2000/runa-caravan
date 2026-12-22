@@ -18,6 +18,7 @@
 // players row, so they run one after the other and the second sees status 'sold'. The
 // daily purchase count is read while the buyer's players row is locked, so concurrent
 // purchases of one buyer cannot pass the cap together.
+import { recordGold } from './economy.js';
 import { randomUUID } from 'node:crypto';
 import {
   itemListRefusal,
@@ -687,6 +688,10 @@ export class MarketService {
         });
       }
       await this.savePlayer(tx, seller, { gold: seller.gold + row.price - row.fee });
+      // ledger: price moves buyer -> seller, the fee is burned on the seller's side
+      await recordGold(tx, t, accountId, 'market_buy', -row.price);
+      await recordGold(tx, t, sellerId, 'market_sale', row.price);
+      await recordGold(tx, t, sellerId, 'market_fee', -row.fee);
       const updated = await tx.marketListing.update({
         where: { id: listingId },
         data: { status: 'sold', buyerId: accountId, soldAt: new Date(t), closedAt: new Date(t) },

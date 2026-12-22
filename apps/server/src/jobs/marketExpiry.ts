@@ -27,7 +27,7 @@ export interface ExpiryReport {
 
 export class MarketExpiry {
   private timer: NodeJS.Timeout | undefined;
-  private running = false;
+  private inflight: Promise<void> | undefined;
 
   constructor(private readonly deps: MarketExpiryDeps) {}
 
@@ -62,12 +62,12 @@ export class MarketExpiry {
 
   start(): void {
     const run = (): void => {
-      if (this.running) return;
-      this.running = true;
-      this.tick()
+      if (this.inflight !== undefined) return;
+      this.inflight = this.tick()
+        .then(() => undefined)
         .catch((err: unknown) => this.deps.log.error({ err }, 'market expiry tick failed'))
         .finally(() => {
-          this.running = false;
+          this.inflight = undefined;
         });
     };
     this.timer = setInterval(run, this.deps.intervalSec * 1000);
@@ -78,5 +78,10 @@ export class MarketExpiry {
   stop(): void {
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
+  }
+
+  /** Resolves when the running pass (if any) has finished (graceful shutdown). */
+  async drain(): Promise<void> {
+    await this.inflight;
   }
 }

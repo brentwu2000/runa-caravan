@@ -6,7 +6,8 @@
 // --settle=1 (default) also settles the same hours with core settle() from the starting
 // loadout's Efficiency (CLAUDE.md: the statistical settlement must agree with the tick
 // run). The sim levels up and re-gears while settle keeps the starting loadout, so expect
-// settle to fall behind on runs that gain many levels.
+// settle to fall behind on runs that gain many levels; --freeze=1 holds the tick run's
+// loadout fixed too (XP counted, not applied) for a like-for-like check.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,13 @@ import {
   type SettleSummary,
   type SimResult,
 } from '../packages/core/src/index.js';
+import {
+  fixedDeathsPerHour,
+  gdd14Rows,
+  median as med,
+  mvpTrials,
+  runProgress,
+} from './simProgress.js';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DATA = join(ROOT, 'packages/core/data');
@@ -36,6 +44,8 @@ const args: Record<string, string> = {
   gear: 'white',
   seeds: '1',
   settle: '1',
+  progress: '0',
+  freeze: '0',
 };
 
 function fail(msg: string, code = 2): never {
@@ -88,13 +98,112 @@ const cap = levelCap(data);
 if (level < 1 || level > cap) fail(`--level must be 1..${cap}`);
 if (seeds < 1) fail('--seeds must be >= 1');
 
+if (arg('progress') === '1') {
+  const pHours = process.argv.some((a) => a.startsWith('--hours=')) ? hours : 8;
+  const t0 = performance.now();
+  const progress = [];
+  for (let i = 0; i < seeds; i++) {
+    progress.push(runProgress(data, { party, hours: pHours, seed: seed + i }));
+  }
+  const wheat = [];
+  for (let i = 0; i < seeds; i++) {
+    wheat.push(
+      runSim(
+        data,
+        { party, map: 'wheatfield_1', hours: 1, seed: seed + i, level: 1, gear: 'white' },
+        presets,
+      ),
+    );
+  }
+  const mochi = {
+    blue: mvpTrials(data, party, 'great_mochi', 15, 'blue', presets, seed, seeds),
+    yellow: mvpTrials(data, party, 'great_mochi', 15, 'yellow', presets, seed, seeds),
+  };
+  const entryDeaths: Record<string, number[]> = {};
+  for (const id of data.maps.keys()) {
+    const list: number[] = [];
+    progress.forEach((r, i) => {
+      const party0 = r.entryParty[id];
+      if (party0 !== undefined) list.push(fixedDeathsPerHour(data, party0, id, seed + i));
+    });
+    entryDeaths[id] = list;
+  }
+  const rows = gdd14Rows({
+    progress,
+    wheatKillsPerHour: wheat.map((r) => r.perHour.kills),
+    mochi,
+    entryDeaths,
+  });
+  const secs = (performance.now() - t0) / 1000;
+  const h = (s: number | undefined): string =>
+    s === undefined || s < 0 ? '-' : (s / 3600).toFixed(2);
+  console.log(
+    `sim progress party=${party.join(',')} hours=${pHours} seeds=${seeds} (${secs.toFixed(1)}s)`,
+  );
+  console.log(
+    'seed    lv15h  lv30h  promo-h          endLv        deaths/h  legend-h  card-h  maps',
+  );
+  for (const r of progress) {
+    const route = r.maps.map((m) => `${m.map}@${m.level}`).join(' > ');
+    console.log(
+      `${String(r.seed).padEnd(8)}${h(r.levelAtSec[15]).padStart(5)}  ${h(r.levelAtSec[30]).padStart(5)}  ${r.promotedAtSec.map(h).join('/').padEnd(16)} ${JSON.stringify(r.endLevels).padEnd(12)} ${(r.deaths / r.hours).toFixed(2).padStart(8)}  ${h(r.loot.firstLegendarySec).padStart(8)}  ${h(r.loot.firstCardSec).padStart(6)}  ${route}`,
+    );
+  }
+  const mapIds = [...data.maps.keys()];
+  console.log('per map (medians of runs that visited): minutes, deaths/h, kills/h');
+  for (const id of mapIds) {
+    const v = progress
+      .map((r) => r.byMap[id])
+      .filter((x): x is NonNullable<typeof x> => x !== undefined && x.minutes > 0);
+    if (v.length === 0) continue;
+    console.log(
+      `  ${id.padEnd(18)} runs ${String(v.length).padStart(2)}  min ${med(v.map((x) => x.minutes))
+        .toFixed(0)
+        .padStart(4)}  deaths/h ${med(v.map((x) => (x.deaths * 60) / x.minutes))
+        .toFixed(1)
+        .padStart(6)}  kills/h ${med(v.map((x) => (x.kills * 60) / x.minutes))
+        .toFixed(0)
+        .padStart(5)}`,
+    );
+  }
+  for (const [gear, trials] of Object.entries(mochi)) {
+    const kills = trials.filter((t) => t.killed);
+    console.log(
+      `great_mochi Lv15 ${gear}: killed ${kills.length}/${trials.length}, wipes ${trials.filter((t) => t.wiped).length}, kill s median ${med(kills.map((t) => t.seconds)).toFixed(1)}, all-attempt s ${trials.map((t) => (t.killed ? t.seconds.toFixed(0) : 'x')).join(' ')}`,
+    );
+  }
+  console.log('GDD 14 (medians over seeds)');
+  for (const r of rows) {
+    console.log(
+      `  ${r.ok ? 'OK  ' : 'MISS'} ${r.metric.padEnd(28)} ${r.median.toFixed(2).padStart(9)} ${r.unit.padEnd(4)} target ${r.band}`,
+    );
+  }
+  mkdirSync(OUT, { recursive: true });
+  const pOut = join(OUT, `progress_s${seed}_n${seeds}_h${pHours}_${party.join('-')}.json`);
+  writeFileSync(
+    pOut,
+    `${JSON.stringify({ args, progress: progress.map((r) => ({ ...r, entryParty: undefined })), wheat: wheat.map((r) => r.perHour), mochi, rows }, null, 2)}\n`,
+    'utf8',
+  );
+  console.log(`json: ${pOut}`);
+  process.exit(rows.every((r) => r.ok) ? 0 : 3);
+}
+
 const started = performance.now();
 const runs: SimResult[] = [];
 for (let i = 0; i < seeds; i++) {
   runs.push(
     runSim(
       data,
-      { party, map: arg('map'), hours, seed: seed + i, level, gear: arg('gear') },
+      {
+        party,
+        map: arg('map'),
+        hours,
+        seed: seed + i,
+        level,
+        gear: arg('gear'),
+        freezeLevel: arg('freeze') === '1',
+      },
       presets,
     ),
   );
@@ -195,7 +304,9 @@ if (settles.length > 0) {
     ['gold/h', median.gold, med(settles.map((s) => s.killGold)) / hours],
     ['items/h', med(runs.map((r) => r.loot.items)) / hours, med(settles.map(items)) / hours],
   ];
-  console.log(`settle vs sim (medians; settle uses the level-${level} loadout throughout):`);
+  console.log(
+    `settle vs sim (medians; settle uses the level-${level} loadout throughout${arg('freeze') === '1' ? ', sim frozen too' : ''}):`,
+  );
   for (const [name, a, b] of rows) {
     const d = a !== 0 ? `${(((b - a) / a) * 100).toFixed(1)}%` : '-';
     console.log(
