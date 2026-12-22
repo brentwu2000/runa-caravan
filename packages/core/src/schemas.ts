@@ -889,6 +889,12 @@ export const OnlineConfig = z.strictObject({
     attemptsPerDay: int.min(1),
     maxGuildLevel: int.min(1),
   }),
+  /** New account setup (server): party size, starting map, starter gear equipped on everyone. */
+  account: z.strictObject({
+    partySize: int.min(1).max(4),
+    startMapId: str,
+    starterItems: z.array(z.strictObject({ baseId: str, rarity: Rarity, ilvl: int.min(1) })),
+  }),
 });
 export type OnlineConfig = z.infer<typeof OnlineConfig>;
 

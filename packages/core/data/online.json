@@ -19,5 +19,16 @@
     "enhancedHpMult": 2,
     "attemptsPerDay": 3,
     "maxGuildLevel": 3
+  },
+  "account": {
+    "partySize": 3,
+    "startMapId": "wheatfield_1",
+    "starterItems": [
+      {
+        "baseId": "sword_1",
+        "rarity": "common",
+        "ilvl": 1
+      }
+    ]
   }
 }

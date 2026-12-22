@@ -1,0 +1,203 @@
+// Database schema (docs/ARCHITECTURE.md section 5). Change it only through migrations:
+// `pnpm db:migrate` (prisma migrate dev); production runs `prisma migrate deploy`.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/db/generated"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Account {
+  id             String    @id @default(uuid()) @db.Uuid
+  steamId        String?   @unique @map("steam_id")
+  /// Guest login id (non-production only).
+  guestId        String?   @unique @map("guest_id")
+  displayName    String    @map("display_name")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  bannedUntil    DateTime? @map("banned_until") @db.Timestamptz(3)
+  chatMutedUntil DateTime? @map("chat_muted_until") @db.Timestamptz(3)
+  playSeconds    Int       @default(0) @map("play_seconds")
+
+  player         Player?
+  refreshTokens  RefreshToken[]
+  idempotencyKeys IdempotencyKey[]
+
+  @@map("accounts")
+}
+
+/// Opaque refresh tokens (sha256 stored); rotated on every use, reuse revokes the account's tokens.
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  accountId  String    @map("account_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  account    Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("refresh_tokens")
+}
+
+/// One idle party per account. Every resource write locks this row (SELECT ... FOR UPDATE)
+/// and increments stateVersion.
+model Player {
+  accountId       String   @id @map("account_id") @db.Uuid
+  /// Highest member level (leaderboards); member levels live in characters.
+  level           Int      @default(1)
+  gold            BigInt   @default(0)
+  mapId           String   @map("map_id")
+  unlockedMaps    Json     @map("unlocked_maps")
+  lastSettledAt   DateTime @map("last_settled_at") @db.Timestamptz(3)
+  /// mulberry32 state (uint32).
+  rngState        BigInt   @map("rng_state")
+  legendaryPity   Int      @default(0) @map("legendary_pity")
+  filterRules     Json     @map("filter_rules")
+  bagCapacity     Int      @map("bag_capacity")
+  /// material id -> count.
+  materials       Json     @default("{}")
+  /// rune id -> count.
+  runes           Json     @default("{}")
+  /// Level-ups auto-allocate attributes and auto-learn skills.
+  autoBuild       Boolean  @default(true) @map("auto_build")
+  stateVersion    Int      @default(0) @map("state_version")
+  /// Game data version of the last settlement.
+  gameDataVersion String   @map("game_data_version")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  account         Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  characters      Character[]
+  items           Item[]
+  cards           CardCollection[]
+
+  @@map("players")
+}
+
+model Character {
+  id         String  @id @default(uuid()) @db.Uuid
+  playerId   String  @map("player_id") @db.Uuid
+  slot       Int
+  classId    String  @map("class_id")
+  level      Int     @default(1)
+  xp         Int     @default(0)
+  /// attribute -> allocated points.
+  stats      Json
+  /// skill id -> level.
+  skills     Json
+  /// skill id -> rune ids.
+  skillRunes Json    @map("skill_runes")
+  /// Auto-cast bar (skill ids); filled in M7.
+  autoCast   Json    @default("[]") @map("auto_cast")
+
+  player     Player  @relation(fields: [playerId], references: [accountId], onDelete: Cascade)
+  equipped   Item[]
+
+  @@unique([playerId, slot])
+  @@map("characters")
+}
+
+enum ItemLocation {
+  inventory
+  equipped
+  market
+  mail
+
+  @@map("item_location")
+}
+
+/// Written only by services/inventory.ts (create / destroy / transfer / modify + item_audit).
+/// `data` is the full core ItemInstance without uid; the other columns mirror it for queries.
+model Item {
+  id            String       @id @db.Uuid
+  ownerPlayerId String       @map("owner_player_id") @db.Uuid
+  location      ItemLocation
+  characterId   String?      @map("character_id") @db.Uuid
+  equipSlot     String?      @map("equip_slot")
+  baseId        String       @map("base_id")
+  slot          String
+  rarity        String
+  ilvl          Int
+  refine        Int          @default(0)
+  identified    Boolean
+  bound         Boolean
+  data          Json
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner         Player       @relation(fields: [ownerPlayerId], references: [accountId], onDelete: Cascade)
+  character     Character?   @relation(fields: [characterId], references: [id], onDelete: SetNull)
+
+  @@unique([characterId, equipSlot])
+  @@index([ownerPlayerId, location])
+  @@map("items")
+}
+
+model CardCollection {
+  playerId String   @map("player_id") @db.Uuid
+  cardId   String   @map("card_id")
+  /// Loose normal cards.
+  count    Int      @default(0)
+  /// Loose gold cards.
+  gold     Int      @default(0)
+  firstAt  DateTime @default(now()) @map("first_at") @db.Timestamptz(3)
+
+  player   Player   @relation(fields: [playerId], references: [accountId], onDelete: Cascade)
+
+  @@id([playerId, cardId])
+  @@map("card_collection")
+}
+
+enum ItemAuditAction {
+  create
+  destroy
+  transfer
+  modify
+
+  @@map("item_audit_action")
+}
+
+/// Append-only. No foreign key to items: destroyed items keep their history.
+model ItemAudit {
+  id         BigInt          @id @default(autoincrement())
+  itemId     String          @map("item_id") @db.Uuid
+  action     ItemAuditAction
+  fromPlayer String?         @map("from_player") @db.Uuid
+  toPlayer   String?         @map("to_player") @db.Uuid
+  reason     String
+  /// Item data after the action (before it for destroy).
+  snapshot   Json
+  at         DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([itemId])
+  @@index([fromPlayer])
+  @@index([toPlayer])
+  @@map("item_audit")
+}
+
+/// Write-API results kept 24 h per (account, key); replayed for the same key.
+model IdempotencyKey {
+  accountId    String   @map("account_id") @db.Uuid
+  key          String
+  /// "METHOD path" of the first request.
+  route        String
+  requestHash  String   @map("request_hash")
+  /// pending until the response is stored.
+  status       String
+  statusCode   Int?     @map("status_code")
+  responseJson Json?    @map("response_json")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
+}

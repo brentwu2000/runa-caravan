@@ -10,14 +10,18 @@
     "typecheck": "pnpm -r --parallel run typecheck && tsc -p tools/tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
-    "test": "vitest run",
+    "test": "vitest run --project unit",
     "validate": "tsx tools/validate.ts",
     "sim": "tsx tools/sim.ts",
     "ip-check": "tsx tools/ip-check.ts",
     "check:client": "tsx tools/check-client.ts",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm validate && pnpm ip-check && pnpm check:client",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm test:server && pnpm validate && pnpm ip-check && pnpm check:client",
     "format:check": "prettier --check .",
-    "export-client-data": "tsx tools/export-client-data.ts"
+    "export-client-data": "tsx tools/export-client-data.ts",
+    "test:server": "vitest run --project server",
+    "dev:server": "pnpm --filter @rune/server dev",
+    "db:migrate": "pnpm --filter @rune/server db:migrate",
+    "db:generate": "pnpm --filter @rune/server db:generate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -31,7 +35,9 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "esbuild"
+      "@prisma/engines",
+      "esbuild",
+      "prisma"
     ]
   }
 }

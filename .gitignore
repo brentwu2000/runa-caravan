@@ -19,3 +19,5 @@ tools/out/
 # OS
 .DS_Store
 client/data/
+# Prisma generated client (pnpm install / pnpm db:generate)
+apps/server/src/db/generated/

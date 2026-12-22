@@ -98,19 +98,19 @@
 
 ## M6 伺服器基礎：帳號、玩家狀態、結算 API
 
-- [ ] Fastify 專案、pino 日誌（requestId、accountId）、zod 驗證請求與回應、統一錯誤格式
-- [ ] Prisma schema（ARCHITECTURE 第 5 節的 accounts、players、characters、items、card_collection、item_audit、idempotency_keys）與遷移
-- [ ] 訪客登入、JWT 存取 / 更新；Steam 票證驗證先寫介面與單元測試（用假的 Steam 回應），真正串接在 M12
-- [ ] Redis 頻率限制中介層；Idempotency-Key 中介層
-- [ ] `services/inventory.ts`（建立 / 銷毀 / 轉移 / 修改 + item_audit）
-- [ ] `GET /me`、`POST /idle/settle`、`POST /idle/map`；效率快取（Redis）與換裝後 3 秒合併重算
-- [ ] 所有玩家資源寫入在交易內並 `FOR UPDATE` 鎖 players 列，`stateVersion` 遞增
+- [x] Fastify 專案、pino 日誌（requestId、accountId）、zod 驗證請求與回應、統一錯誤格式
+- [x] Prisma schema（ARCHITECTURE 第 5 節的 accounts、players、characters、items、card_collection、item_audit、idempotency_keys）與遷移
+- [x] 訪客登入、JWT 存取 / 更新；Steam 票證驗證先寫介面與單元測試（用假的 Steam 回應），真正串接在 M12
+- [x] Redis 頻率限制中介層；Idempotency-Key 中介層
+- [x] `services/inventory.ts`（建立 / 銷毀 / 轉移 / 修改 + item_audit）
+- [x] `GET /me`、`POST /idle/settle`、`POST /idle/map`；效率快取（Redis）與換裝後 3 秒合併重算
+- [x] 所有玩家資源寫入在交易內並 `FOR UPDATE` 鎖 players 列，`stateVersion` 遞增
 
 **驗收**
-- [ ] 整合測試：新帳號 → 結算 → 等級與背包增加；同一 Idempotency-Key 重送回相同結果且不重複發物品
-- [ ] 同一帳號並行送 20 個結算請求，只有一個生效、其餘回 429 或等待後無重複收穫
-- [ ] 竄改請求（送不存在的 itemId、別人的 itemId、負數）全部被拒並有測試
-- [ ] 每件物品的建立與銷毀都能在 item_audit 查到
+- [x] 整合測試：新帳號 → 結算 → 等級與背包增加；同一 Idempotency-Key 重送回相同結果且不重複發物品
+- [x] 同一帳號並行送 20 個結算請求，只有一個生效、其餘回 429 或等待後無重複收穫
+- [x] 竄改請求（送不存在的 itemId、別人的 itemId、負數）全部被拒並有測試
+- [x] 每件物品的建立與銷毀都能在 item_audit 查到
 
 ---
 

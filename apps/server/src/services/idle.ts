@@ -1,0 +1,235 @@
+// Idle settlement and map choice (GDD 11.2, ARCHITECTURE 5). Each runs inside one
+// transaction holding the players row (FOR UPDATE); stateVersion += 1 on every write.
+import {
+  levelCap,
+  settle,
+  xpToNext,
+  type CardCollection,
+  type Character,
+  type GameData,
+  type SettleResult,
+} from '@rune/core';
+import type { Prisma } from '../db/client.js';
+import type { LockedTx, PlayerRow } from '../db/tx.js';
+import { AppError } from '../errors.js';
+import type { CharacterDto } from '../routes/common.schema.js';
+import type { EfficiencyService } from './efficiency.js';
+import { createItems, destroyItems, type ItemRecord } from './inventory.js';
+import {
+  filterRulesOf,
+  jsonCounts,
+  jsonStrings,
+  loadIdleState,
+  unlockedMapsFor,
+} from './player.js';
+
+/** dt above this counts as an offline (login) settlement for the caravan log (DECISIONS). */
+export const OFFLINE_THRESHOLD_SEC = 120;
+/** Map changes need a settlement at most this old, so the old map's time is not re-rated. */
+export const MAP_CHANGE_MAX_UNSETTLED_SEC = 60;
+
+export interface IdleDeps {
+  data: GameData;
+  dataVersion: string;
+  efficiency: EfficiencyService;
+}
+
+export interface SettleOutcome {
+  result: SettleResult;
+  player: {
+    stateVersion: number;
+    lastSettledAt: number;
+    level: number;
+    gold: number;
+    mapId: string;
+    unlockedMaps: string[];
+    legendaryPity: number;
+    materials: Record<string, number>;
+    runes: Record<string, number>;
+  };
+  party: CharacterDto[];
+  created: ItemRecord[];
+  destroyedIds: string[];
+  changedCards: CardCollection;
+  bagCount: number;
+  /** A member levelled or the map fell back: the loadout cache should be warmed. */
+  loadoutChanged: boolean;
+}
+
+function addCounts(into: Record<string, number>, add: Record<string, number>): void {
+  for (const [k, n] of Object.entries(add)) into[k] = (into[k] ?? 0) + n;
+}
+
+export function characterDto(
+  data: GameData,
+  id: string,
+  slot: number,
+  ch: Character,
+): CharacterDto {
+  return {
+    id,
+    slot,
+    classId: ch.classId,
+    level: ch.level,
+    xp: ch.xp,
+    xpToNext: ch.level >= levelCap(data) ? 0 : xpToNext(data, ch.level),
+    allocated: { ...ch.allocated },
+    skills: { ...ch.skills },
+    skillRunes: Object.fromEntries(Object.entries(ch.skillRunes).map(([k, v]) => [k, [...v]])),
+  };
+}
+
+export async function settleIdle(
+  deps: IdleDeps,
+  tx: LockedTx,
+  accountId: string,
+  player: PlayerRow,
+  now: number,
+): Promise<SettleOutcome> {
+  const { data } = deps;
+  const last = player.lastSettledAt.getTime();
+  const minMs = data.online.settle.minIntervalSec * 1000;
+  if (now - last < minMs) {
+    const wait = Math.max(1, Math.ceil((last + minMs - now) / 1000));
+    throw new AppError(429, 'SETTLE_TOO_SOON', `settle again in ${wait}s`, {
+      'retry-after': String(wait),
+    });
+  }
+
+  const st = await loadIdleState(tx, data, accountId);
+  const effs = await deps.efficiency.forSettle(st.party, player.mapId);
+  const result = settle(data, {
+    state: {
+      party: st.party,
+      mapId: player.mapId,
+      gold: Number(player.gold),
+      bag: st.bag.map((r) => r.item),
+      bagCapacity: player.bagCapacity,
+      filterRules: filterRulesOf(player),
+      legendaryPity: player.legendaryPity,
+      cards: st.cards,
+      rngState: Number(player.rngState),
+      lastSettledAt: last,
+    },
+    now,
+    efficiencyFor: (id) => effs.get(id),
+    offline: (now - last) / 1000 > OFFLINE_THRESHOLD_SEC,
+    autoBuild: player.autoBuild,
+  });
+  const ns = result.state;
+
+  // characters (settle never changes equipment)
+  for (const [i, ch] of ns.party.entries()) {
+    const id = st.characterIds[i];
+    if (id === undefined) continue;
+    await tx.character.update({
+      where: { id },
+      data: {
+        classId: ch.classId,
+        level: ch.level,
+        xp: ch.xp,
+        stats: ch.allocated,
+        skills: ch.skills,
+        skillRunes: ch.skillRunes,
+      },
+    });
+  }
+
+  // items: full-bag salvage first, then the kept drops
+  const destroyedIds = result.destroyed.map((it) => it.uid ?? '').filter((id) => id !== '');
+  await destroyItems(tx, accountId, destroyedIds, 'settle_full_bag');
+  const created = await createItems(
+    tx,
+    accountId,
+    result.newItems.map((item) => ({ item, location: 'inventory' as const })),
+    'settle_drop',
+  );
+
+  // card collection: upsert changed records
+  const changedCards: CardCollection = {};
+  for (const [cardId, rec] of Object.entries(ns.cards)) {
+    const prev = st.cards[cardId];
+    if (prev !== undefined && prev.count === rec.count && prev.gold === rec.gold) continue;
+    changedCards[cardId] = { count: rec.count, gold: rec.gold };
+    await tx.cardCollection.upsert({
+      where: { playerId_cardId: { playerId: accountId, cardId } },
+      create: {
+        playerId: accountId,
+        cardId,
+        count: rec.count,
+        gold: rec.gold,
+        firstAt: new Date(now),
+      },
+      update: { count: rec.count, gold: rec.gold },
+    });
+  }
+
+  const materials = jsonCounts(player.materials);
+  addCounts(materials, result.grants.materials);
+  const runes = jsonCounts(player.runes);
+  for (const r of result.grants.runes) runes[r] = (runes[r] ?? 0) + 1;
+  const level = Math.max(player.level, ...ns.party.map((c) => c.level));
+  const unlockedMaps = unlockedMapsFor(data, jsonStrings(player.unlockedMaps), level);
+  const stateVersion = player.stateVersion + 1;
+
+  await tx.player.update({
+    where: { accountId },
+    data: {
+      level,
+      gold: BigInt(Math.round(ns.gold)),
+      mapId: ns.mapId,
+      unlockedMaps,
+      lastSettledAt: new Date(now),
+      rngState: BigInt(ns.rngState >>> 0),
+      legendaryPity: ns.legendaryPity,
+      materials: materials as Prisma.InputJsonValue,
+      runes: runes as Prisma.InputJsonValue,
+      stateVersion,
+      gameDataVersion: deps.dataVersion,
+    },
+  });
+
+  return {
+    result,
+    player: {
+      stateVersion,
+      lastSettledAt: now,
+      level,
+      gold: Math.round(ns.gold),
+      mapId: ns.mapId,
+      unlockedMaps,
+      legendaryPity: ns.legendaryPity,
+      materials,
+      runes,
+    },
+    party: ns.party.map((ch, i) => characterDto(data, st.characterIds[i] ?? '', i, ch)),
+    created,
+    destroyedIds,
+    changedCards,
+    bagCount: st.bag.length - destroyedIds.length + created.length,
+    loadoutChanged: result.summary.levelUps > 0 || ns.mapId !== player.mapId,
+  };
+}
+
+export async function changeMap(
+  deps: IdleDeps,
+  tx: LockedTx,
+  accountId: string,
+  player: PlayerRow,
+  mapId: string,
+  now: number,
+): Promise<{ mapId: string; stateVersion: number; changed: boolean }> {
+  if (!deps.data.maps.has(mapId)) throw new AppError(400, 'UNKNOWN_MAP', 'unknown map');
+  if (!jsonStrings(player.unlockedMaps).includes(mapId)) {
+    throw new AppError(403, 'MAP_LOCKED', 'map is not unlocked');
+  }
+  if (mapId === player.mapId) {
+    return { mapId, stateVersion: player.stateVersion, changed: false };
+  }
+  if (now - player.lastSettledAt.getTime() > MAP_CHANGE_MAX_UNSETTLED_SEC * 1000) {
+    throw new AppError(409, 'SETTLE_REQUIRED', 'settle before changing maps');
+  }
+  const stateVersion = player.stateVersion + 1;
+  await tx.player.update({ where: { accountId }, data: { mapId, stateVersion } });
+  return { mapId, stateVersion, changed: true };
+}

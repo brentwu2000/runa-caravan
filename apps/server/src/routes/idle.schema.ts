@@ -1,0 +1,86 @@
+import { Rarity } from '@rune/core';
+import { z } from 'zod';
+import { CardsDto, CharacterDto, EmptyBody, ItemDto, Uuid } from './common.schema.js';
+
+/** Settlement takes no parameters: the server clock decides dt (GDD 11.2). */
+export const SettleBody = EmptyBody;
+
+const Counts = z.strictObject({
+  dropped: z.number().int(),
+  kept: z.number().int(),
+  salvaged: z.number().int(),
+  sold: z.number().int(),
+});
+
+export const SettleSummaryDto = z.strictObject({
+  dtSec: z.number(),
+  discardedSec: z.number(),
+  offline: z.boolean(),
+  requestedMapId: z.string(),
+  mapId: z.string(),
+  fallback: z.boolean(),
+  kills: z.number().int(),
+  killsByMonster: z.record(z.string(), z.number().int()),
+  killsByTier: z.record(z.string(), z.number().int()),
+  xp: z.number(),
+  xpByMember: z.array(z.number()),
+  gold: z.number(),
+  killGold: z.number(),
+  sellGold: z.number(),
+  levelUps: z.number().int(),
+  levelsGained: z.array(z.number().int()),
+  items: z.partialRecord(Rarity, Counts),
+  cards: z.array(z.string()),
+  newCards: z.array(z.string()),
+  runes: z.array(z.string()),
+  materials: z.number(),
+  salvageOre: z.number(),
+  legendaries: z.array(z.string()),
+  extraLootRolls: z.number(),
+  bulk: z.boolean(),
+  /** The kept new items (stored with ids). */
+  drops: z.array(ItemDto),
+});
+
+export const ScriptEventDto = z.strictObject({
+  tMs: z.number().int(),
+  kind: z.enum(['spawn', 'kill', 'drop', 'card', 'reaction', 'levelUp', 'death', 'bossHp']),
+  monsterId: z.string().optional(),
+  itemId: z.string().optional(),
+  rarity: Rarity.optional(),
+  action: z.enum(['keep', 'salvage', 'sell']).optional(),
+  reaction: z.string().optional(),
+  member: z.number().int().optional(),
+  level: z.number().int().optional(),
+  hpPct: z.number().optional(),
+});
+
+export const SettleResponse = z.strictObject({
+  summary: SettleSummaryDto,
+  script: z.array(ScriptEventDto),
+  state: z.strictObject({
+    stateVersion: z.number().int(),
+    lastSettledAt: z.number().int(),
+    level: z.number().int(),
+    gold: z.number().int().min(0),
+    mapId: z.string(),
+    unlockedMaps: z.array(z.string()),
+    legendaryPity: z.number().int(),
+    party: z.array(CharacterDto),
+    newItems: z.array(ItemDto),
+    destroyedItemIds: z.array(Uuid),
+    /** Only the changed card records. */
+    cards: CardsDto,
+    materials: z.record(z.string(), z.number().int()),
+    runes: z.record(z.string(), z.number().int()),
+    bagCount: z.number().int(),
+  }),
+});
+export type SettleResponse = z.infer<typeof SettleResponse>;
+
+export const MapBody = z.strictObject({ mapId: z.string().min(1).max(64) });
+export const MapResponse = z.strictObject({
+  mapId: z.string(),
+  stateVersion: z.number().int(),
+});
+export type MapResponse = z.infer<typeof MapResponse>;

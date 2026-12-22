@@ -2,3 +2,4 @@ client/
 docs/
 pnpm-lock.yaml
 *.md
+apps/server/src/db/generated/

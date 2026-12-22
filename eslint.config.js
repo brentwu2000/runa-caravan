@@ -65,7 +65,15 @@ const coreImportBans = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', 'client/**', '**/dist/**', 'coverage/**'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      'client/**',
+      '**/dist/**',
+      'coverage/**',
+      'apps/server/src/db/generated/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

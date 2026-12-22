@@ -368,6 +368,13 @@ export function checkReferences(
     ref(monsters, gb.monsterId, 'monster', 'guildBoss.monsterId', '(online)');
     ref(maps, gb.mapId, 'map', 'guildBoss.mapId', '(online)');
   }
+  const acct = configs.online?.account;
+  if (acct !== undefined) {
+    ref(maps, acct.startMapId, 'map', 'account.startMapId', '(online)');
+    acct.starterItems.forEach((it, i) => {
+      ref(items, it.baseId, 'item', `account.starterItems[${i}].baseId`, '(online)');
+    });
+  }
 
   file = 'progression.json';
   const starter = configs.progression?.starterClassId;

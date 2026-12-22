@@ -139,3 +139,11 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 演出腳本：視窗內擊殺數 ~ Binomial(K, W/dt)、上限 120，取結算序列最後幾隻，所以每種怪不超過摘要；dt ≤ 30 秒時全列；大量結算時腳本只顯示稀有以上掉落；`itemId` 暫填 legendaryId 或 baseId（物品還沒有 uuid），擴充 action / member / level / hpPct 欄位與 death、bossHp 事件 | GDD 11.3 |
 | 2026-12-22 | MVP 挑戰：上限 180 秒，團滅即失敗且無掉落；「最高傷害」只算打在 MVP 本體的傷害（`damage`）；全服首殺 / 最高傷害的額外掉落由伺服器在 M10 決定 | GDD 6.5 |
 | 2026-12-22 | 已知平衡問題（M13 處理）：great_mochi 對 Lv15 藍 / 黃裝隊伍常在約 50 秒團滅，GDD 目標是 60–120 秒擊殺；`totals.damageDealt` 不計來源為 null 的傷害（MVP 的 totalDamage 可能小於 damage） | 驗證回饋 |
+| 2026-12-22 | 本機資料庫改用 Homebrew：postgresql@17（17.12）與 redis 以 `brew services` 執行，角色 `rune` / 資料庫 `rune`、`rune_test`；`docker-compose.yml` 保留給部署與其他機器 | 這台機器沒有 Docker，使用者選擇 Homebrew |
+| 2026-12-22 | M6 版本：fastify 5.12.10、Prisma 7.10.1（adapter-pg）、pg 8.23.1、ioredis 6.2.0、jose 6.3.1；中介層放 `apps/server/src/middleware/`；vitest 分 unit / server 兩個專案，`pnpm test:server` 每次重建 rune_test schema、清空測試 Redis，並串進 `pnpm check` | M6 |
+| 2026-12-22 | 新帳號設定放 `online.json` 的 `account`：3 名見習生、起始地圖、每人一把普通 sword_1（空手打不過 wheatfield_1）；玩家 RNG 種子 = fnv1a32(accountId)；autoBuild 預設開啟 | M6 |
+| 2026-12-22 | 地圖解鎖：前一張已開放且隊伍最高等級 ≥ 該圖 levelRange 下限；換地圖必須在上次結算後 60 秒內（否則 409 SETTLE_REQUIRED），避免整段時間追溯套用新地圖；dt > 120 秒視為離線結算 | 防止追溯換圖 |
+| 2026-12-22 | 交易安全：只有 `db/tx.ts` 產生鎖住 players 列（FOR UPDATE）的 `LockedTx`，`services/inventory.ts` 只接受它並在執行時確認持鎖；物品銷毀直接刪列、item_audit 存 snapshot 且不設外鍵；未鑑定物品不回傳詞綴與效果 | CLAUDE.md 規則 6 |
+| 2026-12-22 | Idempotency-Key：先寫 pending 再處理，回應在同一交易寫入；重送回放並帶 `idempotent-replayed` 標頭；同 key 並行等待前一個完成；同 key 不同內容回 422；429 / 5xx 不保存；無內容與 `{}` 視為同一請求；`/auth/*` 不需要；refresh token 重用時撤銷該帳號全部 refresh token | ARCHITECTURE |
+| 2026-12-22 | 有效簽章但 sub 不是 uuid 或帳號不存在 → 401（不再 500）；`TRUST_PROXY_HOPS`（預設 0）設定反向代理層數，部署在代理後面時要設，否則以 IP 計的頻率限制會全體共用；效率快取 key `eff:<hash>:<map>:<dataVersion>`、TTL 24 h，換裝後第一次觸發起 3 秒合併重算 | M6 驗證回饋 |
+| 2026-12-22 | 留給 M7：見習生不在 sword_1 的 classIds（換裝 API 的 usableBy 要處理）、演出腳本 itemId 對應實際 uuid、過期 idempotency key 清除排程、efficiency_cache 資料表 | M6 範圍外 |
