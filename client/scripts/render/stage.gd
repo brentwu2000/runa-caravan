@@ -1,0 +1,314 @@
+class_name Stage
+extends Node2D
+## Plays settle event scripts (GDD 11.3): monsters walk in on "spawn", the party strikes
+## and the monster dies on "kill", rarity-colored beams on "drop", a gold glow on "card",
+## reaction names, level-ups and knock-downs. Only kill / drop / card timing comes from
+## the server; swings, hit sparks and damage numbers are pure decoration (random jitter
+## is allowed in render/ only, CLAUDE.md 5).
+
+const REACTION_NAMES: Dictionary = {
+	"steam_burst": "蒸氣爆發",
+	"shatter": "碎冰",
+	"toxic_ignite": "毒焰引爆",
+	"conduct": "傳導",
+	"purify": "淨化",
+	"gale": "疾風",
+}
+const RARITY_RANK: Dictionary = {
+	"common": 0, "magic": 1, "rare": 2, "epic": 3, "legendary": 4, "mythic": 5, "ancient": 6,
+}
+## A monster that never gets its kill event leaves after this long.
+const STALE_MS: int = 12000
+const SCRIPT_WINDOW_MS: int = 30000
+
+var art: ArtLibrary
+var data: ClientData
+var queue: ScriptQueue = ScriptQueue.new()
+var paused: bool = false
+## Ground strip the actors stand on (local coordinates).
+var lane: Rect2 = Rect2(0, 0, 640, 96)
+var px: float = 2.0
+
+var _party: Array[AnimatedSprite2D] = []
+## Alive monsters: {"id", "node", "slot", "born"}.
+var _monsters: Array[Dictionary] = []
+var _last_death_pos: Dictionary = {}
+var _swing: int = 0
+
+
+func setup(library: ArtLibrary, client_data: ClientData) -> void:
+	art = library
+	data = client_data
+
+
+func configure(area: Rect2, pixel_scale: float) -> void:
+	lane = area
+	px = pixel_scale
+	_layout_party()
+
+
+func set_party(class_ids: Array[String]) -> void:
+	for m: AnimatedSprite2D in _party:
+		m.queue_free()
+	_party.clear()
+	for id: String in class_ids:
+		var s: AnimatedSprite2D = _make_actor("class/%s" % id, 2.5)
+		add_child(s)
+		_party.append(s)
+	_layout_party()
+
+
+## Queues the script of a SettleResponse body.
+func enqueue_settle(response: Dictionary) -> void:
+	var summary: Dictionary = Js.dict(response, "summary")
+	var window_ms: int = mini(SCRIPT_WINDOW_MS, roundi(Js.f(summary, "dtSec") * 1000.0))
+	queue.enqueue(Js.arr(response, "script"), window_ms, Time.get_ticks_msec())
+
+
+func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_msec()
+	if paused:
+		return
+	for ev: Dictionary in queue.pop_due(now):
+		play_event(ev)
+	for i: int in range(_monsters.size() - 1, -1, -1):
+		var mon: Dictionary = _monsters[i]
+		if now - Js.i(mon, "born") > STALE_MS:
+			_despawn(i, false)
+
+
+func play_event(ev: Dictionary) -> void:
+	match Js.s(ev, "kind"):
+		"spawn":
+			_spawn(Js.s(ev, "monsterId"))
+		"kill":
+			_kill(Js.s(ev, "monsterId"))
+		"drop":
+			_beam(Js.s(ev, "monsterId"), Js.s(ev, "rarity", "common"), Js.s(ev, "action", "keep"))
+		"card":
+			_card(Js.s(ev, "monsterId"))
+		"reaction":
+			var rid: String = Js.s(ev, "reaction")
+			_float_text(_focus_pos() + Vector2(0, -28 * px), str(REACTION_NAMES.get(rid, rid)), Color("7fe0ff"), 11)
+		"levelUp":
+			var m: AnimatedSprite2D = _member(Js.i(ev, "member"))
+			if m != null:
+				_float_text(m.position + Vector2(0, -30 * px), "升級！Lv %d" % Js.i(ev, "level"), Color("ffe066"), 11)
+		"death":
+			var d: AnimatedSprite2D = _member(Js.i(ev, "member"))
+			if d != null:
+				d.play("down")
+				get_tree().create_timer(2.0).timeout.connect(_play_idle.bind(d))
+
+
+# ------------------------------------------------------------------ actors
+
+func _make_actor(sprite_id: String, fps: float) -> AnimatedSprite2D:
+	var s: AnimatedSprite2D = AnimatedSprite2D.new()
+	s.sprite_frames = art.sprite_frames(sprite_id, fps)
+	var size: Vector2i = art.frame_size(sprite_id)
+	s.centered = false
+	s.offset = Vector2(-size.x / 2.0, -size.y)
+	s.scale = Vector2(px, px)
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.play("idle")
+	return s
+
+
+func _layout_party() -> void:
+	var ground: float = lane.end.y - 2
+	for i: int in _party.size():
+		var m: AnimatedSprite2D = _party[i]
+		m.scale = Vector2(px, px)
+		# slot 0 is the front row (rightmost, closest to the monsters)
+		m.position = Vector2(_party_front_x() - i * 13 * px, ground)
+		m.position = m.position.round()
+
+
+func _party_front_x() -> float:
+	return lane.position.x + 14 * px + maxi(0, _party.size() - 1) * 13 * px
+
+
+func _slot_x(slot: int) -> float:
+	var first: float = _party_front_x() + 34 * px
+	return first + slot * 26 * px
+
+
+func _max_slots() -> int:
+	return clampi(int((lane.end.x - _party_front_x() - 40 * px) / (26 * px)), 1, 8)
+
+
+func _spawn(monster_id: String) -> Dictionary:
+	var used: Array[int] = []
+	for mon: Dictionary in _monsters:
+		used.append(Js.i(mon, "slot"))
+	var slot: int = 0
+	while used.has(slot):
+		slot += 1
+	if slot >= _max_slots():
+		_despawn(0, false)
+		slot = 0
+		used.clear()
+		for mon: Dictionary in _monsters:
+			used.append(Js.i(mon, "slot"))
+		while used.has(slot):
+			slot += 1
+	var node: AnimatedSprite2D = _make_actor("monster/%s" % monster_id, 3.0)
+	var target: Vector2 = Vector2(_slot_x(slot), lane.end.y - 2).round()
+	node.position = Vector2(minf(lane.end.x - 8, target.x + 40 * px), target.y).round()
+	node.modulate = Color(1, 1, 1, 0)
+	add_child(node)
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(node, "position", target, 0.7)
+	tw.tween_property(node, "modulate:a", 1.0, 0.3)
+	var mon: Dictionary = {"id": monster_id, "node": node, "slot": slot, "born": Time.get_ticks_msec()}
+	_monsters.append(mon)
+	return mon
+
+
+func _find(monster_id: String) -> int:
+	for i: int in _monsters.size():
+		if Js.s(_monsters[i], "id") == monster_id:
+			return i
+	return -1
+
+
+func _kill(monster_id: String) -> void:
+	var idx: int = _find(monster_id)
+	if idx < 0:
+		_spawn(monster_id)
+		idx = _monsters.size() - 1
+	var mon: Dictionary = _monsters[idx]
+	var node: AnimatedSprite2D = mon["node"]
+	var attacker: AnimatedSprite2D = _member(_swing % maxi(1, _party.size()))
+	_swing += 1
+	if attacker != null:
+		attacker.play("attack")
+		get_tree().create_timer(0.3).timeout.connect(_play_idle.bind(attacker))
+	var hit_pos: Vector2 = node.position + Vector2(0, -art.frame_size("monster/%s" % monster_id).y * px * 0.5)
+	_spark(hit_pos)
+	var level: int = Js.i(data.record("monsters", monster_id), "level", 1) if data != null else 1
+	# decorative number only: the kill itself was decided by the server
+	var shown: int = maxi(1, level) * randi_range(9, 15)
+	_float_text(hit_pos + Vector2(randf_range(-6, 6), -8), str(shown), Color.WHITE, 12)
+	node.play("hurt")
+	_last_death_pos[monster_id] = node.position
+	_despawn(idx, true)
+
+
+func _despawn(idx: int, killed: bool) -> void:
+	var mon: Dictionary = _monsters[idx]
+	_monsters.remove_at(idx)
+	var node: AnimatedSprite2D = mon["node"]
+	var tw: Tween = create_tween()
+	if killed:
+		tw.tween_interval(0.15)
+		tw.tween_property(node, "modulate", Color(1, 0.4, 0.4, 0), 0.45)
+	else:
+		tw.tween_property(node, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(node.queue_free)
+
+
+func _member(i: int) -> AnimatedSprite2D:
+	if i < 0 or i >= _party.size():
+		return null
+	return _party[i]
+
+
+func _play_idle(s: AnimatedSprite2D) -> void:
+	if is_instance_valid(s):
+		s.play("idle")
+
+
+func _focus_pos() -> Vector2:
+	if not _monsters.is_empty():
+		var node: AnimatedSprite2D = _monsters[0]["node"]
+		return node.position
+	return Vector2(_slot_x(0), lane.end.y - 2)
+
+
+func _death_pos(monster_id: String) -> Vector2:
+	if _last_death_pos.has(monster_id):
+		var p: Vector2 = _last_death_pos[monster_id]
+		return p
+	return _focus_pos()
+
+
+# ------------------------------------------------------------------ effects
+
+func _spark(pos: Vector2) -> void:
+	var s: Sprite2D = Sprite2D.new()
+	s.texture = art.texture("icon/hit")
+	s.position = pos.round()
+	s.scale = Vector2(px * 0.75, px * 0.75)
+	add_child(s)
+	var tw: Tween = create_tween()
+	tw.tween_property(s, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(s.queue_free)
+
+
+func _beam(monster_id: String, rarity: String, action: String) -> void:
+	var pos: Vector2 = _death_pos(monster_id)
+	var rank: int = Js.i(RARITY_RANK, rarity)
+	var b: Sprite2D = Sprite2D.new()
+	b.texture = art.texture("fx/beam_%s" % rarity)
+	b.centered = false
+	var tex_h: float = art.frame_size("fx/beam_%s" % rarity).y
+	var height: float = minf(lane.size.y - 4, (0.35 + 0.11 * rank) * lane.size.y)
+	b.scale = Vector2(px * 0.5, height / tex_h)
+	b.offset = Vector2(-4, -tex_h)
+	b.position = pos.round() + Vector2(randf_range(-4, 4), 0).round()
+	var alpha: float = 1.0 if action == "keep" else 0.45
+	b.modulate = Color(1, 1, 1, 0)
+	add_child(b)
+	var hold: float = 0.8 + 0.4 * rank
+	var tw: Tween = create_tween()
+	tw.tween_property(b, "modulate:a", alpha, 0.15)
+	tw.tween_interval(hold)
+	tw.tween_property(b, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(b.queue_free)
+
+
+func _card(monster_id: String) -> void:
+	var pos: Vector2 = _death_pos(monster_id) + Vector2(0, -12 * px)
+	var g: Sprite2D = Sprite2D.new()
+	g.texture = art.texture("fx/card_glow")
+	g.position = pos.round()
+	g.scale = Vector2(px, px)
+	g.modulate = Color(1, 0.85, 0.3, 0.0)
+	add_child(g)
+	var icon: Sprite2D = Sprite2D.new()
+	icon.texture = art.texture("icon/card")
+	icon.position = pos.round()
+	icon.scale = Vector2(px, px)
+	add_child(icon)
+	var tw: Tween = create_tween()
+	tw.tween_property(g, "modulate:a", 0.9, 0.2)
+	for _k: int in 3:
+		tw.tween_property(g, "scale", Vector2(px * 1.4, px * 1.4), 0.35)
+		tw.tween_property(g, "scale", Vector2(px, px), 0.35)
+	tw.tween_property(g, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(g.queue_free)
+	var tw2: Tween = create_tween()
+	tw2.tween_property(icon, "position:y", icon.position.y - 10 * px, 2.4)
+	tw2.parallel().tween_property(icon, "modulate:a", 0.0, 2.4).set_delay(1.2)
+	tw2.tween_callback(icon.queue_free)
+	_float_text(pos + Vector2(0, -12 * px), "魂卡！", Color("ffd24a"), 12)
+
+
+func _float_text(pos: Vector2, text: String, color: Color, size: int) -> void:
+	var l: Label = Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 4)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(120, size + 6)
+	l.position = (pos - Vector2(60, size + 6)).round()
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y - 14, 0.9)
+	tw.tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.4)
+	tw.chain().tween_callback(l.queue_free)

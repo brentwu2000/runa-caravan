@@ -8,6 +8,17 @@ config_version=5
 config/name="Rune Caravan"
 config/description="Taskbar idle pixel ARPG."
 config/features=PackedStringArray("4.7")
+run/main_scene="res://scenes/main.tscn"
+run/low_processor_mode=true
+run/max_fps=30
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0, 0, 0, 0)
+
+[autoload]
+
+Api="*res://scripts/net/api.gd"
+Session="*res://scripts/net/session.gd"
+Ws="*res://scripts/net/ws.gd"
 
 [debug]
 
@@ -17,12 +28,26 @@ gdscript/warnings/unsafe_method_access=2
 gdscript/warnings/unsafe_call_argument=2
 gdscript/warnings/unsafe_cast=2
 
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=96
+window/size/borderless=true
+window/size/always_on_top=true
+window/size/transparent=true
+window/per_pixel_transparency/allowed=true
+window/subwindows/embed_subwindows=false
+window/energy_saving/keep_screen_on=false
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
 
 [rendering]
 
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+viewport/transparent_background=true
 textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true

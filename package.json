@@ -18,6 +18,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm test:server && pnpm validate && pnpm ip-check && pnpm check:client",
     "format:check": "prettier --check .",
     "export-client-data": "tsx tools/export-client-data.ts",
+    "gen-art": "tsx tools/gen-placeholder-art.ts",
     "test:server": "vitest run --project server",
     "dev:server": "pnpm --filter @rune/server dev",
     "db:migrate": "pnpm --filter @rune/server db:migrate",

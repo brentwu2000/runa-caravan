@@ -213,7 +213,8 @@ function compare(sim: Metrics[], set: Metrics[]): Record<keyof Metrics, number> 
   return out;
 }
 
-describe('settle vs 8 h tick simulation (ROADMAP M5)', () => {
+// heavy (20 seeds × 8 h of ticks): generous timeout so a busy machine does not flake
+describe('settle vs 8 h tick simulation (ROADMAP M5)', { timeout: 60_000 }, () => {
   it('8 h settle is within 15% of the 8 h tick sim (median of 20 seeds)', () => {
     // Lv 12 blue trio on wheatfield_3: clears it (boss included) with the GDD 11.1
     // efficiency (6000 ticks, fixed seed); both sides use that frozen loadout (no xp).

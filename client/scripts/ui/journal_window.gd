@@ -1,0 +1,37 @@
+class_name JournalWindow
+extends Window
+## Offline "旅團日誌" (GDD 11.3) in its own OS window.
+
+
+func show_summary(summary: Dictionary, names: ClientData, ui_scale: float) -> void:
+	title = "旅團日誌"
+	theme = UiTheme.get_theme()
+	content_scale_factor = ui_scale
+	size = Vector2i(roundi(380 * ui_scale), roundi(260 * ui_scale))
+	always_on_top = true
+	transient = false
+	wrap_controls = false
+	close_requested.connect(queue_free)
+	var bg: PanelContainer = PanelContainer.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var margin: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
+	bg.add_child(margin)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	margin.add_child(box)
+	var head: Label = Label.new()
+	head.text = "旅團日誌 — 你不在的時候"
+	head.add_theme_font_size_override("font_size", 16)
+	box.add_child(head)
+	var text: RichTextLabel = RichTextLabel.new()
+	text.fit_content = false
+	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	text.text = "\n".join(JournalFormat.lines(summary, names))
+	box.add_child(text)
+	var ok: Button = Button.new()
+	ok.text = "收下"
+	ok.pressed.connect(queue_free)
+	box.add_child(ok)

@@ -130,18 +130,18 @@
 
 ## M8 客戶端基礎：連線、演出、工作列條
 
-- [ ] `pnpm gen-art`：依怪物 shape / palette / size 產生像素 sprite sheet 與 manifest
-- [ ] `client/scripts/net/api.gd`、`ws.gd`、`session.gd`（ARCHITECTURE 第 8 節），`config/env.cfg`
-- [ ] 啟動流程：訪客登入 → `GET /me` → 結算 → 顯示離線「旅團日誌」（若有）
-- [ ] `render/`：依演出腳本生成怪物、攻擊 / 死亡動畫、傷害數字（演出用）、連鎖反應文字、掉寶光柱、魂卡金光；腳本銜接不中斷
-- [ ] 每 30 秒結算；斷線顯示離線圖示並每 10 秒重連
-- [ ] 視窗三模式：strip（透明、無邊框、置頂、`screen_get_usable_rect` 貼齊工作區、`window_set_mouse_passthrough` 只讓把手可點）、mini（320×180、可拖曳、透明度、穿透開關）、panel（獨立 `Window`，`gui_embed_subwindows = false`）
-- [ ] `OS.low_processor_usage_mode`、`Engine.max_fps` 30 / 5 切換
-- [ ] 系統匣：Godot 4.3+ `StatusIndicator`（先查版本文件；不可用就記到 DECISIONS.md 並用 strip 上的選單按鈕）
+- [x] `pnpm gen-art`：依怪物 shape / palette / size 產生像素 sprite sheet 與 manifest
+- [x] `client/scripts/net/api.gd`、`ws.gd`、`session.gd`（ARCHITECTURE 第 8 節），`config/env.cfg`
+- [x] 啟動流程：訪客登入 → `GET /me` → 結算 → 顯示離線「旅團日誌」（若有）
+- [x] `render/`：依演出腳本生成怪物、攻擊 / 死亡動畫、傷害數字（演出用）、連鎖反應文字、掉寶光柱、魂卡金光；腳本銜接不中斷
+- [x] 每 30 秒結算；斷線顯示離線圖示並每 10 秒重連
+- [x] 視窗三模式：strip（透明、無邊框、置頂、`screen_get_usable_rect` 貼齊工作區、`window_set_mouse_passthrough` 只讓把手可點）、mini（320×180、可拖曳、透明度、穿透開關）、panel（獨立 `Window`，`gui_embed_subwindows = false`）
+- [x] `OS.low_processor_usage_mode`、`Engine.max_fps` 30 / 5 切換
+- [x] 系統匣：Godot 4.3+ `StatusIndicator`（先查版本文件；不可用就記到 DECISIONS.md 並用 strip 上的選單按鈕）
 
 **驗收**
-- [ ] 截圖 `M8-strip.png`、`M8-mini.png`
-- [ ] 關掉伺服器 → 客戶端顯示離線、不崩潰；重開伺服器 → 自動恢復
+- [x] 截圖 `M8-strip.png`、`M8-mini.png`
+- [x] 關掉伺服器 → 客戶端顯示離線、不崩潰；重開伺服器 → 自動恢復
 - [ ] 使用者實機確認：Windows 11 上 strip 不擋工作列、穿透區可點到桌面、把手可點；閒置 CPU < 2%、記憶體 < 200 MB（記到 DECISIONS.md）
 
 ---

@@ -1,0 +1,429 @@
+extends Control
+## Client entry (scenes/main.tscn). Builds the strip / mini views around one Stage, runs
+## the session (guest login -> /me -> settle every 30 s; offline retry every 10 s), and
+## owns the window mode, tray menu and frame-rate policy (GDD 12, CLAUDE.md 5 / 8).
+##
+## Command line (after `--`): --mode=strip|mini, --capture=<png path>,
+## --capture-after=<s>[,<s>...] (saves the window image at each time — later ones get a
+## -2, -3 suffix — then quits; an open journal window is saved as <name>-journal.png),
+## --env=<name>.
+
+enum MenuId { STRIP, MINI, PANEL, PAUSE, QUIT }
+
+const BAND_COLOR: Color = Color(0.08, 0.07, 0.11, 0.55)
+const CAPTURE_BACKDROP: Color = Color("3b4a5c")
+
+var art: ArtLibrary
+var data: ClientData
+var mode: WindowModes.Mode = WindowModes.Mode.STRIP
+var paused: bool = false
+var mini_opacity: float = 1.0
+var mini_click_through: bool = false
+var ui_scale: float = 1.0
+
+var _stage: Stage
+var _band: ColorRect
+var _hud: PanelContainer
+var _level_label: Label
+var _gold_label: Label
+var _net_icon: TextureRect
+var _net_label: Label
+var _menu: MenuButton
+var _mini_bar: HBoxContainer
+var _opacity_btn: Button
+var _through_btn: CheckButton
+var _tray: StatusIndicator = null
+var _stage_party_ids: Array[String] = []
+var _panel: PanelWindow = null
+var _me: Dictionary = {}
+var _capture_path: String = ""
+var _capture_times: Array[int] = []
+var _capture_index: int = 0
+var _fps: int = 0
+
+
+func _ready() -> void:
+	art = ArtLibrary.load_default()
+	data = ClientData.load_default()
+	theme = UiTheme.get_theme()
+	get_viewport().gui_embed_subwindows = false
+	get_viewport().transparent_bg = true
+	OS.low_processor_usage_mode = true
+	_parse_args()
+	_build()
+	_build_tray()
+	_apply_mode()
+	var m: SessionMachine = Session.machine
+	m.state_changed.connect(_on_state)
+	m.me_loaded.connect(_on_me)
+	m.settled.connect(_on_settled)
+	m.journal.connect(_on_journal)
+	m.failed.connect(func(code: String, msg: String) -> void: print("session: %s %s at %.1fs" % [code, msg, Time.get_ticks_msec() / 1000.0]))
+	_on_state(m.state)
+	Session.start()
+
+
+func _parse_args() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--mode=mini":
+			mode = WindowModes.Mode.MINI
+		elif arg.begins_with("--capture="):
+			_capture_path = arg.trim_prefix("--capture=")
+		elif arg.begins_with("--capture-after="):
+			for part: String in arg.trim_prefix("--capture-after=").split(","):
+				_capture_times.append(roundi(part.to_float() * 1000.0))
+	if not _capture_path.is_empty() and _capture_times.is_empty():
+		_capture_times.append(10000)
+
+
+# ------------------------------------------------------------------ building
+
+func _build() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	_band = ColorRect.new()
+	_band.color = BAND_COLOR
+	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_band)
+	_stage = Stage.new()
+	_stage.setup(art, data)
+	add_child(_stage)
+
+	_hud = PanelContainer.new()
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.09, 0.14, 0.85)
+	sb.border_color = Color(0.85, 0.75, 0.55, 0.9)
+	sb.set_border_width_all(1)
+	sb.set_content_margin_all(4)
+	_hud.add_theme_stylebox_override("panel", sb)
+	add_child(_hud)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	_hud.add_child(row)
+	var grip: TextureRect = TextureRect.new()
+	grip.texture = art.texture("icon/handle")
+	grip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	grip.tooltip_text = "符文旅團"
+	row.add_child(grip)
+	var col: VBoxContainer = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	_level_label = _small_label("Lv —")
+	col.add_child(_level_label)
+	_gold_label = _small_label("金幣 —")
+	col.add_child(_gold_label)
+	var net: HBoxContainer = HBoxContainer.new()
+	net.add_theme_constant_override("separation", 2)
+	col.add_child(net)
+	_net_icon = TextureRect.new()
+	_net_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	net.add_child(_net_icon)
+	_net_label = _small_label("")
+	_net_label.clip_text = false
+	net.add_child(_net_label)
+	_menu = MenuButton.new()
+	_menu.icon = art.texture("icon/menu")
+	_menu.tooltip_text = "選單"
+	_fill_menu(_menu.get_popup())
+	row.add_child(_menu)
+
+	_mini_bar = HBoxContainer.new()
+	_mini_bar.add_theme_constant_override("separation", 4)
+	add_child(_mini_bar)
+	var title: Label = _small_label("符文旅團")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_PASS
+	_mini_bar.add_child(title)
+	_opacity_btn = Button.new()
+	_opacity_btn.flat = true
+	_opacity_btn.add_theme_font_size_override("font_size", 10)
+	_opacity_btn.tooltip_text = "透明度"
+	_opacity_btn.pressed.connect(_cycle_opacity)
+	_mini_bar.add_child(_opacity_btn)
+	_through_btn = CheckButton.new()
+	_through_btn.text = "穿透"
+	_through_btn.add_theme_font_size_override("font_size", 10)
+	_through_btn.tooltip_text = "點擊穿透（只有上方列可點）"
+	_through_btn.toggled.connect(_set_click_through)
+	_mini_bar.add_child(_through_btn)
+
+
+func _small_label(t: String) -> Label:
+	var l: Label = Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_color_override("font_color", Color("f0e6d2"))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", 3)
+	l.clip_text = true
+	return l
+
+
+func _fill_menu(p: PopupMenu) -> void:
+	p.clear()
+	p.add_radio_check_item("工作列條", MenuId.STRIP)
+	p.add_radio_check_item("迷你浮窗", MenuId.MINI)
+	p.add_item("開啟面板", MenuId.PANEL)
+	p.add_check_item("暫停演出", MenuId.PAUSE)
+	p.add_separator()
+	p.add_item("離開", MenuId.QUIT)
+	if not p.id_pressed.is_connected(_on_menu):
+		p.id_pressed.connect(_on_menu)
+
+
+func _sync_menu(p: PopupMenu) -> void:
+	p.set_item_checked(p.get_item_index(MenuId.STRIP), mode == WindowModes.Mode.STRIP)
+	p.set_item_checked(p.get_item_index(MenuId.MINI), mode == WindowModes.Mode.MINI)
+	p.set_item_checked(p.get_item_index(MenuId.PAUSE), paused)
+
+
+## System tray via StatusIndicator (Godot 4.3+; Windows and macOS). The strip's menu
+## button offers the same items, so platforms without a tray lose nothing.
+func _build_tray() -> void:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_STATUS_INDICATOR):
+		print("tray: StatusIndicator not supported here; using the strip menu button")
+		return
+	var popup: PopupMenu = PopupMenu.new()
+	_fill_menu(popup)
+	add_child(popup)
+	var si: StatusIndicator = StatusIndicator.new()
+	si.icon = art.texture("icon/app")
+	si.tooltip = "符文旅團"
+	add_child(si)
+	si.menu = si.get_path_to(popup)
+	_tray = si
+
+
+# ------------------------------------------------------------------ modes
+
+func _apply_mode() -> void:
+	var w: Window = get_window()
+	var screen: int = w.current_screen
+	ui_scale = maxf(1.0, DisplayServer.screen_get_scale(screen))
+	var usable: Rect2i = DisplayServer.screen_get_usable_rect(screen)
+	w.borderless = true
+	w.always_on_top = true
+	w.transparent = true
+	w.unresizable = true
+	w.content_scale_factor = ui_scale
+	var rect: Rect2i
+	if mode == WindowModes.Mode.STRIP:
+		var logical: Rect2i = Rect2i(usable.position, Vector2i(roundi(usable.size.x / ui_scale), roundi(usable.size.y / ui_scale)))
+		var r: Rect2i = WindowModes.strip_rect(logical)
+		rect = Rect2i(usable.position.x, usable.end.y - roundi(r.size.y * ui_scale), usable.size.x, roundi(r.size.y * ui_scale))
+	else:
+		var px_size: Vector2i = Vector2i(roundi(WindowModes.MINI_SIZE.x * ui_scale), roundi(WindowModes.MINI_SIZE.y * ui_scale))
+		var margin: int = roundi(16 * ui_scale)
+		rect = Rect2i(usable.end - px_size - Vector2i(margin, margin), px_size)
+	w.size = rect.size
+	w.position = rect.position
+	_layout(Vector2(rect.size) / ui_scale)
+	_update_passthrough()
+	for p: PopupMenu in _menus():
+		_sync_menu(p)
+
+
+func _layout(view: Vector2) -> void:
+	# the root Control follows the window through its full-rect anchors
+	var strip: bool = mode == WindowModes.Mode.STRIP
+	_mini_bar.visible = not strip
+	modulate.a = 1.0 if strip else mini_opacity
+	if strip:
+		var hw: float = WindowModes.HANDLE_WIDTH
+		_band.position = Vector2(0, view.y - 30)
+		_band.size = Vector2(view.x - hw, 30)
+		_hud.position = Vector2(view.x - hw, 4)
+		_hud.size = Vector2(hw - 2, view.y - 8)
+		_stage.configure(Rect2(0, 0, view.x - hw - 8, view.y), 2.0)
+	else:
+		var bar: float = WindowModes.MINI_BAR
+		_mini_bar.position = Vector2(4, 0)
+		_mini_bar.size = Vector2(view.x - 8, bar)
+		_band.position = Vector2(0, 0)
+		_band.size = view
+		_band.color = Color(0.08, 0.07, 0.11, 0.8)
+		_hud.position = Vector2(view.x - 112, bar + 2)
+		_hud.size = Vector2(110, 64)
+		_stage.configure(Rect2(0, bar, view.x, view.y - bar - 6), 2.0)
+		_opacity_btn.text = "%d%%" % roundi(mini_opacity * 100)
+	if strip:
+		_band.color = BAND_COLOR
+
+
+func _update_passthrough() -> void:
+	var w: Window = get_window()
+	var poly: PackedVector2Array
+	if mode == WindowModes.Mode.STRIP:
+		poly = WindowModes.strip_passthrough(Vector2i(roundi(w.size.x / ui_scale), roundi(w.size.y / ui_scale)))
+	else:
+		poly = WindowModes.mini_passthrough(WindowModes.MINI_SIZE, mini_click_through)
+	var scaled: PackedVector2Array = PackedVector2Array()
+	for v: Vector2 in poly:
+		scaled.append(v * ui_scale)
+	w.mouse_passthrough_polygon = scaled
+
+
+func _set_mode(m: WindowModes.Mode) -> void:
+	mode = m
+	_apply_mode()
+
+
+func _cycle_opacity() -> void:
+	mini_opacity = WindowModes.next_opacity(mini_opacity)
+	_layout(size)
+
+
+func _set_click_through(on: bool) -> void:
+	mini_click_through = on
+	_update_passthrough()
+
+
+func _gui_input(event: InputEvent) -> void:
+	# mini window: drag it from anywhere that is not a button
+	if mode != WindowModes.Mode.MINI:
+		return
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		get_window().start_drag()
+
+
+func _menus() -> Array[PopupMenu]:
+	var out: Array[PopupMenu] = [_menu.get_popup()]
+	if _tray != null:
+		var p: PopupMenu = _tray.get_node_or_null(_tray.menu) as PopupMenu
+		if p != null:
+			out.append(p)
+	return out
+
+
+func _on_menu(id: int) -> void:
+	match id:
+		MenuId.STRIP:
+			_set_mode(WindowModes.Mode.STRIP)
+		MenuId.MINI:
+			_set_mode(WindowModes.Mode.MINI)
+		MenuId.PANEL:
+			_open_panel()
+		MenuId.PAUSE:
+			paused = not paused
+			_stage.paused = paused
+			_stage.visible = not paused
+			for p: PopupMenu in _menus():
+				_sync_menu(p)
+		MenuId.QUIT:
+			get_tree().quit()
+
+
+func _open_panel() -> void:
+	if _panel != null and is_instance_valid(_panel):
+		_panel.grab_focus()
+		return
+	_panel = PanelWindow.new()
+	add_child(_panel)
+	_panel.show_me(_me, data, ui_scale)
+	_show_centered(_panel)
+
+
+# ------------------------------------------------------------------ session
+
+func _on_state(s: SessionMachine.State) -> void:
+	print("net: %s at %.1fs" % [SessionMachine.State.keys()[s], Time.get_ticks_msec() / 1000.0])
+	match s:
+		SessionMachine.State.ONLINE:
+			_net_icon.texture = art.texture("icon/online")
+			_net_label.text = "線上"
+		SessionMachine.State.OFFLINE:
+			_net_icon.texture = art.texture("icon/offline")
+			_net_label.text = "離線中"
+		_:
+			_net_icon.texture = art.texture("icon/offline")
+			_net_label.text = "連線中…"
+
+
+func _on_me(me: Dictionary) -> void:
+	_me = me
+	var player: Dictionary = Js.dict(me, "player")
+	_show_numbers(Js.i(player, "level"), Js.i(player, "gold"))
+	_set_party(Js.arr(me, "party"))
+
+
+func _on_settled(response: Dictionary) -> void:
+	var st: Dictionary = Js.dict(response, "state")
+	_show_numbers(Js.i(st, "level"), Js.i(st, "gold"))
+	var party: Array = Js.arr(st, "party")
+	if not party.is_empty():
+		_set_party(party)
+	_stage.enqueue_settle(response)
+
+
+func _on_journal(summary: Dictionary) -> void:
+	var j: JournalWindow = JournalWindow.new()
+	add_child(j)
+	j.show_summary(summary, data, ui_scale)
+	_show_centered(j)
+
+
+## Separate OS windows (not popups: an always-on-top parent cannot have transient children).
+func _show_centered(w: Window) -> void:
+	var usable: Rect2i = DisplayServer.screen_get_usable_rect(get_window().current_screen)
+	w.position = usable.position + (usable.size - w.size) / 2
+	w.show()
+
+
+func _show_numbers(level: int, gold: int) -> void:
+	_level_label.text = "旅團 Lv %d" % level
+	_gold_label.text = "金幣 %d" % gold
+
+
+func _set_party(party: Array) -> void:
+	var members: Array[Dictionary] = Js.dicts(party)
+	members.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Js.i(a, "slot") < Js.i(b, "slot"))
+	var ids: Array[String] = []
+	for c: Dictionary in members:
+		ids.append(Js.s(c, "classId"))
+	if ids != _stage_party_ids:
+		_stage_party_ids = ids
+		_stage.set_party(ids)
+
+
+# ------------------------------------------------------------------ frame loop
+
+func _process(_delta: float) -> void:
+	var w: Window = get_window()
+	var target: int = FpsGovernor.target_fps(w.can_draw(), w.visible, paused)
+	if target != _fps:
+		_fps = target
+		Engine.max_fps = target
+	if not _capture_path.is_empty() and _capture_index < _capture_times.size() \
+			and Time.get_ticks_msec() >= _capture_times[_capture_index]:
+		_capture_index += 1
+		_capture()
+
+
+func _capture() -> void:
+	var path: String = _capture_path
+	if not path.is_absolute_path():
+		path = ProjectSettings.globalize_path("res://").path_join(path)
+	if _capture_index > 1:
+		path = "%s-%d.png" % [path.trim_suffix(".png"), _capture_index]
+	var err: Error = _save_window(get_viewport(), path)
+	for c: Node in get_children():
+		var j: JournalWindow = c as JournalWindow
+		if j != null:
+			_save_window(j, "%s-journal.png" % path.trim_suffix(".png"))
+	if _capture_index >= _capture_times.size():
+		get_tree().quit(0 if err == OK else 1)
+
+
+func _save_window(vp: Viewport, path: String) -> Error:
+	var img: Image = vp.get_texture().get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	# the window is transparent: put it on a desktop-like backdrop so the PNG is readable
+	var out: Image = Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	out.fill(CAPTURE_BACKDROP)
+	out.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
+	var err: Error = out.save_png(path)
+	print("capture: %s (%s) %dx%d net=%s" % [path, error_string(err), out.get_width(), out.get_height(), _net_label.text])
+	return err

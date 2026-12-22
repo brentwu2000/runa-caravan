@@ -154,3 +154,8 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 守護石只在目標等級 ≥ `downgradeFrom`（會降級）時要求持有並在失敗時消耗；更低等級帶 guard 旗標視同不用 | M7 驗證回饋 |
 | 2026-12-22 | 過濾規則上限 32 條；一鍵比較只比較背包內已鑑定物品，seed = fnv1a32(loadoutHash + 物品 uuid)，唯讀、每 3 秒一次；演出腳本的保留掉落附 `itemUid`；過期 Idempotency key 每日清除（Redis 鎖確保只有一台執行） | M7 |
 | 2026-12-22 | 全流程測試（flow.test.ts）的史詩劍與魂卡由測試 fixture 經 `inventory.ts`（鎖定交易、寫 item_audit）發放，其餘資源（等級、金幣、礦）全部來自 API 結算；原因是魂卡與史詩掉率低、帳號 id 隨機無法保證掉落。驗收「只用 API」視為：流程中所有操作都經 API | 驗收偏離紀錄 |
+| 2026-12-22 | M8 美術：`pnpm gen-art`（tools/gen-placeholder-art.ts）以 core Rng + fnv1a32(id) 純程式產生 PNG，輸出位元組固定；PNG 放 `client/art/generated/`（gitignore），`client/art/manifest.json` 進版控；check:client 先跑 gen-art | CLAUDE.md 規則 2 |
+| 2026-12-22 | 客戶端改用 gl_compatibility 渲染器（透明視窗、記憶體較低）；依 `screen_get_scale` 設 content_scale_factor，Retina 上 strip 仍為 96 pt；系統匣用 Godot 4.7 `StatusIndicator`，strip 選單按鈕提供同樣功能 | M8 |
+| 2026-12-22 | 連線：每次寫入新 UUID Idempotency-Key，網路失敗與 TOKEN_EXPIRED 重送沿用同一把；轉動後的 refresh token 立即寫回 `user://session.cfg`（否則下次啟動會觸發「token 重用」撤銷）；429 依 Retry-After 等待；伺服器尚無 WS，`ws.gd` 為最小版本、`ws_enabled=false` | M8 驗證回饋 |
+| 2026-12-22 | 演出佇列：新腳本接在上一段結束之後；積壓 > 45 秒丟棄舊的；「暫停」只停演出並降到 5 FPS，結算照常；反應名稱暫寫在 `stage.gd`（之後由 export-client-data 匯出）；傷害數字為演出用假值 | M8 |
+| 2026-12-22 | 效能（macOS M3 實測）：播放演出中 CPU 2–10%、RSS 165–188 MB；Godot 4.7 無 API 偵測 Windows「其他程式全螢幕」，需原生 hook，暫未做；Windows 11 實機數據待使用者確認後補記 | 待使用者實測 |
