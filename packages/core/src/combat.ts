@@ -2,8 +2,8 @@
 // randomness goes through `rng`: same seed + same inputs give the same result. Pure: no
 // clock, no I/O. Ported from archive/godot-m5 combat.gd.
 //
-// Scope notes: drops are M4 — kills count `lootRolls` / `extraLootRolls` and call the
-// optional `hooks` so loot can attach later. MVPs are a server-wide event (GDD 6.5): they
+// Scope notes: kills count `lootRolls` / `extraLootRolls` and call the optional `hooks`;
+// loot attaches through lootHooks.ts (M4). MVPs are a server-wide event (GDD 6.5): they
 // never spawn on a timer here; the caller uses spawnBoss(monsterId).
 //
 // Events ({ type, t, ... }) queue in an internal list (drainEvents()); types: hit, miss,

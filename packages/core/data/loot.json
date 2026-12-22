@@ -63,6 +63,7 @@
   "identifyGoldPerIlvl": 50,
   "maxSockets": 3,
   "socketMinRarity": "epic",
+  "bindOnIdentifyFrom": "epic",
   "materialId": "refine_ore",
   "refine": {
     "maxLevel": 10,

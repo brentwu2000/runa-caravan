@@ -821,6 +821,8 @@ export const LootConfig = z.strictObject({
   identifyGoldPerIlvl: nonNeg,
   maxSockets: int.min(0).max(3),
   socketMinRarity: Rarity,
+  /** Identifying an item of this rarity or better makes it account-bound (ROADMAP M4). */
+  bindOnIdentifyFrom: Rarity,
   materialId: str,
   refine: z
     .strictObject({

@@ -135,5 +135,15 @@ for (const r of runs) {
 console.log(
   `${'median'.padEnd(8)}${pad(fix(median.kills, 0), 10)}${pad(fix(median.xp, 0), 11)}${pad(fix(median.gold, 0), 10)}${pad(fix(median.deaths, 2), 9)}${pad(fix(median.wipes, 2), 7)}`,
 );
-console.log('drops: not simulated until M4 (lootRolls counted in the JSON)');
+const RARITY_ORDER = data.loot.rarities.map((r) => r.id);
+for (const r of runs) {
+  const l = r.loot;
+  const by = RARITY_ORDER.filter((id) => (l.byRarity[id] ?? 0) > 0)
+    .map((id) => `${id} ${l.byRarity[id] ?? 0}`)
+    .join(', ');
+  const sec = (s: number): string => (s < 0 ? '-' : `${s.toFixed(0)}s`);
+  console.log(
+    `seed ${r.seed} drops {${by}} cards ${l.cards} runes ${l.runes} ore ${l.materials} legendaries ${JSON.stringify(l.legendaries)} first-legendary ${sec(l.firstLegendarySec)} first-card ${sec(l.firstCardSec)} pity ${r.endPity}`,
+  );
+}
 console.log(`json: ${outPath}`);

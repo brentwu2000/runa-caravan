@@ -2,7 +2,8 @@
 // arguments, reads the gear presets (tools/sim_gear.json) and writes the output.
 // Unlike efficiency, the sim lets characters level up and auto-build (promotion to the
 // planned class, auto-allocate, auto-learn) and re-equips level-scaled gear every minute.
-// Ported from archive/godot-m5 sim_runner.gd. Drops are M4: not counted here yet.
+// Ported from archive/godot-m5 sim_runner.gd. Drops are rolled through lootHooks (M4) and
+// tallied in `loot`; dropped items are not equipped (gear stays the preset).
 import {
   autoAllocateAttributes,
   autoLearnSkills,
@@ -13,6 +14,7 @@ import {
 } from './character.js';
 import { Combat, type CombatTotals } from './combat.js';
 import type { GameData } from './data.js';
+import { emptyDropSummary, lootHooks, tallyDrops, type DropSummary } from './lootHooks.js';
 import { z } from 'zod';
 import { Effect, Slot } from './schemas.js';
 
@@ -37,6 +39,8 @@ export interface SimOptions {
   level: number;
   /** Gear preset name ('' or unknown = no gear). */
   gear: string;
+  /** Starting legendary pity (default 0). */
+  pity?: number;
 }
 
 export interface SimHour {
@@ -46,6 +50,7 @@ export interface SimHour {
   deaths: number;
   wipes: number;
   lootRolls: number;
+  items: number;
 }
 
 export interface SimResult {
@@ -60,6 +65,9 @@ export interface SimResult {
   totals: CombatTotals;
   perHour: { kills: number; xp: number; gold: number; deaths: number; wipes: number };
   hourly: SimHour[];
+  loot: DropSummary;
+  /** Legendary pity counter at the end. */
+  endPity: number;
 }
 
 /** A member at `level`: promoted when allowed, auto-allocated, auto-learned, equipped. */
@@ -105,8 +113,9 @@ export function equipPreset(data: GameData, ch: Character, preset?: GearPreset):
   }
 }
 
-function hourOf(t: CombatTotals): SimHour {
+function hourOf(t: CombatTotals, loot: DropSummary): SimHour {
   return {
+    items: loot.items,
     kills: t.kills,
     xp: t.xp,
     gold: t.gold,
@@ -119,15 +128,18 @@ function hourOf(t: CombatTotals): SimHour {
 export function runSim(data: GameData, opts: SimOptions, presets: GearPresets): SimResult {
   const preset = presets[opts.gear];
   const members = opts.party.map((id) => buildMember(data, id, opts.level, preset));
+  const loot = emptyDropSummary();
+  const lootState = { pity: opts.pity ?? 0 };
   const combat = new Combat(data, opts.seed, opts.map, members, {
     plans: opts.party,
     recordEvents: false,
     retreatOnWipe: false,
+    hooks: lootHooks(data, lootState, (drops, c) => tallyDrops(loot, drops, c.time)),
   });
   const tickRate = data.combat.tickRate;
   const totalTicks = Math.round(opts.hours * 3600 * tickRate);
   const hourly: SimHour[] = [];
-  let last = hourOf(combat.totals);
+  let last = hourOf(combat.totals, loot);
   const levels = members.map((ch) => ch.level);
   for (let t = 1; t <= totalTicks; t++) {
     combat.step();
@@ -142,7 +154,7 @@ export function runSim(data: GameData, opts: SimOptions, presets: GearPresets): 
       });
     }
     if (t % (3600 * tickRate) === 0 || t === totalTicks) {
-      const now = hourOf(combat.totals);
+      const now = hourOf(combat.totals, loot);
       hourly.push({
         kills: now.kills - last.kills,
         xp: now.xp - last.xp,
@@ -150,6 +162,7 @@ export function runSim(data: GameData, opts: SimOptions, presets: GearPresets): 
         deaths: now.deaths - last.deaths,
         wipes: now.wipes - last.wipes,
         lootRolls: now.lootRolls - last.lootRolls,
+        items: now.items - last.items,
       });
       last = now;
     }
@@ -174,5 +187,7 @@ export function runSim(data: GameData, opts: SimOptions, presets: GearPresets): 
       wipes: tot.wipes / h,
     },
     hourly,
+    loot: JSON.parse(JSON.stringify(loot)) as DropSummary,
+    endPity: lootState.pity,
   };
 }
