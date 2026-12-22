@@ -93,6 +93,11 @@ export class Combatant {
   reviveAt = -1;
   expireAt = -1;
   isSummon = false;
+  /** uid of the unit that summoned this one (-1 = none); its damage counts for the owner. */
+  ownerUid = -1;
+  /** Damage this unit (and its summons) dealt / took this fight (quick compare). */
+  dealt = 0;
+  taken = 0;
   hasConditional = false;
   lowHpState = false;
 

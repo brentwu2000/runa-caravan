@@ -4,7 +4,7 @@
 // everything else (levels, gold, ore) comes from idle settlements.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grant } from './fixtures.js';
-import { call, createTestApp, guest, type Session, type TestApp } from './helpers.js';
+import { call, createTestApp, errorCode, guest, type Session, type TestApp } from './helpers.js';
 
 interface Item {
   id: string;
@@ -22,7 +22,14 @@ interface Me {
     materials: Record<string, number>;
     stateVersion: number;
   };
-  party: { id: string; classId: string; level: number; equipment: Item[] }[];
+  party: {
+    id: string;
+    classId: string;
+    level: number;
+    attributePoints: number;
+    skillPoints: number;
+    equipment: Item[];
+  }[];
   bag: Item[];
 }
 
@@ -54,6 +61,8 @@ describe('full flow through the API', () => {
     }
     let st = await me(s);
     expect(st.party.every((c) => c.level >= 10)).toBe(true);
+    // unspent points are served (the client shows them, never computes them)
+    expect(st.party.every((c) => c.skillPoints > 0 && c.attributePoints >= 0)).toBe(true);
     expect(st.player.gold).toBeGreaterThan(0);
 
     // 3. class change (right after a settlement)
@@ -106,9 +115,68 @@ describe('full flow through the API', () => {
     t.clock.advance(600);
     const next = await api(s, 'POST', '/v1/idle/settle');
     expect(
-      next.json<{ summary: { requestedMapId: string; kills: number } }>().summary,
+      next.json<{ summary: { requestedMapId: string; kills: number; canClear: boolean } }>()
+        .summary,
     ).toMatchObject({
       requestedMapId: 'wheatfield_2',
+      canClear: expect.any(Boolean),
     });
+  });
+});
+
+describe('stuck hint (GDD 5.5)', () => {
+  it('a party that cannot clear its map gets canClear=false and a stuckReason', async () => {
+    const s = await guest(t);
+    // fixture: a fresh Lv 1 party parked on a Lv 25-30 boss map (map unlocks need levels
+    // that settlement time cannot give quickly); the settlement itself goes through the API
+    await t.db.player.update({
+      where: { accountId: s.accountId },
+      data: { mapId: 'mossgrove_hollow', unlockedMaps: ['wheatfield_1', 'mossgrove_hollow'] },
+    });
+    t.clock.advance(600);
+    const res = await api(s, 'POST', '/v1/idle/settle');
+    const summary = res.json<{
+      summary: { requestedMapId: string; canClear: boolean; stuckReason?: string };
+    }>().summary;
+    expect(summary.requestedMapId).toBe('mossgrove_hollow');
+    expect(summary.canClear).toBe(false);
+    expect(['low_damage', 'burst_death', 'resist_gap']).toContain(summary.stuckReason);
+  });
+});
+
+describe('POST /v1/idle/mvp-auto (GDD 6.5)', () => {
+  it('stores the switch (default off), returns it in /me, replays by key, rejects bad bodies', async () => {
+    const s = await guest(t);
+    const before = (await api(s, 'GET', '/v1/me')).json<{
+      player: { mvpAutoGo: boolean; stateVersion: number };
+    }>().player;
+    expect(before.mvpAutoGo).toBe(false);
+
+    for (const body of [{}, { enabled: 'yes' }, { enabled: true, extra: 1 }]) {
+      const bad = await call(t, s, 'POST', '/v1/idle/mvp-auto', body);
+      expect(bad.statusCode, JSON.stringify(body)).toBe(400);
+      expect(errorCode(bad)).toBe('VALIDATION_ERROR');
+    }
+
+    // a preference, not a loadout change: no settle gate
+    t.clock.advance(3600);
+    const key = '0b7e4c1a-2d3f-4e5a-9b6c-7d8e9f0a1b2c';
+    const on = await call(t, s, 'POST', '/v1/idle/mvp-auto', { enabled: true }, key);
+    expect(on.statusCode, on.body).toBe(200);
+    expect(on.json()).toEqual({ stateVersion: before.stateVersion + 1, mvpAutoGo: true });
+    const replay = await call(t, s, 'POST', '/v1/idle/mvp-auto', { enabled: true }, key);
+    expect(replay.headers['idempotent-replayed']).toBe('true');
+    const conflict = await call(t, s, 'POST', '/v1/idle/mvp-auto', { enabled: false }, key);
+    expect(conflict.statusCode).toBe(422);
+
+    const after = (await api(s, 'GET', '/v1/me')).json<{
+      player: { mvpAutoGo: boolean; stateVersion: number };
+    }>().player;
+    expect(after).toMatchObject({ mvpAutoGo: true, stateVersion: before.stateVersion + 1 });
+    // setting the current value changes nothing
+    const same = await api(s, 'POST', '/v1/idle/mvp-auto', { enabled: true });
+    expect(same.json()).toEqual({ stateVersion: before.stateVersion + 1, mvpAutoGo: true });
+    const off = await api(s, 'POST', '/v1/idle/mvp-auto', { enabled: false });
+    expect(off.json()).toEqual({ stateVersion: before.stateVersion + 2, mvpAutoGo: false });
   });
 });

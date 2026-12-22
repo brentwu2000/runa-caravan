@@ -80,7 +80,7 @@ function canonicalItem(item: ItemInstance): ItemInstance {
  * The combat-relevant part of a character as a fresh deep copy: class, level, attribute
  * points, learned skills (level > 0), rune slots (order kept: element conversion is
  * last-wins), equipment combat fields (baseId, atk/matk/def/mdef, refine, effects, cards),
- * buffs and account bonus effects. Dropped: xp, item uid / sockets and anything else.
+ * buffs, account bonus effects and the auto-cast order. Dropped: xp, item uid / sockets and anything else.
  * Unordered lists (item effects, cards, buffs, bonus effects) are sorted, so equivalent
  * loadouts hash and simulate identically.
  */
@@ -110,6 +110,9 @@ export function canonicalCharacter(ch: Character): Character {
     buffs: [],
     bonusEffects: sortedByJson(ch.bonusEffects),
   };
+  // the player's auto-cast order changes the fight; left out when unset (default bar) so
+  // the hash of a loadout without one stays the same
+  if (ch.autoCast !== undefined && ch.autoCast.length > 0) out.autoCast = [...ch.autoCast];
   return JSON.parse(JSON.stringify(out)) as Character;
 }
 

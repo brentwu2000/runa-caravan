@@ -1,0 +1,472 @@
+class_name PanelModel
+extends RefCounted
+## The panel's display cache of the server state (ARCHITECTURE 2: the server is the
+## authority; this only mirrors GET /me and applies write responses). Nothing here
+## computes a game result: no costs, rates or rolls; unspent points come from the server.
+
+signal changed
+
+const RARITY_NAMES: Dictionary = {
+	"common": "普通", "magic": "魔法", "rare": "稀有", "epic": "史詩",
+	"legendary": "傳說", "mythic": "神話", "ancient": "遠古",
+}
+const SLOTS: Array[String] = ["weapon", "offhand", "head", "body", "gloves", "boots", "belt", "amulet", "ring"]
+const SLOT_NAMES: Dictionary = {
+	"weapon": "武器", "offhand": "副手", "head": "頭部", "body": "身體", "gloves": "手套",
+	"boots": "鞋子", "belt": "腰帶", "amulet": "項鍊", "ring": "戒指",
+}
+const ATTRIBUTES: Array[String] = ["str", "agi", "vit", "int", "dex", "luk"]
+const ATTRIBUTE_NAMES: Dictionary = {
+	"str": "力量", "agi": "敏捷", "vit": "體質", "int": "智力", "dex": "靈巧", "luk": "幸運",
+}
+const MATERIAL_NAMES: Dictionary = {
+	"refine_ore": "精煉礦", "soulCrystal": "魂晶", "diamondChisel": "鑽石鑿",
+	"identifyScroll": "鑑定卷軸", "guardStone": "守護石",
+}
+const STUCK_TEXT: Dictionary = {
+	"low_damage": ["傷害不足：王戰超過 120 秒還打不倒", "精煉或更換武器、把點數配在主要攻擊屬性、學習傷害技能"],
+	"burst_death": ["隊員在 2 秒內從滿血被打倒", "提高體質、換上防具或回復類魂卡"],
+	"resist_gap": ["受到的傷害大多來自同一種元素", "換上對應元素抗性的裝備或魂卡"],
+}
+
+var loaded: bool = false
+var account_id: String = ""
+var display_name: String = ""
+var level: int = 0
+var gold: int = 0
+var map_id: String = ""
+var unlocked_maps: Array[String] = []
+var state_version: int = 0
+var bag_capacity: int = 0
+var auto_build: bool = false
+## GDD 6.5 "go to the MVP when it appears" (the MVP event itself arrives in M10).
+var mvp_auto_go: bool = false
+var filter_rules: Array = []
+var materials: Dictionary = {}
+var runes: Dictionary = {}
+var cards: Dictionary = {}
+var party: Array[Dictionary] = []
+var bag: Array[Dictionary] = []
+## Summary of the latest settlement seen (fallback / canClear / stuckReason).
+var last_summary: Dictionary = {}
+
+
+static func from_me(me: Dictionary) -> PanelModel:
+	var m: PanelModel = PanelModel.new()
+	m.load_me(me)
+	return m
+
+
+func load_me(me: Dictionary) -> void:
+	var acc: Dictionary = Js.dict(me, "account")
+	account_id = Js.s(acc, "id")
+	display_name = Js.s(acc, "displayName")
+	var p: Dictionary = Js.dict(me, "player")
+	level = Js.i(p, "level")
+	gold = Js.i(p, "gold")
+	map_id = Js.s(p, "mapId")
+	unlocked_maps = Js.strings(Js.arr(p, "unlockedMaps"))
+	state_version = Js.i(p, "stateVersion")
+	bag_capacity = Js.i(p, "bagCapacity")
+	auto_build = Js.b(p, "autoBuild")
+	mvp_auto_go = Js.b(p, "mvpAutoGo")
+	filter_rules = Js.arr(p, "filterRules").duplicate(true)
+	materials = Js.dict(p, "materials").duplicate()
+	runes = Js.dict(p, "runes").duplicate()
+	cards = Js.dict(me, "cards").duplicate(true)
+	party = Js.dicts(Js.arr(me, "party").duplicate(true))
+	party.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Js.i(a, "slot") < Js.i(b, "slot"))
+	bag = Js.dicts(Js.arr(me, "bag").duplicate(true))
+	loaded = true
+	changed.emit()
+
+
+# ------------------------------------------------------------------ lookups
+
+func member(character_id: String) -> Dictionary:
+	for c: Dictionary in party:
+		if Js.s(c, "id") == character_id:
+			return c
+	return {}
+
+
+func member_index(character_id: String) -> int:
+	for i: int in party.size():
+		if Js.s(party[i], "id") == character_id:
+			return i
+	return -1
+
+
+## A bag or equipped item by id ({} when unknown).
+func find_item(item_id: String) -> Dictionary:
+	for it: Dictionary in bag:
+		if Js.s(it, "id") == item_id:
+			return it
+	for c: Dictionary in party:
+		for it: Dictionary in Js.dicts(Js.arr(c, "equipment")):
+			if Js.s(it, "id") == item_id:
+				return it
+	return {}
+
+
+func equipped(character_id: String, slot: String) -> Dictionary:
+	for it: Dictionary in Js.dicts(Js.arr(member(character_id), "equipment")):
+		if Js.s(it, "slot") == slot:
+			return it
+	return {}
+
+
+## Every item of the player (bag first, then the party's equipment).
+func all_items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = bag.duplicate()
+	for c: Dictionary in party:
+		out.append_array(Js.dicts(Js.arr(c, "equipment")))
+	return out
+
+
+func material(key: String) -> int:
+	return Js.i(materials, key)
+
+
+## Owned runes minus those slotted anywhere in the party (runes are owned, not consumed).
+func free_runes() -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in runes.keys():
+		out[id] = Js.i(runes, id)
+	for c: Dictionary in party:
+		var sr: Dictionary = Js.dict(c, "skillRunes")
+		for sid: String in sr.keys():
+			for rid: String in Js.strings(Js.arr(sr, sid)):
+				out[rid] = Js.i(out, rid) - 1
+	return out
+
+
+func loose_cards(card_id: String) -> int:
+	return Js.i(Js.dict(cards, card_id), "count")
+
+
+# ------------------------------------------------------------------ applying responses
+
+## PartyResponse / ClassChangeResponse / SkillsResponse: the changed member (with its
+## equipment) and gold. Items that left the member's equipment are back in the bag;
+## items that joined it left the bag.
+func apply_party(body: Dictionary) -> void:
+	if body.has("gold"):
+		gold = Js.i(body, "gold")
+	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	var ch: Dictionary = Js.dict(body, "character")
+	if ch.is_empty():
+		changed.emit()
+		return
+	var idx: int = member_index(Js.s(ch, "id"))
+	var old_eq: Array[Dictionary] = [] if idx < 0 else Js.dicts(Js.arr(party[idx], "equipment"))
+	var new_eq: Array[Dictionary] = Js.dicts(Js.arr(ch, "equipment"))
+	var new_ids: Array[String] = []
+	for it: Dictionary in new_eq:
+		new_ids.append(Js.s(it, "id"))
+		_remove_from_bag(Js.s(it, "id"))
+	for it: Dictionary in old_eq:
+		if not new_ids.has(Js.s(it, "id")):
+			var back: Dictionary = it.duplicate(true)
+			back["location"] = "inventory"
+			back["characterId"] = null
+			bag.append(back)
+	if idx < 0:
+		party.append(ch.duplicate(true))
+	else:
+		party[idx] = ch.duplicate(true)
+	changed.emit()
+
+
+## StatsResponse: character and autoBuild are both optional.
+func apply_stats(body: Dictionary) -> void:
+	if body.has("autoBuild"):
+		auto_build = Js.b(body, "autoBuild")
+	apply_party(body)
+
+
+## ItemWriteResponse (identify / refine / reforge / socket): the new item, gold, materials;
+## socket also returns the changed card records.
+func apply_item(body: Dictionary) -> void:
+	var item: Dictionary = Js.dict(body, "item")
+	var id: String = Js.s(item, "id")
+	for i: int in bag.size():
+		if Js.s(bag[i], "id") == id:
+			bag[i] = item.duplicate(true)
+	for c: Dictionary in party:
+		var eq: Array = Js.arr(c, "equipment")
+		for i: int in eq.size():
+			var it: Dictionary = eq[i]
+			if Js.s(it, "id") == id:
+				eq[i] = item.duplicate(true)
+	if body.has("gold"):
+		gold = Js.i(body, "gold")
+	if body.has("materials"):
+		materials = Js.dict(body, "materials").duplicate()
+	_merge_cards(Js.dict(body, "cards"))
+	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	changed.emit()
+
+
+func apply_salvage(body: Dictionary) -> void:
+	for id: String in Js.strings(Js.arr(body, "salvagedItemIds")):
+		_remove_from_bag(id)
+	materials = Js.dict(body, "materials").duplicate()
+	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	changed.emit()
+
+
+func apply_filter(body: Dictionary) -> void:
+	filter_rules = Js.arr(body, "rules").duplicate(true)
+	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	changed.emit()
+
+
+func apply_cards(body: Dictionary) -> void:
+	_merge_cards(Js.dict(body, "cards"))
+	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	changed.emit()
+
+
+func apply_mvp_auto(body: Dictionary) -> void:
+	mvp_auto_go = Js.b(body, "mvpAutoGo", mvp_auto_go)
+	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	changed.emit()
+
+
+func apply_map(body: Dictionary) -> void:
+	map_id = Js.s(body, "mapId", map_id)
+	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	changed.emit()
+
+
+## SettleResponse: state deltas (members without equipment, new / destroyed items,
+## changed card records) plus the summary for the map hint.
+func apply_settle(body: Dictionary) -> void:
+	var st: Dictionary = Js.dict(body, "state")
+	if st.is_empty():
+		return
+	level = Js.i(st, "level", level)
+	gold = Js.i(st, "gold", gold)
+	map_id = Js.s(st, "mapId", map_id)
+	unlocked_maps = Js.strings(Js.arr(st, "unlockedMaps"))
+	materials = Js.dict(st, "materials").duplicate()
+	runes = Js.dict(st, "runes").duplicate()
+	state_version = maxi(state_version, Js.i(st, "stateVersion"))
+	for c: Dictionary in Js.dicts(Js.arr(st, "party")):
+		var idx: int = member_index(Js.s(c, "id"))
+		var merged: Dictionary = c.duplicate(true)
+		merged["equipment"] = [] if idx < 0 else Js.arr(party[idx], "equipment")
+		if idx < 0:
+			party.append(merged)
+		else:
+			party[idx] = merged
+	for id: String in Js.strings(Js.arr(st, "destroyedItemIds")):
+		_remove_from_bag(id)
+	for it: Dictionary in Js.dicts(Js.arr(st, "newItems")):
+		if find_item(Js.s(it, "id")).is_empty():
+			bag.append(it.duplicate(true))
+	_merge_cards(Js.dict(st, "cards"))
+	last_summary = Js.dict(body, "summary").duplicate(true)
+	changed.emit()
+
+
+func _remove_from_bag(id: String) -> void:
+	for i: int in range(bag.size() - 1, -1, -1):
+		if Js.s(bag[i], "id") == id:
+			bag.remove_at(i)
+
+
+func _merge_cards(changed_cards: Dictionary) -> void:
+	for id: String in changed_cards.keys():
+		cards[id] = Js.dict(changed_cards, id).duplicate()
+
+
+# ------------------------------------------------------------------ view models
+
+static func rarity_name(rarity: String) -> String:
+	return RARITY_NAMES.get(rarity, rarity)
+
+
+static func slot_name(slot: String) -> String:
+	return SLOT_NAMES.get(slot, slot)
+
+
+## "+3 鐵劍" / "未鑑定的 鐵劍" / legendary name.
+static func item_title(item: Dictionary, names: ClientData) -> String:
+	var base: String = names.name_of("items", Js.s(item, "baseId"))
+	var leg: String = Js.s(item, "legendaryId")
+	if not leg.is_empty():
+		base = names.name_of("legendaries", leg)
+	var t: String = base
+	var r: int = Js.i(item, "refine")
+	if r > 0:
+		t = "+%d %s" % [r, t]
+	if not Js.b(item, "identified", true):
+		t = "未鑑定的 %s" % t
+	return t
+
+
+## One line for lists: title, rarity, ilvl, sockets.
+static func item_line(item: Dictionary, names: ClientData) -> String:
+	var s: String = "%s【%s】iLv %d" % [item_title(item, names), rarity_name(Js.s(item, "rarity")), Js.i(item, "ilvl")]
+	var sockets: int = Js.i(item, "sockets")
+	if sockets > 0:
+		s += "  孔 %d/%d" % [Js.arr(item, "cards").size(), sockets]
+	return s
+
+
+## Detail lines of an item (affix texts from affixes.json with the server's values).
+static func item_details(item: Dictionary, names: ClientData) -> Array[String]:
+	var out: Array[String] = []
+	out.append("%s・%s・iLv %d" % [rarity_name(Js.s(item, "rarity")), slot_name(Js.s(item, "slot")), Js.i(item, "ilvl")])
+	if not Js.b(item, "identified", true):
+		out.append("（未鑑定：詞綴隱藏）")
+	for a: Dictionary in Js.dicts(Js.arr(item, "affixes")):
+		out.append("・" + affix_text(a, names))
+	var leg: String = Js.s(item, "legendaryId")
+	if not leg.is_empty():
+		out.append("★ " + Js.s(names.record("legendaries", leg), "text"))
+	var sockets: int = Js.i(item, "sockets")
+	if sockets > 0:
+		var cs: Array[String] = []
+		for c: Dictionary in Js.dicts(Js.arr(item, "cards")):
+			cs.append(names.name_of("cards", Js.s(c, "id")) + ("（金）" if Js.b(c, "gold") else ""))
+		for _i: int in range(cs.size(), sockets):
+			cs.append("空孔")
+		out.append("孔：" + "、".join(cs))
+	if Js.b(item, "bound"):
+		out.append("帳號綁定")
+	return out
+
+
+static func affix_text(affix: Dictionary, names: ClientData) -> String:
+	var tmpl: String = Js.s(names.record("affixes", Js.s(affix, "id")), "text", Js.s(affix, "id") + " {v}")
+	var v: float = Js.f(affix, "value")
+	# "{v}%" templates carry fractions (0.05 = 5 %): display formatting only
+	if tmpl.contains("{v}%"):
+		v *= 100.0
+	var shown: String = str(roundi(v)) if is_equal_approx(v, roundf(v)) else "%.1f" % v
+	return tmpl.replace("{v}", shown)
+
+
+## Class ids from the member's class up to the starter class.
+static func class_chain(class_id: String, names: ClientData) -> Array[String]:
+	var out: Array[String] = []
+	var id: String = class_id
+	while not id.is_empty() and not out.has(id):
+		out.append(id)
+		id = Js.s(names.record("classes", id), "parentId")
+	return out
+
+
+## Classes the member can change into next (display; the server validates).
+static func next_classes(class_id: String, names: ClientData) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c: Dictionary in names.rows("classes"):
+		if Js.s(c, "parentId") == class_id:
+			out.append(c)
+	return out
+
+
+## Skills of the member's class chain in data order.
+static func class_skills(class_id: String, names: ClientData) -> Array[Dictionary]:
+	var chain: Array[String] = class_chain(class_id, names)
+	var out: Array[Dictionary] = []
+	for s: Dictionary in names.rows("skills"):
+		if chain.has(Js.s(s, "classId")):
+			out.append(s)
+	return out
+
+
+## Quick compare result (GDD 9.6, POST /sim/preview): the member's own DPS and damage
+## taken per second against the training target; a null change shows "無法比較".
+static func compare_text(b: Dictionary, names: ClientData) -> String:
+	var lines: Array[String] = [
+		"對「%s」模擬 %d 秒（%s，只計這位隊員）：" % [
+			names.name_of("monsters", Js.s(b, "targetId")), roundi(Js.f(b, "seconds")), slot_name(Js.s(b, "slot")),
+		],
+		"DPS %.1f → %.1f（%s）" % [Js.f(b, "dpsBefore"), Js.f(b, "dpsAfter"), change_text(b, "dpsChangePct")],
+	]
+	if Js.f(b, "takenBefore") <= 0.0 and Js.f(b, "takenAfter") <= 0.0:
+		lines.append("承受傷害：沒有被攻擊，無法比較")
+	else:
+		lines.append("承受傷害 %.1f → %.1f /秒（%s）" % [Js.f(b, "takenBefore"), Js.f(b, "takenAfter"), change_text(b, "takenChangePct")])
+	return "\n".join(lines)
+
+
+## "+12.3%", or "無法比較" when the server sent null (nothing to compare against).
+static func change_text(b: Dictionary, key: String) -> String:
+	var v: Variant = b.get(key, null)
+	if not (v is float or v is int):
+		return "無法比較"
+	return "%+.1f%%" % Js.f(b, key)
+
+
+## GDD 4.2: how many active skills the auto-cast bar holds (exported from combat.json;
+## layout only, the server validates the order).
+static func auto_cast_slots(names: ClientData) -> int:
+	return Js.i(names.record("ui", "autoCast"), "maxSkills", 4)
+
+
+## The member's auto-cast bar (GDD 4.2) as the server reports it (`skillBar`, the player's
+## order or the default one).
+static func auto_cast_order(member_dict: Dictionary) -> Array[String]:
+	return Js.strings(Js.arr(member_dict, "skillBar"))
+
+
+## Learned active skills of the member that are not on the bar (skill-table order).
+static func off_bar_skills(member_dict: Dictionary, names: ClientData) -> Array[String]:
+	var learned: Dictionary = Js.dict(member_dict, "skills")
+	var bar: Array[String] = auto_cast_order(member_dict)
+	var out: Array[String] = []
+	for s: Dictionary in class_skills(Js.s(member_dict, "classId"), names):
+		var id: String = Js.s(s, "id")
+		if Js.s(s, "kind") == "active" and Js.i(learned, id) > 0 and not bar.has(id):
+			out.append(id)
+	return out
+
+
+## The bar with entry `index` moved by `delta` (-1 up, +1 down); unchanged copy when the
+## move leaves the bar.
+static func moved(order: Array[String], index: int, delta: int) -> Array[String]:
+	var out: Array[String] = order.duplicate()
+	var to: int = index + delta
+	if index < 0 or index >= out.size() or to < 0 or to >= out.size():
+		return out
+	var tmp: String = out[index]
+	out[index] = out[to]
+	out[to] = tmp
+	return out
+
+
+static func rune_slots(skill: Dictionary) -> int:
+	if Js.s(skill, "kind") != "active":
+		return 0
+	return Js.i(skill, "runeSlots", 2)
+
+
+## Map hint (GDD 5.5) from the latest settlement summary; [] when there is nothing to say.
+static func stuck_hint(summary: Dictionary, names: ClientData) -> Array[String]:
+	if summary.is_empty():
+		return []
+	var out: Array[String] = []
+	var requested: String = Js.s(summary, "requestedMapId")
+	var can_clear: bool = Js.b(summary, "canClear", true)
+	if Js.b(summary, "fallback"):
+		var settled_on: String = Js.s(summary, "mapId")
+		if settled_on.is_empty():
+			out.append("目前的隊伍打不過「%s」與前面的地圖，這段時間沒有收穫。" % names.name_of("maps", requested))
+		else:
+			out.append("打不過「%s」，已退回「%s」繼續刷。" % [names.name_of("maps", requested), names.name_of("maps", settled_on)])
+	elif not can_clear:
+		out.append("「%s」目前打不過。" % names.name_of("maps", requested))
+	if not can_clear or Js.b(summary, "fallback"):
+		var reason: String = Js.s(summary, "stuckReason")
+		var pair: Array = STUCK_TEXT.get(reason, [])
+		if pair.size() == 2:
+			out.append("原因：%s" % str(pair[0]))
+			out.append("建議：%s" % str(pair[1]))
+		else:
+			out.append("原因：隊伍全滅或擊殺不足")
+	return out

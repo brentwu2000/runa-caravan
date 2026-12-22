@@ -101,6 +101,16 @@ describe('loadoutHash', () => {
     expect(loadoutHash(rn)).not.toBe(h);
     expect(loadoutHash([...base].reverse())).not.toBe(h);
   });
+
+  it('changes with a player auto-cast order; an empty order is the default', () => {
+    const ac = base.map(cloneCharacter);
+    const m = ac[1];
+    if (m === undefined) throw new Error('no member');
+    m.autoCast = [];
+    expect(loadoutHash(ac)).toBe(h);
+    m.autoCast = ['ice_spike', 'fireball'];
+    expect(loadoutHash(ac)).not.toBe(h);
+  });
 });
 
 describe('computeEfficiency (GDD 11.1)', () => {

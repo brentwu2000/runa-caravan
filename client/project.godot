@@ -19,6 +19,7 @@ boot_splash/bg_color=Color(0, 0, 0, 0)
 Api="*res://scripts/net/api.gd"
 Session="*res://scripts/net/session.gd"
 Ws="*res://scripts/net/ws.gd"
+Sfx="*res://scripts/app/sfx.gd"
 
 [debug]
 

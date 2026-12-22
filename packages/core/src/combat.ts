@@ -969,10 +969,15 @@ export class Combat {
     }
     if (dst.hp >= dst.maxHp() - EPS) dst.lastFullHpTime = this.time;
     dst.hp -= a;
-    if (src !== null && src.side === 'party') this.totals.damageDealt += amount;
+    if (src !== null && src.side === 'party') {
+      this.totals.damageDealt += amount;
+      const owner = src.ownerUid < 0 ? src : this.party.find((c) => c.uid === src.ownerUid);
+      if (owner !== undefined) owner.dealt += amount;
+    }
     if (dst.side === 'party' && !dst.isSummon) {
       this.takenLog.push([this.time, element, amount]);
       this.totals.damageTaken += amount;
+      dst.taken += amount;
     }
     if (depth === 0 && dst.alive) {
       this.emit('struck', { src: src?.uid ?? -1, dst: dst.uid, amount });
@@ -1385,6 +1390,7 @@ export class Combat {
         for (let i = 0; i < count; i++) {
           const s = this.spawn(a.summonId, owner.x + 0.5 * (i + 1));
           s.isSummon = true;
+          s.ownerUid = owner.uid;
           s.expireAt = this.time + a.durationSec;
           if (owner.side === 'party') {
             this.monsters.splice(this.monsters.indexOf(s), 1);

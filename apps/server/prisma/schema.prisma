@@ -67,6 +67,8 @@ model Player {
   runes           Json     @default("{}")
   /// Level-ups auto-allocate attributes and auto-learn skills.
   autoBuild       Boolean  @default(true) @map("auto_build")
+  /// GDD 6.5 "go to the MVP when it appears" (auto-entry; the MVP event lands in M10).
+  mvpAutoGo       Boolean  @default(false) @map("mvp_auto_go")
   /// Respec day (YYYY-MM-DD, Asia/Taipei) of freeRespecsUsed (GDD 2.4 daily free respec).
   respecDay       String?  @map("respec_day")
   freeRespecsUsed Int      @default(0) @map("free_respecs_used")
@@ -97,7 +99,7 @@ model Character {
   skills     Json
   /// skill id -> rune ids.
   skillRunes Json    @map("skill_runes")
-  /// Auto-cast bar (skill ids); filled in M7.
+  /// Player-chosen auto-cast order (skill ids, GDD 4.2); [] = default bar (core skillBar).
   autoCast   Json    @default("[]") @map("auto_cast")
 
   player     Player  @relation(fields: [playerId], references: [accountId], onDelete: Cascade)

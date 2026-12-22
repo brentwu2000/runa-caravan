@@ -12,6 +12,7 @@ import {
   promote,
   resetAttributes,
   resetSkills,
+  setAutoCast,
   setRunes,
   skillPointsSpent,
   usableBy,
@@ -79,6 +80,7 @@ async function saveCharacter(tx: LockedTx, id: string, ch: Character): Promise<v
       stats: ch.allocated,
       skills: ch.skills,
       skillRunes: ch.skillRunes,
+      autoCast: ch.autoCast ?? [],
     },
   });
 }
@@ -241,7 +243,8 @@ export type SkillsInput =
   | { action: 'learn'; characterId: string; skillId: string; levels: number }
   | { action: 'auto'; characterId: string }
   | { action: 'reset'; characterId: string }
-  | { action: 'runes'; characterId: string; skillId: string; runeIds: string[] };
+  | { action: 'runes'; characterId: string; skillId: string; runeIds: string[] }
+  | { action: 'order'; characterId: string; skillIds: string[] };
 
 /** Runes are owned, not consumed (GDD 4.4): each id can be slotted at most `owned` times. */
 function checkRuneOwnership(st: IdleState, owned: Record<string, number>): void {
@@ -289,6 +292,11 @@ export async function changeSkills(
     feeGold = fee.gold;
     extra = { gold, respecDay: fee.respecDay, freeRespecsUsed: fee.freeRespecsUsed };
     resetSkills(ch);
+  } else if (input.action === 'order') {
+    // GDD 4.2 auto-cast order; [] restores the default bar
+    const limit = Math.floor(data.combat.autoCast.maxSkills);
+    const e = setAutoCast(ch, data, input.skillIds, limit);
+    if (e !== null) throw characterError(e);
   } else {
     const e = setRunes(ch, data, input.skillId, input.runeIds);
     if (e !== null) throw characterError(e);

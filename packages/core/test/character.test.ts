@@ -9,12 +9,14 @@ import {
   baseAttribute,
   classChain,
   cloneCharacter,
+  Combat,
   computeStats,
   createCharacter,
   learnSkill,
   promote,
   resetAttributes,
   resetSkills,
+  setAutoCast,
   setRunes,
   skillBar,
   skillLevel,
@@ -195,6 +197,51 @@ describe('skills (GDD 2.4, 4.1)', () => {
     expect(skillLevel(ch, 'counter_stance')).toBe(2);
     expect(skillBar(ch, data, 4)).toEqual(['heavy_slash', 'whirlwind', 'war_cry', 'shield_bash']);
     expect(skillBar(ch, data, 2)).toEqual(['heavy_slash', 'whirlwind']);
+  });
+
+  it('honours a player auto-cast order and validates it (GDD 4.2)', () => {
+    const ch = createCharacter(data);
+    ch.level = 18;
+    expect(promote(ch, data, 'blade_guard')).toBeNull();
+    expect(learnSkill(ch, data, 'heavy_slash')).toBeNull();
+    expect(learnSkill(ch, data, 'whirlwind')).toBeNull();
+    expect(learnSkill(ch, data, 'war_cry')).toBeNull();
+    expect(learnSkill(ch, data, 'sword_mastery')).toBeNull();
+    expect(skillBar(ch, data, 4)).toEqual(['heavy_slash', 'whirlwind', 'war_cry']);
+    expect(setAutoCast(ch, data, ['war_cry', 'heavy_slash'], 4)).toBeNull();
+    expect(ch.autoCast).toEqual(['war_cry', 'heavy_slash']);
+    // only the listed skills, in that order (whirlwind left off the bar)
+    expect(skillBar(ch, data, 4)).toEqual(['war_cry', 'heavy_slash']);
+    expect(skillBar(ch, data, 1)).toEqual(['war_cry']);
+    // rejected orders leave the current one untouched
+    expect(setAutoCast(ch, data, ['nope'], 4)).toBe('unknown_skill');
+    expect(setAutoCast(ch, data, ['fireball'], 4)).toBe('wrong_class');
+    expect(setAutoCast(ch, data, ['sword_mastery'], 4)).toBe('not_active_skill');
+    expect(setAutoCast(ch, data, ['shield_bash'], 4)).toBe('skill_not_learned');
+    expect(setAutoCast(ch, data, ['war_cry', 'war_cry'], 4)).toBe('duplicate_skill');
+    expect(setAutoCast(ch, data, ['war_cry', 'heavy_slash', 'whirlwind'], 2)).toBe(
+      'too_many_skills',
+    );
+    expect(ch.autoCast).toEqual(['war_cry', 'heavy_slash']);
+    // a skill that is no longer learned drops off the bar; [] restores the default
+    ch.skills['war_cry'] = 0;
+    expect(skillBar(ch, data, 4)).toEqual(['heavy_slash']);
+    expect(setAutoCast(ch, data, [], 4)).toBeNull();
+    expect(ch.autoCast).toBeUndefined();
+    expect(skillBar(ch, data, 4)).toEqual(['heavy_slash', 'whirlwind']);
+    expect(setAutoCast(ch, data, ['whirlwind'], 4)).toBeNull();
+    resetSkills(ch);
+    expect(ch.autoCast).toBeUndefined();
+  });
+
+  it('combat uses the player auto-cast order for the skill bar', () => {
+    const ch = createCharacter(data);
+    ch.level = 18;
+    promote(ch, data, 'blade_guard');
+    autoLearnSkills(ch, data);
+    expect(setAutoCast(ch, data, ['shield_bash', 'heavy_slash'], 4)).toBeNull();
+    const c = new Combat(data, 1, 'wheatfield_1', [ch], { waves: false });
+    expect(c.party[0]?.skillBar).toEqual(['shield_bash', 'heavy_slash']);
   });
 
   it('validates runes', () => {

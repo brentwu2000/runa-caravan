@@ -62,6 +62,12 @@ export const SkillsBody = z.discriminatedUnion('action', [
     skillId: Id,
     runeIds: z.array(Id).max(4),
   }),
+  /** Auto-cast order (GDD 4.2): learned active skills, at most combat.autoCast.maxSkills; [] = default. */
+  z.strictObject({
+    action: z.literal('order'),
+    characterId: Uuid,
+    skillIds: z.array(Id).max(16),
+  }),
 ]);
 
 export const SkillsResponse = PartyResponse.extend({ feeGold: z.number().int().min(0) });

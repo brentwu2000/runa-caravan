@@ -159,3 +159,10 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 連線：每次寫入新 UUID Idempotency-Key，網路失敗與 TOKEN_EXPIRED 重送沿用同一把；轉動後的 refresh token 立即寫回 `user://session.cfg`（否則下次啟動會觸發「token 重用」撤銷）；429 依 Retry-After 等待；伺服器尚無 WS，`ws.gd` 為最小版本、`ws_enabled=false` | M8 驗證回饋 |
 | 2026-12-22 | 演出佇列：新腳本接在上一段結束之後；積壓 > 45 秒丟棄舊的；「暫停」只停演出並降到 5 FPS，結算照常；反應名稱暫寫在 `stage.gd`（之後由 export-client-data 匯出）；傷害數字為演出用假值 | M8 |
 | 2026-12-22 | 效能（macOS M3 實測）：播放演出中 CPU 2–10%、RSS 165–188 MB；Godot 4.7 無 API 偵測 Windows「其他程式全螢幕」，需原生 hook，暫未做；Windows 11 實機數據待使用者確認後補記 | 待使用者實測 |
+| 2026-12-22 | M9 面板：所有操作成功後才寫入本地快取，失敗時依快取整頁重畫（暫配點、過濾器草稿、拖曳中的符文都回到伺服器狀態）；錯誤碼對應中文訊息表由 `client-error-codes.test.ts` 檢查涵蓋所有伺服器錯誤碼；SETTLE_REQUIRED 先結算再用新 key 重送一次 | ROADMAP M9 |
+| 2026-12-22 | 未分配屬性 / 技能點與卡關原因（`canClear`、`stuckReason`）由伺服器提供；音效 `Sfx` 以程式合成方波，不使用音檔 | CLAUDE.md 規則 1、2 |
+| 2026-12-22 | 自動施放順序存在 `characters.auto_cast`，`[]` 表示預設（資料順序）；只接受已學會的本職業主動技能、不可重複、不超過 `combat.autoCast.maxSkills`；非空時才算入 loadoutHash（既有 hash 不變），受 60 秒結算門檻限制；洗技能點會清除；設定後新學的技能不會自動加入 | M9 驗證回饋 |
+| 2026-12-22 | `players.mvp_auto_go` 預設 false（GDD「打開時」），以 `POST /v1/idle/mvp-auto` 設定，屬偏好、不需先結算；實際自動報名在 M10 | M9 驗證回饋 |
+| 2026-12-22 | 一鍵比較只算被比較隊員自己的 DPS 與承傷（召喚物算主人），對象是訓練假人（地圖王，無王用最高等怪，每 tick 回滿血、站前排近戰距離）；前值為 0 時變化回 null，客戶端顯示「無法比較」。已知限制：假人不死，擊殺觸發效果（含兩個召喚來源）比較結果為 +0% | 原本量全隊總傷害會被出怪速度卡住而永遠 +0.0% |
+| 2026-12-22 | M9 驗收用的史詩劍、魂卡、符文與掛機時間來自只限開發的 `apps/server/dev/grant.ts`（`pnpm --filter @rune/server dev:grant`，正式環境拒絕執行，經 inventory.ts、鎖定交易、audit `dev_grant`），比照 M7 fixture | 驗收紀錄 |
+| 2026-12-22 | `check:client` 掃描 Godot `--import` 輸出，有 SCRIPT ERROR / Parse Error 等就失敗 | Godot 遇到 GDScript parse error 仍回 exit 0，原本的檢查漏抓 |

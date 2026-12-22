@@ -13,6 +13,7 @@ import {
   identifyCost,
   identifyItem,
   pickupItem,
+  compareTargetId,
   quickCompare,
   rarityDef,
   refineCost,
@@ -281,6 +282,7 @@ describe('quick compare', () => {
     const snapshot = JSON.stringify(party);
     const better = createItem(data, rng, 'sword_30', 'common', 30);
     const r = quickCompare(data, party, 0, better, 'weapon', 'wheatfield_2', 42);
+    expect(r.targetId).toBe('scarecrow_imp');
     expect(r.dpsChangePct).toBeGreaterThan(0);
     expect(r.dpsAfter).toBeGreaterThan(r.dpsBefore);
     expect(quickCompare(data, party, 0, better, 'weapon', 'wheatfield_2', 42)).toEqual(r);
@@ -288,5 +290,44 @@ describe('quick compare', () => {
     expect(() => quickCompare(data, party, 5, better, 'weapon', 'wheatfield_2', 42)).toThrow(
       RangeError,
     );
+  });
+
+  it('measures the member against a training dummy, not the spawn rate of a low map', () => {
+    // a Lv 30 party on wheatfield_1 kills every wave instantly: with the old party-total
+    // measurement the melee member never landed a hit and the change was +0.0%
+    const rng = new Rng(1);
+    const party = [member('blade_guard', 30), member('ranger', 30)];
+    const [guard, ranger] = party;
+    if (guard === undefined || ranger === undefined) throw new Error('no member');
+    guard.equipment.weapon = createItem(data, rng, 'sword_1', 'common', 12);
+    ranger.equipment.weapon = createItem(data, rng, 'bow_1', 'common', 5);
+    const sword = createItem(data, rng, 'sword_30', 'common', 30);
+    const r = quickCompare(data, party, 0, sword, 'weapon', 'wheatfield_1', 7);
+    expect(r.targetId).toBe(compareTargetId(data, 'wheatfield_1'));
+    expect(r.dpsBefore).toBeGreaterThan(0);
+    expect(r.dpsChangePct).toBeGreaterThan(10);
+    // the ranger's number is its own output, not the party's
+    const bow = createItem(data, rng, 'bow_30', 'common', 30);
+    const rr = quickCompare(data, party, 1, bow, 'weapon', 'wheatfield_1', 7);
+    expect(rr.dpsBefore).toBeGreaterThan(0);
+    expect(rr.dpsBefore).not.toBeCloseTo(r.dpsBefore, 0);
+    expect(rr.dpsChangePct).toBeGreaterThan(10);
+  });
+
+  it('reports null (not 0 %) when there is nothing to compare against', () => {
+    const rng = new Rng(1);
+    const party = [member('blade_guard', 30), member('ranger', 30)];
+    const bow = createItem(data, rng, 'bow_30', 'common', 30);
+    // the back-row ranger is never reached by the dummy on wheatfield_3
+    const r = quickCompare(data, party, 1, bow, 'weapon', 'wheatfield_3', 42);
+    expect(r.takenBefore).toBe(0);
+    expect(r.takenChangePct).toBeNull();
+    expect(r.dpsChangePct).not.toBeNull();
+  });
+
+  it('uses the map boss as the target, else its highest-level spawn', () => {
+    expect(compareTargetId(data, 'wheatfield_3')).toBe('windmill_keeper');
+    expect(compareTargetId(data, 'wheatfield_2')).toBe('scarecrow_imp');
+    expect(() => compareTargetId(data, 'nowhere')).toThrow(RangeError);
   });
 });

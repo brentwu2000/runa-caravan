@@ -45,6 +45,7 @@ export function meRoutes(app: FastifyInstance, ctx: AppContext): void {
               materials: jsonCounts(p.materials),
               runes: jsonCounts(p.runes),
               autoBuild: p.autoBuild,
+              mvpAutoGo: p.mvpAutoGo,
             },
             party: st.party.map((ch, i) => ({
               ...characterDto(ctx.data, st.characterIds[i] ?? '', i, ch),

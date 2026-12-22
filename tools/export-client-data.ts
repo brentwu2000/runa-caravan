@@ -87,6 +87,11 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
   if (loot?.rarities !== undefined) {
     out['rarities.json'] = loot.rarities.map((r) => ({ id: r.id }));
   }
+  // UI limits the panel lays out (not rules: the server validates them again)
+  const combat = files['combat.json'] as { autoCast?: { maxSkills?: number } } | undefined;
+  if (combat?.autoCast?.maxSkills !== undefined) {
+    out['ui.json'] = [{ id: 'autoCast', maxSkills: Math.floor(combat.autoCast.maxSkills) }];
+  }
   return out;
 }
 

@@ -31,6 +31,8 @@ describe('export-client-data', () => {
       expect(out[name]).toBeUndefined();
     }
     expect(out['rarities.json']).toBeDefined();
+    // only the auto-cast slot count, for the skills page layout
+    expect(out['ui.json']).toEqual([{ id: 'autoCast', maxSkills: 4 }]);
   });
 
   it('detects a forbidden key at any depth', () => {

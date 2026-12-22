@@ -14,6 +14,8 @@ interface Member {
   allocated: Record<string, number>;
   skills: Record<string, number>;
   skillRunes: Record<string, string[]>;
+  autoCast: string[];
+  skillBar: string[];
   equipment: { id: string; slot: string; baseId: string }[];
 }
 interface Me {
@@ -392,5 +394,95 @@ describe('POST /v1/party/skills', () => {
     const r = reset.json<{ character: Member; feeGold: number }>();
     expect(r.character.skills).toEqual({});
     expect(r.character.skillRunes).toEqual({});
+  });
+
+  it('sets the auto-cast order (GDD 4.2): validated, settle-gated, idempotent, in /me', async () => {
+    await settle(vet);
+    const bg = (await me(vet)).party.find((c) => c.classId === 'blade_guard') as Member;
+    for (const skillId of ['heavy_slash', 'whirlwind', 'war_cry']) {
+      const res = await call(t, vet, 'POST', '/v1/party/skills', {
+        action: 'learn',
+        characterId: bg.id,
+        skillId,
+      });
+      expect(res.statusCode, res.body).toBe(200);
+    }
+    const before = await me(vet);
+    const m0 = before.party.find((c) => c.id === bg.id) as Member;
+    expect(m0.autoCast).toEqual([]);
+    expect(m0.skillBar).toEqual(['heavy_slash', 'whirlwind', 'war_cry']);
+
+    const fails: [unknown, number, string][] = [
+      [{ action: 'order', characterId: bg.id, skillIds: ['nope'] }, 400, 'UNKNOWN_SKILL'],
+      [{ action: 'order', characterId: bg.id, skillIds: ['fireball'] }, 409, 'WRONG_CLASS'],
+      [
+        { action: 'order', characterId: bg.id, skillIds: ['shield_bash'] },
+        409,
+        'SKILL_NOT_LEARNED',
+      ],
+      [
+        { action: 'order', characterId: bg.id, skillIds: ['sword_mastery'] },
+        409,
+        'NOT_ACTIVE_SKILL',
+      ],
+      [
+        { action: 'order', characterId: bg.id, skillIds: ['war_cry', 'war_cry'] },
+        409,
+        'DUPLICATE_SKILL',
+      ],
+      [
+        {
+          action: 'order',
+          characterId: bg.id,
+          skillIds: ['war_cry', 'heavy_slash', 'whirlwind', 'shield_bash', 'fireball'],
+        },
+        409,
+        'TOO_MANY_SKILLS',
+      ],
+      [{ action: 'order', characterId: bg.id }, 400, 'VALIDATION_ERROR'],
+    ];
+    for (const [body, status, code] of fails) {
+      const res = await call(t, vet, 'POST', '/v1/party/skills', body);
+      expect(res.statusCode, JSON.stringify(body)).toBe(status);
+      expect(errorCode(res)).toBe(code);
+    }
+    expect((await me(vet)).player.stateVersion).toBe(before.player.stateVersion);
+
+    const body = { action: 'order', characterId: bg.id, skillIds: ['war_cry', 'heavy_slash'] };
+    const key = '6f0c1d5e-9a43-4b8e-8d3c-2f1a0b7c9e11';
+    const ok = await call(t, vet, 'POST', '/v1/party/skills', body, key);
+    expect(ok.statusCode, ok.body).toBe(200);
+    const okMember = ok.json<{ character: Member; stateVersion: number }>();
+    expect(okMember.character.autoCast).toEqual(['war_cry', 'heavy_slash']);
+    expect(okMember.character.skillBar).toEqual(['war_cry', 'heavy_slash']);
+    const replay = await call(t, vet, 'POST', '/v1/party/skills', body, key);
+    expect(replay.headers['idempotent-replayed']).toBe('true');
+    const after = await me(vet);
+    expect(after.player.stateVersion).toBe(okMember.stateVersion);
+    expect(after.party.find((c) => c.id === bg.id)?.autoCast).toEqual(['war_cry', 'heavy_slash']);
+    // the order is part of the loadout: the efficiency hash changes
+    const st = await loadIdleState(t.db, t.game.data, vet.accountId);
+    const without = st.party.map((c): Character => ({ ...c, autoCast: [] }));
+    expect(loadoutHash(st.party)).not.toBe(loadoutHash(without));
+
+    // 60 s settle gate, like every loadout change
+    t.clock.advance(120);
+    const stale = await call(t, vet, 'POST', '/v1/party/skills', {
+      action: 'order',
+      characterId: bg.id,
+      skillIds: [],
+    });
+    expect(stale.statusCode).toBe(409);
+    expect(errorCode(stale)).toBe('SETTLE_REQUIRED');
+    await settle(vet);
+    const cleared = await call(t, vet, 'POST', '/v1/party/skills', {
+      action: 'order',
+      characterId: bg.id,
+      skillIds: [],
+    });
+    expect(cleared.statusCode, cleared.body).toBe(200);
+    const c = cleared.json<{ character: Member }>().character;
+    expect(c.autoCast).toEqual([]);
+    expect(c.skillBar).toEqual(['heavy_slash', 'whirlwind', 'war_cry']);
   });
 });

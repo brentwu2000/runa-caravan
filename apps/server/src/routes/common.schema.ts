@@ -67,6 +67,13 @@ export const CharacterDto = z.strictObject({
   allocated: z.record(z.string(), z.number()),
   skills: z.record(z.string(), z.number()),
   skillRunes: z.record(z.string(), z.array(z.string())),
+  /** Player-chosen auto-cast order ([] = default). */
+  autoCast: z.array(z.string()),
+  /** Effective auto-cast bar the fight uses (core skillBar), in slot order. */
+  skillBar: z.array(z.string()),
+  /** Unspent attribute / skill points (the client shows them, never computes them). */
+  attributePoints: z.number().int(),
+  skillPoints: z.number().int(),
 });
 export type CharacterDto = z.infer<typeof CharacterDto>;
 

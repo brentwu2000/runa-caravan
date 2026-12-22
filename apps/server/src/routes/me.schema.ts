@@ -18,6 +18,8 @@ export const MeResponse = z.strictObject({
     materials: z.record(z.string(), z.number().int()),
     runes: z.record(z.string(), z.number().int()),
     autoBuild: z.boolean(),
+    /** GDD 6.5 "go to the MVP when it appears" (POST /v1/idle/mvp-auto). */
+    mvpAutoGo: z.boolean(),
   }),
   party: z.array(CharacterDto.extend({ equipment: z.array(ItemDto) })),
   bag: z.array(ItemDto),

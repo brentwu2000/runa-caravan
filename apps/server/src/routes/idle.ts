@@ -1,12 +1,19 @@
-// POST /v1/idle/settle (GDD 11.2) and POST /v1/idle/map.
+// POST /v1/idle/settle (GDD 11.2), POST /v1/idle/map and POST /v1/idle/mvp-auto (GDD 6.5).
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context.js';
 import { withPlayerLocked } from '../db/tx.js';
 import { route } from '../http.js';
-import { changeMap, settleIdle, type IdleDeps } from '../services/idle.js';
+import { changeMap, setMvpAutoGo, settleIdle, type IdleDeps } from '../services/idle.js';
 import { toItemDto } from './common.schema.js';
 import { warmLoadout } from './warm.js';
-import { MapBody, MapResponse, SettleBody, SettleResponse } from './idle.schema.js';
+import {
+  MapBody,
+  MapResponse,
+  MvpAutoBody,
+  MvpAutoResponse,
+  SettleBody,
+  SettleResponse,
+} from './idle.schema.js';
 
 export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
   const deps: IdleDeps = {
@@ -31,7 +38,12 @@ export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
         const r = await settleIdle(deps, tx, accountId, player, ctx.now());
         const created = r.created.map(toItemDto);
         const body = SettleResponse.parse({
-          summary: { ...r.result.summary, drops: created },
+          summary: {
+            ...r.result.summary,
+            drops: created,
+            canClear: r.canClear,
+            ...(r.stuckReason === undefined ? {} : { stuckReason: r.stuckReason }),
+          },
           // kept drops carry the stored item's uuid (itemUid); itemId stays the display id
           script: r.result.script.map(({ newItemIndex, ...ev }) => {
             const uid = newItemIndex === undefined ? undefined : r.created[newItemIndex]?.id;
@@ -71,5 +83,20 @@ export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
       if (out.changed) warm(accountId);
       return out.res;
     },
+  });
+
+  route(app, ctx, {
+    method: 'POST',
+    url: '/v1/idle/mvp-auto',
+    auth: true,
+    rateLimit: { max: 30, windowSec: 60 },
+    body: MvpAutoBody,
+    response: MvpAutoResponse,
+    handler: async ({ accountId, body, idem }) =>
+      withPlayerLocked(ctx.db, accountId, async (tx, player) => {
+        const res = MvpAutoResponse.parse(await setMvpAutoGo(tx, accountId, player, body.enabled));
+        await idem?.storeInTx(tx, 200, res);
+        return res;
+      }),
   });
 }

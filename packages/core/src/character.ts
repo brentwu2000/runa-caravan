@@ -30,6 +30,11 @@ export interface Character {
   buffs: Buff[];
   /** Account-wide permanent effects (card-book region pages); set by the owner. */
   bonusEffects: Effect[];
+  /**
+   * Player-chosen auto-cast bar (GDD 4.2), skill ids in slot order (setAutoCast). Unset or
+   * empty = the default bar (learned active skills in data order).
+   */
+  autoCast?: string[];
 }
 
 export type CharacterError =
@@ -50,7 +55,9 @@ export type CharacterError =
   | 'unknown_rune'
   | 'duplicate_rune'
   | 'rune_not_applicable'
-  | 'runes_exclusive';
+  | 'runes_exclusive'
+  | 'duplicate_skill'
+  | 'too_many_skills';
 
 /** Default rune slots of an active skill without `runeSlots` (GDD 4.1). */
 const DEFAULT_RUNE_SLOTS = 2;
@@ -243,6 +250,7 @@ export function learnSkill(ch: Character, data: GameData, skillId: string): Char
 export function resetSkills(ch: Character): void {
   ch.skills = {};
   ch.skillRunes = {};
+  delete ch.autoCast;
 }
 
 /** Replaces the runes slotted into a learned active skill. */
@@ -305,10 +313,48 @@ export function autoLearnSkills(ch: Character, data: GameData): number {
   return spent;
 }
 
-/** Auto-cast bar (GDD 4.2): the first `limit` learned active skills, data order. */
-export function skillBar(ch: Character, data: GameData, limit: number): string[] {
+/** Learned active skills of the class chain (ancestors first), data order. */
+function learnedActive(ch: Character, data: GameData): string[] {
   return classSkills(ch, data)
     .filter((sk) => sk.kind === 'active' && skillLevel(ch, sk.id) > 0)
-    .slice(0, Math.max(0, limit))
     .map((sk) => sk.id);
+}
+
+/**
+ * Auto-cast bar (GDD 4.2). With a player order (ch.autoCast, non-empty): its ids that are
+ * still learned active skills of the class chain, in that order, at most `limit`. Without:
+ * the first `limit` learned active skills, data order.
+ */
+export function skillBar(ch: Character, data: GameData, limit: number): string[] {
+  const n = Math.max(0, limit);
+  const learned = learnedActive(ch, data);
+  const order = ch.autoCast ?? [];
+  if (order.length === 0) return learned.slice(0, n);
+  const ok = new Set(learned);
+  return order.filter((id, i) => ok.has(id) && order.indexOf(id) === i).slice(0, n);
+}
+
+/**
+ * Sets the player's auto-cast order (GDD 4.2): learned active skills of the class chain,
+ * no duplicates, at most `limit` (combat.autoCast.maxSkills). [] restores the default bar.
+ */
+export function setAutoCast(
+  ch: Character,
+  data: GameData,
+  order: readonly string[],
+  limit: number,
+): CharacterError | null {
+  if (order.length > Math.max(0, limit)) return 'too_many_skills';
+  const own = new Set(classSkills(ch, data).map((sk) => sk.id));
+  for (const [i, id] of order.entries()) {
+    const sk = data.skills.get(id);
+    if (sk === undefined) return 'unknown_skill';
+    if (!own.has(id)) return 'wrong_class';
+    if (sk.kind !== 'active') return 'not_active_skill';
+    if (skillLevel(ch, id) <= 0) return 'skill_not_learned';
+    if (order.indexOf(id) !== i) return 'duplicate_skill';
+  }
+  if (order.length === 0) delete ch.autoCast;
+  else ch.autoCast = [...order];
+  return null;
 }

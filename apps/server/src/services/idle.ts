@@ -2,12 +2,16 @@
 // transaction holding the players row (FOR UPDATE); stateVersion += 1 on every write.
 import {
   levelCap,
+  skillBar,
   settle,
+  unspentAttributePoints,
+  unspentSkillPoints,
   xpToNext,
   type CardCollection,
   type Character,
   type GameData,
   type SettleResult,
+  type StuckReason,
 } from '@rune/core';
 import type { Prisma } from '../db/client.js';
 import type { LockedTx, PlayerRow } from '../db/tx.js';
@@ -64,6 +68,9 @@ export interface SettleOutcome {
   bagCount: number;
   /** A member levelled or the map fell back: the loadout cache should be warmed. */
   loadoutChanged: boolean;
+  /** The requested map's efficiency verdict (GDD 5.5 panel hint). */
+  canClear: boolean;
+  stuckReason?: StuckReason;
 }
 
 function addCounts(into: Record<string, number>, add: Record<string, number>): void {
@@ -86,6 +93,10 @@ export function characterDto(
     allocated: { ...ch.allocated },
     skills: { ...ch.skills },
     skillRunes: Object.fromEntries(Object.entries(ch.skillRunes).map(([k, v]) => [k, [...v]])),
+    autoCast: [...(ch.autoCast ?? [])],
+    skillBar: skillBar(ch, data, Math.floor(data.combat.autoCast.maxSkills)),
+    attributePoints: unspentAttributePoints(ch, data),
+    skillPoints: unspentSkillPoints(ch, data),
   };
 }
 
@@ -108,6 +119,7 @@ export async function settleIdle(
 
   const st = await loadIdleState(tx, data, accountId);
   const effs = await deps.efficiency.forSettle(st.party, player.mapId);
+  const requested = effs.get(player.mapId);
   const result = settle(data, {
     state: {
       party: st.party,
@@ -218,7 +230,27 @@ export async function settleIdle(
     changedCards,
     bagCount: st.bag.length - destroyedIds.length + created.length,
     loadoutChanged: result.summary.levelUps > 0 || ns.mapId !== player.mapId,
+    canClear: requested?.canClear ?? false,
+    ...(requested?.stuckReason === undefined ? {} : { stuckReason: requested.stuckReason }),
   };
+}
+
+/**
+ * GDD 6.5 "go to the MVP when it appears" switch. A preference only (the MVP event and its
+ * auto-entry land in M10): no settle gate, it does not change the loadout.
+ */
+export async function setMvpAutoGo(
+  tx: LockedTx,
+  accountId: string,
+  player: PlayerRow,
+  enabled: boolean,
+): Promise<{ stateVersion: number; mvpAutoGo: boolean }> {
+  if (player.mvpAutoGo === enabled) {
+    return { stateVersion: player.stateVersion, mvpAutoGo: enabled };
+  }
+  const stateVersion = player.stateVersion + 1;
+  await tx.player.update({ where: { accountId }, data: { mvpAutoGo: enabled, stateVersion } });
+  return { stateVersion, mvpAutoGo: enabled };
 }
 
 export async function changeMap(

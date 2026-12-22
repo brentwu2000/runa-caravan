@@ -6,7 +6,9 @@ extends Control
 ## Command line (after `--`): --mode=strip|mini, --capture=<png path>,
 ## --capture-after=<s>[,<s>...] (saves the window image at each time — later ones get a
 ## -2, -3 suffix — then quits; an open journal window is saved as <name>-journal.png),
-## --env=<name>.
+## --env=<name>, --open-panel (opens the management panel once /me is loaded),
+## --acceptance=m9 (runs PanelAcceptance: a fresh guest account driven through the panel;
+## see scripts/app/panel_acceptance.gd).
 
 enum MenuId { STRIP, MINI, PANEL, PAUSE, QUIT }
 
@@ -40,6 +42,8 @@ var _capture_path: String = ""
 var _capture_times: Array[int] = []
 var _capture_index: int = 0
 var _fps: int = 0
+var _open_panel_on_me: bool = false
+var _acceptance: String = ""
 
 
 func _ready() -> void:
@@ -60,6 +64,11 @@ func _ready() -> void:
 	m.journal.connect(_on_journal)
 	m.failed.connect(func(code: String, msg: String) -> void: print("session: %s %s at %.1fs" % [code, msg, Time.get_ticks_msec() / 1000.0]))
 	_on_state(m.state)
+	if _acceptance == "m9":
+		var drv: PanelAcceptance = PanelAcceptance.new()
+		drv.name = "PanelAcceptance"
+		add_child(drv)
+		drv.begin(self)
 	Session.start()
 
 
@@ -69,6 +78,10 @@ func _parse_args() -> void:
 			mode = WindowModes.Mode.MINI
 		elif arg.begins_with("--capture="):
 			_capture_path = arg.trim_prefix("--capture=")
+		elif arg == "--open-panel":
+			_open_panel_on_me = true
+		elif arg.begins_with("--acceptance="):
+			_acceptance = arg.trim_prefix("--acceptance=")
 		elif arg.begins_with("--capture-after="):
 			for part: String in arg.trim_prefix("--capture-after=").split(","):
 				_capture_times.append(roundi(part.to_float() * 1000.0))
@@ -316,14 +329,25 @@ func _on_menu(id: int) -> void:
 			get_tree().quit()
 
 
-func _open_panel() -> void:
+func _open_panel() -> PanelWindow:
 	if _panel != null and is_instance_valid(_panel):
 		_panel.grab_focus()
-		return
+		return _panel
 	_panel = PanelWindow.new()
 	add_child(_panel)
-	_panel.show_me(_me, data, ui_scale)
+	_panel.setup(Api.client, _me, data, art, ui_scale)
+	_panel.actions.settled.connect(_on_panel_settled)
 	_show_centered(_panel)
+	return _panel
+
+
+func open_panel() -> PanelWindow:
+	return _open_panel()
+
+
+## A settlement the panel ran (settle-and-retry): numbers and the strip's script.
+func _on_panel_settled(response: Dictionary) -> void:
+	_show_settled(response)
 
 
 # ------------------------------------------------------------------ session
@@ -347,9 +371,20 @@ func _on_me(me: Dictionary) -> void:
 	var player: Dictionary = Js.dict(me, "player")
 	_show_numbers(Js.i(player, "level"), Js.i(player, "gold"))
 	_set_party(Js.arr(me, "party"))
+	if _panel != null and is_instance_valid(_panel):
+		_panel.on_me(me)
+	elif _open_panel_on_me:
+		_open_panel_on_me = false
+		_open_panel()
 
 
 func _on_settled(response: Dictionary) -> void:
+	if _panel != null and is_instance_valid(_panel):
+		_panel.on_settled(response)
+	_show_settled(response)
+
+
+func _show_settled(response: Dictionary) -> void:
 	var st: Dictionary = Js.dict(response, "state")
 	_show_numbers(Js.i(st, "level"), Js.i(st, "gold"))
 	var party: Array = Js.arr(st, "party")

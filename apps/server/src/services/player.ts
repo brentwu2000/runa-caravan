@@ -27,6 +27,7 @@ export interface CharacterRow {
   stats: Prisma.JsonValue;
   skills: Prisma.JsonValue;
   skillRunes: Prisma.JsonValue;
+  autoCast: Prisma.JsonValue;
 }
 
 export interface IdleState {
@@ -156,7 +157,7 @@ export function toCharacter(row: CharacterRow, equipped: readonly ItemRecord[]):
       equipment[e.equipSlot as SlotId] = e.item;
     }
   }
-  return {
+  const ch: Character = {
     level: row.level,
     xp: row.xp,
     classId: row.classId,
@@ -167,6 +168,8 @@ export function toCharacter(row: CharacterRow, equipped: readonly ItemRecord[]):
     buffs: [],
     bonusEffects: [],
   };
+  const order = jsonStrings(row.autoCast);
+  return order.length > 0 ? { ...ch, autoCast: order } : ch;
 }
 
 /** Reads characters, items and the card collection of a player. */

@@ -81,6 +81,7 @@ rune-caravan/
 | GET | /me | 完整玩家狀態（小隊、裝備、背包、收集冊、設定） | 60 / 分 |
 | POST | /idle/settle | 掛機結算（GDD 11.2），回摘要 + 演出腳本 + 狀態差異 | 間隔 ≥ 10 秒 |
 | POST | /idle/map | 切換地圖 | 30 / 分 |
+| POST | /idle/mvp-auto | 「MVP 出現時自動前往」開關（GDD 6.5，偏好設定，不需先結算） | 30 / 分 |
 | POST | /party/equip | 穿脫裝備 | 120 / 分 |
 | POST | /party/stats | 配點 / 自動配點 / 洗點 | 60 / 分 |
 | POST | /party/skills | 技能點、自動施放欄位、符文 | 120 / 分 |

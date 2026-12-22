@@ -40,6 +40,10 @@ export const SettleSummaryDto = z.strictObject({
   bulk: z.boolean(),
   /** The kept new items (stored with ids). */
   drops: z.array(ItemDto),
+  /** Whether the requested map is clearable with the current loadout (GDD 5.5 hint). */
+  canClear: z.boolean(),
+  /** Why it is not (last stuck cause of the efficiency run). */
+  stuckReason: z.enum(['low_damage', 'burst_death', 'resist_gap']).optional(),
 });
 
 export const ScriptEventDto = z.strictObject({
@@ -80,6 +84,14 @@ export const SettleResponse = z.strictObject({
   }),
 });
 export type SettleResponse = z.infer<typeof SettleResponse>;
+
+/** GDD 6.5 "go to the MVP when it appears" switch. */
+export const MvpAutoBody = z.strictObject({ enabled: z.boolean() });
+export const MvpAutoResponse = z.strictObject({
+  stateVersion: z.number().int(),
+  mvpAutoGo: z.boolean(),
+});
+export type MvpAutoResponse = z.infer<typeof MvpAutoResponse>;
 
 export const MapBody = z.strictObject({ mapId: z.string().min(1).max(64) });
 export const MapResponse = z.strictObject({
