@@ -41,12 +41,12 @@
 
 ## M2 core：角色數值與效果
 
-- [ ] `stats.ts`（GDD 2.2–2.4，含門檻被動）
-- [ ] `effects.ts`：`collectEffects()`，stat 先 add 後 mul
-- [ ] 升級、配點、自動配點、轉職、技能點與前置條件
+- [x] `stats.ts`（GDD 2.2–2.4，含門檻被動）
+- [x] `effects.ts`：`collectEffects()`，stat 先 add 後 mul
+- [x] 升級、配點、自動配點、轉職、技能點與前置條件
 
 **驗收**
-- [ ] 每個衍生公式有手算對照測試；add / mul 順序測試
+- [x] 每個衍生公式有手算對照測試；add / mul 順序測試
 
 ---
 

@@ -4,3 +4,8 @@ export const CORE_VERSION = '0.0.0';
 export * from './schemas.js';
 export * from './data.js';
 export * from './rng.js';
+export * from './item.js';
+export * from './effectSet.js';
+export * from './effects.js';
+export * from './stats.js';
+export * from './character.js';

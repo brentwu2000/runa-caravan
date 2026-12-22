@@ -117,3 +117,5 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 客戶端資料以「白名單欄位」匯出到 `client/data/`（名稱、說明、元素、外型、等級等顯示資料），掉率、權重、效果數值、公式、出怪表、物品基礎數值都不匯出；設定檔只匯出稀有度 id 順序；`client/data/` 不進版控，`check:client` 每次重新產生 | ROADMAP M1、CLAUDE.md 規則 1、5 |
 | 2026-12-22 | M1 驗證後補強：trigger `chance` 限 0–1；`modifySkill` 需要 skillId 或 tag 且 patch 不可空；所有效果內的 `summonId` / `modifySkill.skillId` 都做外鍵檢查；怪物只能指向自己的卡；地圖不可出 shell 怪、出怪權重不可全 0；技能不可以自己為前置；預設過濾器的 classId 要存在；`monsters.artNote`（美術方向說明）不匯出到客戶端 | 驗證回饋 |
 | 2026-12-22 | 沿用舊資料欄位：魂卡用單數 `slot`（GDD 10 寫 `slots`，但每張卡只有一種欄位）；trigger 的 aoe 傷害要求 `radius`（GDD 8 標為選填，但沒有半徑無法模擬）；`loot.materialId` 暫不檢查，材料物品表在 M4 建立時再加外鍵 | 保持與舊實作一致、之後好改 |
+| 2026-12-22 | M2（TS）：`Character` 是純 JSON 物件＋純函式（伺服器存 Postgres）；錯誤回傳 `null` 或錯誤碼；`ItemInstance` 沒有自帶 atk/matk/def/mdef 時改用底材（`baseId`）數值；魂卡一律存 `{id, gold?}`；金卡的 Scaling（base / perLevel）也只放大正值；檔名照 CLAUDE.md §6 用 camelCase（`effectSet.ts`） | M2 移植 |
+| 2026-12-22 | 屬性取整加 1e-9 防浮點誤差（100 × 1.15 = 115）；屬性與衍生數值最低為 0；`addXp` 忽略 NaN / 無限大並把小數無條件捨去；缺欄位的 `allocated` 視為 0；`when.hpBelow` 為嚴格小於 | M2 驗證回饋 |
