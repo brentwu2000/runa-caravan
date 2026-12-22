@@ -12,10 +12,12 @@ static func collect_effects(ch: Character, db: GameDb) -> EffectSet:
 		out.add_all(item.get("effects", []), 1, "item:" + slot)
 		var cards: Variant = item.get("cards", [])
 		if cards is Array:
-			var card_ids: Array = cards
-			for cid: Variant in card_ids:
-				var card: Dictionary = db.get_card(str(cid))
-				out.add_all(card.get("effects", []), 1, "card:" + str(cid))
+			var entries: Array = cards
+			for entry: Variant in entries:
+				var cid: String = str((entry as Dictionary).get("id", "")) \
+						if entry is Dictionary else str(entry)
+				out.add_all(CardBook.entry_effects(db, entry), 1, "card:" + cid)
+	out.add_all(ch.bonus_effects, 1, "book")
 	for skill_id: String in ch.skills:
 		var lv: int = ch.skills[skill_id]
 		var sk: Dictionary = db.get_skill(skill_id)

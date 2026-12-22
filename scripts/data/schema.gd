@@ -397,7 +397,7 @@ func _effects(d: Dictionary, key: String, path: String, required: bool = false) 
 
 func region(d: Dictionary, path: String) -> void:
 	_check_keys(d, ["id", "name", "name_en", "order", "town", "town_en", "levelRange",
-			"theme", "mvp"], path)
+			"theme", "mvp", "cardPage"], path)
 	_str(d, "id", path)
 	_str(d, "name", path)
 	_str(d, "name_en", path)
@@ -407,6 +407,15 @@ func region(d: Dictionary, path: String) -> void:
 	_int_pair(d, "levelRange", path)
 	_str(d, "theme", path)
 	_bool(d, "mvp", path)
+	if d.has("cardPage"):
+		var pg: Variant = d["cardPage"]
+		if not pg is Dictionary:
+			_err(path + ".cardPage", "must be an object")
+		else:
+			var page: Dictionary = pg
+			_check_keys(page, ["cards", "bonus"], path + ".cardPage")
+			_str_list(page, "cards", path + ".cardPage")
+			_effects(page, "bonus", path + ".cardPage")
 
 
 func class_def(d: Dictionary, path: String) -> void:
@@ -804,7 +813,19 @@ func loot(d: Dictionary, path: String) -> void:
 	_check_keys(d, ["rarities", "boostFromRarity", "legendaryPity", "baseIlvlWindow",
 			"identifyGoldPerIlvl", "maxSockets", "socketMinRarity", "materialId", "refine",
 			"rerollCost", "socketCost", "inventorySize", "defaultFilter", "maxDropsQueued",
-			"salvageOre", "sellGoldPerIlvl"], path)
+			"salvageOre", "sellGoldPerIlvl", "cards"], path)
+	var cc: Dictionary = _obj(d, "cards", path)
+	_check_keys(cc, ["fuseCount", "goldMultiplier", "slotMap"], path + ".cards")
+	_int(cc, "fuseCount", path + ".cards", true, 2)
+	_num(cc, "goldMultiplier", path + ".cards", true, 1.0)
+	var sm: Dictionary = _obj(cc, "slotMap", path + ".cards")
+	for cs: String in CARD_SLOTS:
+		if not sm.has(cs):
+			_err(path + ".cards.slotMap", "missing card slot " + cs)
+	for k2: Variant in sm:
+		for s: Variant in _arr(sm, str(k2), path + ".cards.slotMap"):
+			if not SLOTS.has(str(s)):
+				_err(path + ".cards.slotMap." + str(k2), "unknown equipment slot " + str(s))
 	for k: String in ["salvageOre", "sellGoldPerIlvl"]:
 		var arr: Array = _arr(d, k, path)
 		if arr.size() != RARITIES.size():
@@ -939,6 +960,13 @@ func check_references(tables: Dictionary) -> void:
 	var cards: Dictionary = tables.get("card", {})
 	var runes: Dictionary = tables.get("rune", {})
 	var drops: Dictionary = tables.get("drop_table", {})
+
+	_file = "regions.json"
+	for rid: Variant in regions:
+		var rg: Dictionary = regions[rid]
+		var pg: Dictionary = rg.get("cardPage", {})
+		for c: Variant in pg.get("cards", []):
+			_ref(cards, c, "card", "%s.cardPage.cards" % rid, "region")
 
 	_file = "maps.json"
 	for id: String in maps:

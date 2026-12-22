@@ -56,6 +56,7 @@ static func run(db: GameDb, opts: Dictionary, presets: Dictionary) -> Dictionary
 	combat.record_events = false
 	combat.retreat_on_wipe = false
 	combat.keep_drops = false
+	combat.card_book = CardBook.new()
 	var tick_rate: int = _i(db.get_config("combat")["tickRate"])
 	var total_ticks: int = roundi(hours * 3600.0 * tick_rate)
 	var hourly: Array[Dictionary] = []
@@ -94,7 +95,8 @@ static func run(db: GameDb, opts: Dictionary, presets: Dictionary) -> Dictionary
 		"drops": {"byRarity": tot["drops"], "cards": tot["cards"], "runes": tot["runes"],
 				"materials": tot["materials"], "legendaries": tot["legendaries"],
 				"firstLegendarySec": tot["firstLegendarySec"],
-				"firstCardSec": tot["firstCardSec"]},
+				"firstCardSec": tot["firstCardSec"],
+				"uniqueCards": combat.card_book.registered.size()},
 	}
 
 

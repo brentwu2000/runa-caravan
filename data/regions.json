@@ -11,7 +11,34 @@
       15
     ],
     "theme": "麥田、蒲公英丘、廢棄磨坊地窖",
-    "mvp": true
+    "mvp": true,
+    "cardPage": {
+      "cards": [
+        "mochi_strawberry_card",
+        "dandelion_hare_card",
+        "straw_chick_card",
+        "mochi_matcha_card",
+        "mochi_sesame_card",
+        "wheat_beetle_card",
+        "windmill_moth_card",
+        "scarecrow_imp_card",
+        "field_mouse_thief_card",
+        "clay_jar_slime_card",
+        "rusty_millstone_card",
+        "scarecrow_captain_card",
+        "windmill_keeper_card",
+        "great_mochi_card",
+        "gilded_mochi_card",
+        "mini_mochi_card"
+      ],
+      "bonus": [
+        {
+          "kind": "economy",
+          "stat": "xpGain",
+          "value": 0.05
+        }
+      ]
+    }
   },
   {
     "id": "mossgrove",
@@ -25,7 +52,34 @@
       30
     ],
     "theme": "發光苔蘚林、蘑菇沼澤、樹洞迷宮",
-    "mvp": true
+    "mvp": true,
+    "cardPage": {
+      "cards": [
+        "toxic_parasol_card",
+        "pinecone_squirrel_card",
+        "mossling_card",
+        "boarman_grunt_card",
+        "glow_moth_card",
+        "bog_frog_card",
+        "spore_puff_card",
+        "vine_snapper_card",
+        "mushroom_elder_card",
+        "hollow_owl_card",
+        "bark_beetle_card",
+        "fern_sprite_card",
+        "one_eyed_boar_captain_card",
+        "hollow_warden_card",
+        "ancient_mossking_card"
+      ],
+      "bonus": [
+        {
+          "kind": "stat",
+          "stat": "maxHp",
+          "op": "mul",
+          "value": 0.05
+        }
+      ]
+    }
   },
   {
     "id": "redsand",

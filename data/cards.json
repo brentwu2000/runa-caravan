@@ -25,16 +25,42 @@
     "monsterId": "mochi_matcha",
     "name": "抹茶麻糬魂卡",
     "name_en": "Matcha Mochi Card",
-    "slot": "any",
-    "effects": []
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "add",
+        "value": 5
+      },
+      {
+        "kind": "stat",
+        "stat": "res_earth",
+        "op": "add",
+        "value": 0.1
+      }
+    ]
   },
   {
     "id": "mochi_sesame_card",
     "monsterId": "mochi_sesame",
     "name": "芝麻麻糬魂卡",
     "name_en": "Sesame Mochi Card",
-    "slot": "any",
-    "effects": []
+    "slot": "head",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "mdef",
+        "op": "add",
+        "value": 5
+      },
+      {
+        "kind": "stat",
+        "stat": "res_dark",
+        "op": "add",
+        "value": 0.15
+      }
+    ]
   },
   {
     "id": "dandelion_hare_card",
@@ -56,16 +82,30 @@
     "monsterId": "straw_chick",
     "name": "稻草小雞魂卡",
     "name_en": "Straw Chick Card",
-    "slot": "any",
-    "effects": []
+    "slot": "boots",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "aps",
+        "op": "mul",
+        "value": 0.03
+      }
+    ]
   },
   {
     "id": "wheat_beetle_card",
     "monsterId": "wheat_beetle",
     "name": "麥穗甲蟲魂卡",
     "name_en": "Wheat Beetle Card",
-    "slot": "any",
-    "effects": []
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.05
+      }
+    ]
   },
   {
     "id": "windmill_moth_card",
@@ -87,32 +127,66 @@
     "monsterId": "scarecrow_imp",
     "name": "稻草人小鬼魂卡",
     "name_en": "Scarecrow Imp Card",
-    "slot": "any",
-    "effects": []
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "race": "plant"
+        },
+        "value": 0.15
+      }
+    ]
   },
   {
     "id": "field_mouse_thief_card",
     "monsterId": "field_mouse_thief",
     "name": "偷麥田鼠魂卡",
     "name_en": "Field Mouse Thief Card",
-    "slot": "any",
-    "effects": []
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "goldFind",
+        "value": 0.1
+      }
+    ]
   },
   {
     "id": "clay_jar_slime_card",
     "monsterId": "clay_jar_slime",
     "name": "陶甕軟泥魂卡",
     "name_en": "Clay Jar Slime Card",
-    "slot": "any",
-    "effects": []
+    "slot": "offhand",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "add",
+        "value": 60
+      }
+    ]
   },
   {
     "id": "rusty_millstone_card",
     "monsterId": "rusty_millstone",
     "name": "鏽石磨魂卡",
     "name_en": "Rusty Millstone Card",
-    "slot": "any",
-    "effects": []
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "add",
+        "value": 12
+      },
+      {
+        "kind": "stat",
+        "stat": "aps",
+        "op": "mul",
+        "value": -0.03
+      }
+    ]
   },
   {
     "id": "gilded_mochi_card",
@@ -138,16 +212,36 @@
     "monsterId": "scarecrow_captain",
     "name": "稻草人隊長魂卡",
     "name_en": "Scarecrow Captain Card",
-    "slot": "any",
-    "effects": []
+    "slot": "head",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "threat",
+        "op": "add",
+        "value": 0.3
+      },
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.05
+      }
+    ]
   },
   {
     "id": "windmill_keeper_card",
     "monsterId": "windmill_keeper",
     "name": "磨坊守衛魂卡",
     "name_en": "Windmill Keeper Card",
-    "slot": "any",
-    "effects": []
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "aps",
+        "op": "mul",
+        "value": 0.08
+      }
+    ]
   },
   {
     "id": "great_mochi_card",
@@ -174,8 +268,15 @@
     "monsterId": "mini_mochi",
     "name": "小麻糬魂卡",
     "name_en": "Mini Mochi Card",
-    "slot": "any",
-    "effects": []
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "luk",
+        "op": "add",
+        "value": 3
+      }
+    ]
   },
   {
     "id": "toxic_parasol_card",
@@ -233,8 +334,15 @@
     "monsterId": "pinecone_squirrel",
     "name": "松果松鼠魂卡",
     "name_en": "Pinecone Squirrel Card",
-    "slot": "any",
-    "effects": []
+    "slot": "gloves",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critChance",
+        "op": "add",
+        "value": 0.03
+      }
+    ]
   },
   {
     "id": "glow_moth_card",
@@ -264,72 +372,151 @@
     "monsterId": "bog_frog",
     "name": "沼澤蛙魂卡",
     "name_en": "Bog Frog Card",
-    "slot": "any",
-    "effects": []
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_water",
+        "op": "add",
+        "value": 0.15
+      }
+    ]
   },
   {
     "id": "vine_snapper_card",
     "monsterId": "vine_snapper",
     "name": "藤蔓捕手魂卡",
     "name_en": "Vine Snapper Card",
-    "slot": "any",
-    "effects": []
+    "slot": "gloves",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.05,
+        "action": {
+          "do": "applyStatus",
+          "status": "bind",
+          "target": "self_target"
+        }
+      }
+    ]
   },
   {
     "id": "hollow_owl_card",
     "monsterId": "hollow_owl",
     "name": "樹洞貓頭鷹魂卡",
     "name_en": "Hollow Owl Card",
-    "slot": "any",
-    "effects": []
+    "slot": "head",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "hit",
+        "op": "add",
+        "value": 15
+      }
+    ]
   },
   {
     "id": "spore_puff_card",
     "monsterId": "spore_puff",
     "name": "孢子球魂卡",
     "name_en": "Puffball Card",
-    "slot": "any",
-    "effects": []
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "res_poison",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
   },
   {
     "id": "bark_beetle_card",
     "monsterId": "bark_beetle",
     "name": "樹皮甲蟲魂卡",
     "name_en": "Bark Beetle Card",
-    "slot": "any",
-    "effects": []
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.1
+      },
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": -5
+      }
+    ]
   },
   {
     "id": "fern_sprite_card",
     "monsterId": "fern_sprite",
     "name": "蕨葉精靈魂卡",
     "name_en": "Fern Sprite Card",
-    "slot": "any",
-    "effects": []
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "healTaken",
+        "op": "add",
+        "value": 0.1
+      }
+    ]
   },
   {
     "id": "mushroom_elder_card",
     "monsterId": "mushroom_elder",
     "name": "蘑菇長老魂卡",
     "name_en": "Mushroom Elder Card",
-    "slot": "any",
-    "effects": []
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_poison",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
   },
   {
     "id": "one_eyed_boar_captain_card",
     "monsterId": "one_eyed_boar_captain",
     "name": "獨眼野豬隊長魂卡",
     "name_en": "One-eyed Boar Captain Card",
-    "slot": "any",
-    "effects": []
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critDmg",
+        "op": "add",
+        "value": 0.15
+      }
+    ]
   },
   {
     "id": "hollow_warden_card",
     "monsterId": "hollow_warden",
     "name": "樹洞守門者魂卡",
     "name_en": "Hollow Warden Card",
-    "slot": "any",
-    "effects": []
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.1
+      },
+      {
+        "kind": "stat",
+        "stat": "res_earth",
+        "op": "add",
+        "value": 0.1
+      }
+    ]
   },
   {
     "id": "ancient_mossking_card",

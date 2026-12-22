@@ -150,5 +150,45 @@
     32,
     64,
     128
-  ]
+  ],
+  "cards": {
+    "fuseCount": 3,
+    "goldMultiplier": 1.5,
+    "slotMap": {
+      "weapon": [
+        "weapon"
+      ],
+      "offhand": [
+        "offhand"
+      ],
+      "armor": [
+        "body"
+      ],
+      "head": [
+        "head"
+      ],
+      "gloves": [
+        "gloves"
+      ],
+      "boots": [
+        "boots"
+      ],
+      "accessory": [
+        "amulet",
+        "ring",
+        "belt"
+      ],
+      "any": [
+        "weapon",
+        "offhand",
+        "head",
+        "body",
+        "gloves",
+        "boots",
+        "belt",
+        "amulet",
+        "ring"
+      ]
+    }
+  }
 }

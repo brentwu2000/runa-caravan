@@ -85,3 +85,12 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 裝備每個欄位的 atk/matk/def/mdef 都計入（副手珠子 matk、箭袋 atk、盾 def），精煉：武器乘 atk/matk、其他欄位乘 def | M2 的暫定做法只看武器攻擊與防具防禦 |
 | 2026-12-22 | 幸運 100 的「額外掉寶」= 以一般權重擲 1 件裝備（不套 tier 倍率、不加保底、不擲符文 / 魂卡 / 礦，召喚物不觸發）；傳說的 ilvl 至少是其底材的 minIlvl；霜花改用新事件 `enemyDeath`（任何敵人死亡時對隊員觸發）；抓根手套加 `when.attackKind: skill` 只限技能；種族詞綴補 demon / construct / spirit；地圖切換時清除隊伍召喚物；掉落佇列超過 maxDropsQueued（512）時丟最舊的 | M4 獨立驗證發現的問題 |
 | 2026-12-22 | 物品 uid 與保底計數目前存在每場 Combat 的 Loot 物件，M6 存檔時要改成存檔層級的計數 | 避免讀檔後 uid 重複、保底歸零 |
+| 2026-12-22 | 魂卡：29 張一般 / 精英 / 王的卡補上效果（加上 GDD 表的 10 張，共 31 張有效果）；後期區域 10 隻 MVP 是 shell 佔位怪，卡片效果留到那些區域實作時再補 | ROADMAP「30 張，全部用 Effect DSL」 |
+| 2026-12-22 | 卡片欄位對應放 `loot.json` 的 `cards.slotMap`：armor→body、accessory→amulet / ring / belt、any→全部欄位 | GDD 只寫「武器卡、防具卡、飾品卡」 |
+| 2026-12-22 | 插卡需要已鑑定的裝備與空孔；插上的卡存成 `{id, gold}`；抽魂鉗 `extract` 把卡退回背包、裝備由呼叫端銷毀 | GDD 10 |
+| 2026-12-22 | 金魂卡：3 張同名合成 1 張，效果中所有 `value` / `multiplier`（含 Scaling 的 base / perLevel）×1.5，trigger 的 `chance` ×1.5 但上限 1，`everyN`、持續時間不變 | GDD「效果 ×1.5」 |
+| 2026-12-22 | 收集冊：`CardBook.registered` 首次取得即登錄、永不移除（插上、合成、抽取都不影響）；區域頁內容 = 該區所有地圖的出怪、王、MVP、變種、召喚物的卡（`regions.json` 的 `cardPage`，wheatfield 16 張、mossgrove 15 張）；完成頁的加成放 `Character.bonus_effects`，由擁有者（遊戲層 / sim）設定 | 收集冊是帳號層級，不放在角色存檔 |
+| 2026-12-22 | 區域頁加成：wheatfield 全隊經驗 +5%（GDD 範例）、mossgrove 最大生命 +5% | GDD 只給了一個範例 |
+| 2026-12-22 | 卡片掉落演出（金光、翻面、MVP 卡自動截圖）屬於畫面層，留到 M7 / M8 | 核心只發出 drops 事件 |
+| 2026-12-22 | 金魂卡只放大正值，負面代價（如鏽石磨卡攻速 −3%）維持原值；Combat 有 card_book 時，新登錄的卡完成區域頁就立即把加成套到隊伍 | M5 驗證回饋 |
+| 2026-12-22 | 已知限制（之後處理）：中毒跳傷不套用 `dmg_poison` / `res_poison`（只影響毒屬性直擊）；螢光蛾卡對同時是 undead 又是 dark 的目標會疊成 +40%；抽魂鉗道具待營地商店（M6 以後）加入 | 記錄以免遺忘 |

@@ -21,6 +21,8 @@ var skill_runes: Dictionary[String, Array] = {}
 var equipment: Dictionary[String, Dictionary] = {}
 ## {"effect": Effect, "level": int, "source": String, "remainingSec": float}
 var buffs: Array[Dictionary] = []
+## Account-wide permanent effects (card-book region pages); set by the owner.
+var bonus_effects: Array[Dictionary] = []
 
 
 static func create(db: GameDb) -> Character:
@@ -307,4 +309,5 @@ func clone() -> Character:
 		c.equipment[slot] = equipment[slot].duplicate(true)
 	for b: Dictionary in buffs:
 		c.buffs.append(b.duplicate(true))
+	c.bonus_effects = bonus_effects.duplicate(true)
 	return c

@@ -32,6 +32,8 @@ var allies: Array[Combatant] = []
 var loot: Loot
 var drops: Array[Dictionary] = []
 var keep_drops: bool = true
+## When set, dropped soul cards are added (and registered) here.
+var card_book: CardBook
 ## Level-ups auto-allocate, auto-learn and promote to plan_class.
 var auto_build: bool = true
 
@@ -961,6 +963,9 @@ func _record_drops(got: Array[Dictionary]) -> void:
 						totals["firstLegendarySec"] = time
 			"card":
 				totals["cards"] = _i(totals["cards"]) + 1
+				if card_book != null and card_book.add(str(d["id"])):
+					totals["newCards"] = _i(totals.get("newCards", 0)) + 1
+					_apply_book_bonus()
 				if _f(totals["firstCardSec"]) < 0.0:
 					totals["firstCardSec"] = time
 			"rune":
@@ -972,6 +977,15 @@ func _record_drops(got: Array[Dictionary]) -> void:
 	var cap: int = _i(db.get_config("loot")["maxDropsQueued"])
 	if drops.size() > cap:
 		drops = drops.slice(drops.size() - cap)
+
+
+## Re-applies completed card-book pages to every party member.
+func _apply_book_bonus() -> void:
+	var bonus: Array[Dictionary] = card_book.bonus_effects(db)
+	for c: Combatant in party:
+		if c.character != null and c.character.bonus_effects.size() != bonus.size():
+			c.character.bonus_effects = bonus
+			refresh_member(c)
 
 
 func drain_drops() -> Array[Dictionary]:
