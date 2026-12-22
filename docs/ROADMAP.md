@@ -26,16 +26,16 @@
 
 ## M1 core：資料層
 
-- [ ] `rng.ts`：mulberry32，`float int pick weighted chance`，`getState/setState`
-- [ ] `schemas.ts`：GDD 全部資料形狀的 zod schema
-- [ ] JSON：classes（6，3 個 enabled）、skills（24）、runes（10）、monsters（30 + 空殼）、maps（7）
-- [ ] `pnpm validate`：schema + 外鍵檢查
-- [ ] `pnpm export-client-data`：輸出顯示用欄位（名稱、說明、圖示 id、技能文字）到 `client/data/`，不含掉率與公式欄位
+- [x] `rng.ts`：mulberry32，`float int pick weighted chance`，`getState/setState`
+- [x] `schemas.ts`：GDD 全部資料形狀的 zod schema
+- [x] JSON：classes（6，3 個 enabled）、skills（24）、runes（10）、monsters（30 + 空殼）、maps（7）
+- [x] `pnpm validate`：schema + 外鍵檢查
+- [x] `pnpm export-client-data`：輸出顯示用欄位（名稱、說明、圖示 id、技能文字）到 `client/data/`，不含掉率與公式欄位
 
 **驗收**
-- [ ] 刪一隻被引用的怪物 → validate 報出哪張地圖引用
-- [ ] rng 同種子同序列、state 存取後序列一致、`weighted` 10 萬次誤差 < 1%
-- [ ] 匯出的客戶端資料中搜尋不到 `dropTable`、`weight`、`chance` 等欄位（測試檢查）
+- [x] 刪一隻被引用的怪物 → validate 報出哪張地圖引用
+- [x] rng 同種子同序列、state 存取後序列一致、`weighted` 10 萬次誤差 < 1%
+- [x] 匯出的客戶端資料中搜尋不到 `dropTable`、`weight`、`chance` 等欄位（測試檢查）
 
 ---
 

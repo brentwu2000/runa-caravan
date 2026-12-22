@@ -110,3 +110,10 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | ESLint：全專案禁 `Math.random` 與 `*.randomInt`；core 另禁 `Date.now`、`new Date()`、`performance.now`、計時器，以及 fs / net / http / child_process 等 I/O 模組與 pg / ioredis / redis / fastify / prisma | CLAUDE.md 規則 3、4 |
 | 2026-12-22 | `pnpm check` = typecheck → lint → test → validate → ip-check → check:client（Godot import、client lint、gdUnit4）；M0 的 validate 只檢查 JSON 能解析，M1 換成 zod + 外鍵 | ROADMAP M0 |
 | 2026-12-22 | 這台機器沒有安裝 Docker：`docker-compose.yml` 已寫好（Postgres 17、Redis 7、另建 `rune_test` 資料庫），但尚未實際啟動；M6 伺服器整合測試前需要安裝 Docker Desktop 或 OrbStack | 環境限制 |
+| 2026-12-22 | `rng.ts`：標準 mulberry32（seed 1 → 2693262067, 11749833, 2265367787），state 是單一 uint32、可 JSON 序列化；`chance(p)` 在 p ≤ 0 或 ≥ 1 時不消耗亂數；`weightedIndex` 負權重視為 0、全部非正回 −1；API：`float floatRange int pick weightedIndex weighted chance getState setState nextUint32` | ROADMAP M1 |
+| 2026-12-22 | 「weighted 10 萬次誤差 < 1%」解讀為各項機率的絕對誤差 < 1 個百分點；相對 1% 對 5% 權重在 10 萬次下的統計誤差（約 1.4%）本身就超過 | 統計上可達成的標準 |
+| 2026-12-22 | zod schema 由舊 `schema.gd` 移植：物件一律 `.strict()`（拒絕未知欄位）、整數欄位 `int()`、Effect DSL 依 `kind` 判別；錯誤格式 `<file>: [<index>] <id>.<path>: <訊息>`，外鍵錯誤 `<file>: <id>.<path> -> unknown <kind> '<x>' (<kind> '<id>')`；`GameData` 依種類為唯讀 Map 並 deep freeze | ROADMAP M1 |
+| 2026-12-22 | core 的 `parseGameData` 只吃已解析的 JSON（純函式，不讀檔）；讀檔在 `tools/validate.ts`、伺服器啟動時做；core 測試用 JSON import 載資料 | CLAUDE.md 規則 3 |
+| 2026-12-22 | 客戶端資料以「白名單欄位」匯出到 `client/data/`（名稱、說明、元素、外型、等級等顯示資料），掉率、權重、效果數值、公式、出怪表、物品基礎數值都不匯出；設定檔只匯出稀有度 id 順序；`client/data/` 不進版控，`check:client` 每次重新產生 | ROADMAP M1、CLAUDE.md 規則 1、5 |
+| 2026-12-22 | M1 驗證後補強：trigger `chance` 限 0–1；`modifySkill` 需要 skillId 或 tag 且 patch 不可空；所有效果內的 `summonId` / `modifySkill.skillId` 都做外鍵檢查；怪物只能指向自己的卡；地圖不可出 shell 怪、出怪權重不可全 0；技能不可以自己為前置；預設過濾器的 classId 要存在；`monsters.artNote`（美術方向說明）不匯出到客戶端 | 驗證回饋 |
+| 2026-12-22 | 沿用舊資料欄位：魂卡用單數 `slot`（GDD 10 寫 `slots`，但每張卡只有一種欄位）；trigger 的 aoe 傷害要求 `radius`（GDD 8 標為選填，但沒有半徑無法模擬）；`loot.materialId` 暫不檢查，材料物品表在 M4 建立時再加外鍵 | 保持與舊實作一致、之後好改 |

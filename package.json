@@ -15,7 +15,8 @@
     "ip-check": "tsx tools/ip-check.ts",
     "check:client": "tsx tools/check-client.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm validate && pnpm ip-check && pnpm check:client",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "export-client-data": "tsx tools/export-client-data.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

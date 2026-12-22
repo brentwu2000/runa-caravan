@@ -1,4 +1,4 @@
-// Client checks: Godot import, client lint, gdUnit4 tests (headless).
+// Client checks: regenerate client/data, Godot import, client lint, gdUnit4 tests (headless).
 // Godot binary from GODOT_BIN, else `godot` on PATH.
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -20,6 +20,7 @@ function run(label: string, cmd: string, args: string[], quiet = false): void {
   }
 }
 
+run('export-client-data', 'pnpm', ['-s', 'export-client-data']);
 run('import', GODOT, ['--headless', '--path', '.', '--import'], true);
 run('lint', GODOT, ['--headless', '--path', '.', '-s', 'tools/lint.gd']);
 run('tests', 'bash', [

@@ -16,3 +16,4 @@ client/addons/gdUnit4/reports/
 *.tmp
 # OS
 .DS_Store
+client/data/
