@@ -291,3 +291,20 @@ func skill_bar(db: GameDb, limit: int) -> Array[String]:
 		if sk.get("kind") == "active" and skill_level(str(sk["id"])) > 0:
 			out.append(sk["id"])
 	return out
+
+
+## Deep copy (for what-if runs such as the quick gear compare).
+func clone() -> Character:
+	var c: Character = Character.new()
+	c.level = level
+	c.xp = xp
+	c.class_id = class_id
+	c.allocated = allocated.duplicate()
+	c.skills = skills.duplicate()
+	for k: String in skill_runes:
+		c.skill_runes[k] = skill_runes[k].duplicate()
+	for slot: String in equipment:
+		c.equipment[slot] = equipment[slot].duplicate(true)
+	for b: Dictionary in buffs:
+		c.buffs.append(b.duplicate(true))
+	return c

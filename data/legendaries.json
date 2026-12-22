@@ -1,0 +1,327 @@
+[
+  {
+    "id": "crown_of_mochi",
+    "name": "麻糬王冠",
+    "name_en": "Crown of Mochi",
+    "slot": "head",
+    "baseId": "head_12",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "kill",
+        "chance": 0.05,
+        "action": {
+          "do": "summon",
+          "summonId": "mini_mochi",
+          "durationSec": 10,
+          "count": 1
+        }
+      }
+    ],
+    "sources": {
+      "monsters": [
+        "great_mochi"
+      ]
+    },
+    "text": "擊殺時 5% 機率召喚一隻小麻糬戰鬥 10 秒"
+  },
+  {
+    "id": "millennium_ring_staff",
+    "name": "萬年年輪",
+    "name_en": "Millennium Rings",
+    "slot": "weapon",
+    "baseId": "staff_30",
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "status": "bind",
+          "damageType": "magic"
+        },
+        "value": 0.4
+      }
+    ],
+    "sources": {
+      "monsters": [
+        "ancient_mossking"
+      ]
+    },
+    "text": "束縛狀態的敵人受到魔法傷害 +40%",
+    "weaponType": "staff"
+  },
+  {
+    "id": "edge_of_the_cliff",
+    "name": "懸崖邊緣",
+    "name_en": "Edge of the Cliff",
+    "slot": "belt",
+    "baseId": "belt_12",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "damageBonus",
+        "op": "add",
+        "value": 0.6,
+        "when": {
+          "hpBelow": 0.3
+        }
+      },
+      {
+        "kind": "stat",
+        "stat": "healTaken",
+        "op": "add",
+        "value": -0.5
+      }
+    ],
+    "sources": {
+      "regions": [
+        "mossgrove"
+      ]
+    },
+    "text": "生命低於 30% 時傷害 +60%，治療效果 -50%"
+  },
+  {
+    "id": "last_glance",
+    "name": "最後一眼",
+    "name_en": "Last Glance",
+    "slot": "weapon",
+    "baseId": "bow_25",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critVsLowHp",
+        "op": "add",
+        "value": 0.2
+      }
+    ],
+    "sources": {
+      "maps": [
+        "mossgrove_hollow"
+      ]
+    },
+    "text": "對生命低於 20% 的目標必定暴擊",
+    "weaponType": "bow"
+  },
+  {
+    "id": "frost_bloom",
+    "name": "霜花",
+    "name_en": "Frost Bloom",
+    "slot": "amulet",
+    "baseId": "amulet_1",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "enemyDeath",
+        "chance": 1,
+        "when": {
+          "targetStatus": "freeze"
+        },
+        "action": {
+          "do": "damage",
+          "element": "ice",
+          "multiplier": 1.0,
+          "target": "aoe",
+          "radius": 2
+        }
+      }
+    ],
+    "sources": {
+      "regions": [
+        "wheatfield"
+      ]
+    },
+    "text": "冰凍的敵人死亡時爆炸，半徑 2，倍率 1.0"
+  },
+  {
+    "id": "windmill_heart",
+    "name": "風車之心",
+    "name_en": "Windmill Heart",
+    "slot": "body",
+    "baseId": "body_12",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "id": "windmill_heart",
+          "maxStacks": 10,
+          "effect": {
+            "kind": "stat",
+            "stat": "aps",
+            "op": "mul",
+            "value": 0.015
+          },
+          "durationSec": 3600,
+          "target": "self"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 1,
+        "action": {
+          "do": "removeBuff",
+          "id": "windmill_heart"
+        }
+      }
+    ],
+    "sources": {
+      "monsters": [
+        "windmill_keeper"
+      ]
+    },
+    "text": "攻速 +1.5%/層，每秒疊 1 層，最多 10 層（+15%），被擊中清空"
+  },
+  {
+    "id": "spore_cloak",
+    "name": "孢子斗篷",
+    "name_en": "Spore Cloak",
+    "slot": "body",
+    "baseId": "body_12",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 1,
+          "target": "aoe",
+          "radius": 2
+        }
+      }
+    ],
+    "sources": {
+      "monsters": [
+        "toxic_parasol",
+        "mushroom_elder"
+      ]
+    },
+    "text": "被擊中時對周圍施加 1 層中毒"
+  },
+  {
+    "id": "scarecrow_hat",
+    "name": "稻草人的帽子",
+    "name_en": "Scarecrow's Hat",
+    "slot": "head",
+    "baseId": "head_12",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "threat",
+        "op": "add",
+        "value": 0.5
+      },
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.3
+      }
+    ],
+    "sources": {
+      "monsters": [
+        "scarecrow_captain"
+      ]
+    },
+    "text": "怪物對你的仇恨 +50%，防禦 +30%"
+  },
+  {
+    "id": "golden_dust_pouch",
+    "name": "金粉袋",
+    "name_en": "Golden Dust Pouch",
+    "slot": "belt",
+    "baseId": "belt_1",
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "goldFind",
+        "value": 0.4
+      },
+      {
+        "kind": "economy",
+        "stat": "variantFind",
+        "value": 1.0
+      }
+    ],
+    "sources": {
+      "monsters": [
+        "gilded_mochi"
+      ]
+    },
+    "text": "金幣尋找 +40%，金箔麻糬出現率 ×2"
+  },
+  {
+    "id": "echoing_bell",
+    "name": "回音鈴",
+    "name_en": "Echoing Bell",
+    "slot": "amulet",
+    "baseId": "amulet_15",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "echoChance",
+        "op": "add",
+        "value": 0.1
+      }
+    ],
+    "sources": {
+      "tiers": [
+        "elite"
+      ]
+    },
+    "text": "所有技能 10% 機率重複施放"
+  },
+  {
+    "id": "root_grip",
+    "name": "抓根手套",
+    "name_en": "Root Grip",
+    "slot": "gloves",
+    "baseId": "gloves_12",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 1,
+        "when": {
+          "attackElement": "earth",
+          "attackKind": "skill"
+        },
+        "action": {
+          "do": "applyStatus",
+          "status": "bind",
+          "target": "self_target"
+        }
+      }
+    ],
+    "sources": {
+      "maps": [
+        "mossgrove_2"
+      ]
+    },
+    "text": "地屬性技能必定附加束縛"
+  },
+  {
+    "id": "twin_sparks",
+    "name": "雙火花",
+    "name_en": "Twin Sparks",
+    "slot": "ring",
+    "baseId": "ring_15",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "reactionEcho",
+        "op": "add",
+        "value": 1.0
+      }
+    ],
+    "sources": {
+      "tiers": [
+        "boss"
+      ]
+    },
+    "text": "觸發元素連鎖時，額外觸發一次相同連鎖"
+  }
+]

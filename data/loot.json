@@ -1,0 +1,154 @@
+{
+  "rarities": [
+    {
+      "id": "common",
+      "weight": 1000,
+      "affixes": [
+        0,
+        0
+      ],
+      "sockets": 0,
+      "identify": false,
+      "enabled": true
+    },
+    {
+      "id": "magic",
+      "weight": 125,
+      "affixes": [
+        1,
+        2
+      ],
+      "sockets": 0,
+      "identify": false,
+      "enabled": true
+    },
+    {
+      "id": "rare",
+      "weight": 16.7,
+      "affixes": [
+        3,
+        4
+      ],
+      "sockets": 0,
+      "identify": false,
+      "enabled": true
+    },
+    {
+      "id": "epic",
+      "weight": 1.67,
+      "affixes": [
+        4,
+        5
+      ],
+      "sockets": 1,
+      "identify": true,
+      "enabled": true
+    },
+    {
+      "id": "legendary",
+      "weight": 0.2,
+      "affixes": [
+        3,
+        4
+      ],
+      "sockets": 1,
+      "identify": true,
+      "enabled": true
+    },
+    {
+      "id": "mythic",
+      "weight": 0.02,
+      "affixes": [
+        4,
+        4
+      ],
+      "sockets": 2,
+      "identify": true,
+      "enabled": false
+    },
+    {
+      "id": "ancient",
+      "weight": 0.002,
+      "affixes": [
+        4,
+        4
+      ],
+      "sockets": 3,
+      "identify": true,
+      "enabled": false
+    }
+  ],
+  "boostFromRarity": "rare",
+  "legendaryPity": 3000,
+  "baseIlvlWindow": 10,
+  "identifyGoldPerIlvl": 50,
+  "maxSockets": 3,
+  "socketMinRarity": "epic",
+  "materialId": "refine_ore",
+  "refine": {
+    "maxLevel": 10,
+    "successPct": [
+      100,
+      100,
+      100,
+      100,
+      90,
+      80,
+      70,
+      60,
+      50,
+      40,
+      30,
+      25,
+      20,
+      15,
+      10
+    ],
+    "keepOnFailFrom": 5,
+    "downgradeFrom": 10,
+    "smithBonusPerLevel": 1,
+    "smithBonusMax": 5,
+    "goldBase": 200,
+    "accountBoundFrom": 7
+  },
+  "rerollCost": {
+    "soulCrystal": 1
+  },
+  "socketCost": {
+    "diamondChisel": 1
+  },
+  "inventorySize": 60,
+  "defaultFilter": [
+    {
+      "when": {
+        "minSockets": 1
+      },
+      "action": "keep"
+    },
+    {
+      "when": {
+        "maxRarity": "rare"
+      },
+      "action": "salvage"
+    }
+  ],
+  "maxDropsQueued": 512,
+  "salvageOre": [
+    1,
+    1,
+    2,
+    3,
+    5,
+    8,
+    12
+  ],
+  "sellGoldPerIlvl": [
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128
+  ]
+}

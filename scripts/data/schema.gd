@@ -23,10 +23,12 @@ const BASE_STATS: Array[String] = [
 	"cooldownReduction", "lifesteal", "physicalLifesteal", "statusChance", "healTaken", "threat", "moveSpeed",
 	# attribute-threshold passives (GDD 2.3)
 	"basicDoubleChance", "apsOverflowFlee", "defIgnore",
+	# legendary specials (GDD 9.4)
+	"critVsLowHp", "echoChance", "reactionEcho",
 ]
-const ECONOMY_STATS: Array[String] = ["goldFind", "magicFind", "cardFind", "xpGain"]
+const ECONOMY_STATS: Array[String] = ["goldFind", "magicFind", "cardFind", "xpGain", "variantFind"]
 const TRIGGER_ON: Array[String] = [
-	"hit", "crit", "kill", "struck", "tick", "skillCast", "death", "hpBelow",
+	"hit", "crit", "kill", "struck", "tick", "skillCast", "death", "hpBelow", "enemyDeath",
 ]
 const SLOTS: Array[String] = [
 	"weapon", "offhand", "head", "body", "gloves", "boots", "belt", "amulet", "ring",
@@ -59,7 +61,11 @@ const REQUIRED_FILES: Dictionary[String, String] = {
 const CONFIG_FILES: Dictionary[String, String] = {
 	"progression.json": "progression",
 	"combat.json": "combat",
+	"loot.json": "loot",
 }
+const RARITIES: Array[String] = [
+	"common", "magic", "rare", "epic", "legendary", "mythic", "ancient",
+]
 const REACTION_IDS: Array[String] = [
 	"steam_burst", "shatter", "toxic_ignite", "conduct", "purify", "gale",
 ]
@@ -291,7 +297,8 @@ func effect(e: Dictionary, path: String) -> void:
 			_check_keys(e, ["kind", "filter", "value"], path)
 			var f: Dictionary = _obj(e, "filter", path)
 			var fp: String = path + ".filter"
-			_check_keys(f, ["race", "element", "size", "tier", "status"], fp)
+			_check_keys(f, ["race", "element", "size", "tier", "status", "damageType"], fp)
+			_one_or_many(f, "damageType", DAMAGE_TYPES, fp)
 			if f.is_empty():
 				_err(fp, "filter needs at least one condition")
 			_one_or_many(f, "race", RACES, fp)
@@ -311,7 +318,8 @@ func effect(e: Dictionary, path: String) -> void:
 			var w: Dictionary = _obj(e, "when", path, false)
 			if not w.is_empty():
 				var wp: String = path + ".when"
-				_check_keys(w, ["attackElement", "targetStatus"], wp)
+				_check_keys(w, ["attackElement", "targetStatus", "attackKind"], wp)
+				_enum(w, "attackKind", ["basic", "skill"], wp, false)
 				_enum(w, "attackElement", ELEMENTS, wp, false)
 				_enum(w, "targetStatus", STATUSES, wp, false)
 			var a: Dictionary = _obj(e, "action", path)
@@ -331,7 +339,7 @@ func effect(e: Dictionary, path: String) -> void:
 
 func action(a: Dictionary, path: String) -> void:
 	var what: String = _enum(a, "do", ["damage", "applyStatus", "heal", "summon", "buff",
-			"extraLootRoll", "shield"], path)
+			"extraLootRoll", "shield", "removeBuff"], path)
 	match what:
 		"damage":
 			_check_keys(a, ["do", "element", "multiplier", "target", "radius", "damageType"], path)
@@ -359,7 +367,9 @@ func action(a: Dictionary, path: String) -> void:
 			_num(a, "durationSec", path, true, 0.0)
 			_int(a, "count", path, false, 1)
 		"buff":
-			_check_keys(a, ["do", "effect", "durationSec", "target"], path)
+			_check_keys(a, ["do", "effect", "durationSec", "target", "id", "maxStacks"], path)
+			_str(a, "id", path, a.has("maxStacks"))
+			_int(a, "maxStacks", path, false, 1)
 			var inner: Dictionary = _obj(a, "effect", path)
 			if not inner.is_empty():
 				effect(inner, path + ".effect")
@@ -367,6 +377,9 @@ func action(a: Dictionary, path: String) -> void:
 			_enum(a, "target", ["self", "party"], path)
 		"extraLootRoll":
 			_check_keys(a, ["do"], path)
+		"removeBuff":
+			_check_keys(a, ["do", "id"], path)
+			_str(a, "id", path)
 		"shield":
 			_check_keys(a, ["do", "scale", "multiplier", "durationSec", "target"], path)
 			_enum(a, "scale", ["atk", "matk", "maxHp"], path)
@@ -620,7 +633,7 @@ func legendary(d: Dictionary, path: String) -> void:
 	_str(d, "name_en", path)
 	var slot: String = _enum(d, "slot", SLOTS, path)
 	_enum(d, "weaponType", WEAPON_TYPES, path, slot == "weapon")
-	_str(d, "baseId", path, false)
+	_str(d, "baseId", path)
 	_effects(d, "effects", path, true)
 	var s: Dictionary = _obj(d, "sources", path)
 	var sp: String = path + ".sources"
@@ -786,6 +799,77 @@ func combat(d: Dictionary, path: String) -> void:
 			_num(o, k, tp, true, 0.0)
 
 
+## data/loot.json: rarity table, pity, identify, sockets, refine, filter.
+func loot(d: Dictionary, path: String) -> void:
+	_check_keys(d, ["rarities", "boostFromRarity", "legendaryPity", "baseIlvlWindow",
+			"identifyGoldPerIlvl", "maxSockets", "socketMinRarity", "materialId", "refine",
+			"rerollCost", "socketCost", "inventorySize", "defaultFilter", "maxDropsQueued",
+			"salvageOre", "sellGoldPerIlvl"], path)
+	for k: String in ["salvageOre", "sellGoldPerIlvl"]:
+		var arr: Array = _arr(d, k, path)
+		if arr.size() != RARITIES.size():
+			_err(path + "." + k, "needs one number per rarity")
+	var seen: Array[String] = []
+	_records(d, "rarities", path, true, func(r: Dictionary, p: String) -> void:
+		_check_keys(r, ["id", "weight", "affixes", "sockets", "identify", "enabled"], p)
+		var id: String = _enum(r, "id", RARITIES, p)
+		seen.append(id)
+		_num(r, "weight", p, true, 0.0)
+		_int_pair(r, "affixes", p)
+		_int(r, "sockets", p, true, 0, 3)
+		_bool(r, "identify", p)
+		_bool(r, "enabled", p))
+	if seen != RARITIES:
+		_err(path + ".rarities", "must list %s in order" % str(RARITIES))
+	_enum(d, "boostFromRarity", RARITIES, path)
+	_int(d, "legendaryPity", path, true, 1)
+	_int(d, "baseIlvlWindow", path, true, 0)
+	_num(d, "identifyGoldPerIlvl", path, true, 0.0)
+	_int(d, "maxSockets", path, true, 0, 3)
+	_enum(d, "socketMinRarity", RARITIES, path)
+	_str(d, "materialId", path)
+	_int(d, "inventorySize", path, true, 1)
+	_int(d, "maxDropsQueued", path, true, 1)
+	var rf: Dictionary = _obj(d, "refine", path)
+	var rp: String = path + ".refine"
+	_check_keys(rf, ["maxLevel", "successPct", "keepOnFailFrom", "downgradeFrom",
+			"smithBonusPerLevel", "smithBonusMax", "goldBase", "accountBoundFrom"], rp)
+	var max_lv: int = _int(rf, "maxLevel", rp, true, 1, 15)
+	var pct: Array = _arr(rf, "successPct", rp)
+	if pct.size() < max_lv:
+		_err(rp + ".successPct", "needs at least maxLevel entries")
+	for v: Variant in pct:
+		if not _is_num(v) or float(str(v)) < 0.0 or float(str(v)) > 100.0:
+			_err(rp + ".successPct", "entries must be 0..100")
+	for k: String in ["keepOnFailFrom", "downgradeFrom", "accountBoundFrom"]:
+		_int(rf, k, rp, true, 1)
+	for k: String in ["smithBonusPerLevel", "smithBonusMax", "goldBase"]:
+		_num(rf, k, rp, true, 0.0)
+	for k: String in ["rerollCost", "socketCost"]:
+		var c: Dictionary = _obj(d, k, path)
+		for ck: Variant in c:
+			_int(c, str(ck), path + "." + k, true, 0)
+	_records(d, "defaultFilter", path, true, filter_rule)
+
+
+## Pickup filter rule (GDD 9.7): {"when": {...}, "action": keep|salvage|sell}.
+func filter_rule(r: Dictionary, p: String) -> void:
+	_check_keys(r, ["when", "action"], p)
+	_enum(r, "action", ["keep", "salvage", "sell"], p)
+	var w: Dictionary = _obj(r, "when", p)
+	var wp: String = p + ".when"
+	_check_keys(w, ["rarity", "minRarity", "maxRarity", "slot", "classId", "minSockets",
+			"maxSockets", "affix"], wp)
+	_one_or_many(w, "rarity", RARITIES, wp)
+	_enum(w, "minRarity", RARITIES, wp, false)
+	_enum(w, "maxRarity", RARITIES, wp, false)
+	_one_or_many(w, "slot", SLOTS, wp)
+	_str(w, "classId", wp, false)
+	_int(w, "minSockets", wp, false, 0)
+	_int(w, "maxSockets", wp, false, 0)
+	_str(w, "affix", wp, false)
+
+
 ## Validates a single-object config file. Returns the config (empty on bad root).
 func validate_config(file_name: String, kind: String, root: Variant) -> Dictionary:
 	_file = file_name
@@ -796,6 +880,7 @@ func validate_config(file_name: String, kind: String, root: Variant) -> Dictiona
 	match kind:
 		"progression": progression(d, "$")
 		"combat": combat(d, "$")
+		"loot": loot(d, "$")
 		_: _err("$", "unknown config kind '%s'" % kind)
 	return d
 
@@ -930,12 +1015,29 @@ func check_references(tables: Dictionary) -> void:
 		else:
 			seen[slot] = id
 
+	var items: Dictionary = tables.get("item", {})
+	_file = "items.json"
+	for id: String in items:
+		for cid: Variant in _as_list(_as_dict(items[id]).get("classIds")):
+			_ref(classes, cid, "class", "%s.classIds" % id, "(item '%s')" % id)
+
 	var legendaries: Dictionary = tables.get("legendary", {})
 	_file = "legendaries.json"
 	for id: String in legendaries:
 		var lg: Dictionary = legendaries[id]
 		var src: Dictionary = _as_dict(lg.get("sources"))
 		var who: String = "(legendary '%s')" % id
+		if _ref(items, lg.get("baseId"), "item", "%s.baseId" % id, who):
+			var base: Dictionary = items[lg["baseId"]]
+			if base.get("slot") != lg.get("slot") or base.get("weaponType") != lg.get("weaponType"):
+				_err("%s.baseId" % id, "base '%s' has a different slot / weaponType %s"
+						% [lg["baseId"], who])
+		var effs: Array = _as_list(lg.get("effects"))
+		for i: int in effs.size():
+			var act: Dictionary = _as_dict(_as_dict(effs[i]).get("action"))
+			if act.get("do") == "summon":
+				_ref(monsters, act.get("summonId"), "monster",
+						"%s.effects[%d].action.summonId" % [id, i], who)
 		for x: Variant in _as_list(src.get("maps")):
 			_ref(maps, x, "map", "%s.sources.maps" % id, who)
 		for x: Variant in _as_list(src.get("regions")):

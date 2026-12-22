@@ -26,6 +26,12 @@ var record_events: bool = true
 ## GDD 5.5: after a wipe go back to the previous map. The sim turns this off
 ## to keep measuring one map.
 var retreat_on_wipe: bool = true
+## Party-side summons (e.g. crown_of_mochi). Monsters never target them.
+var allies: Array[Combatant] = []
+## Drop rolls (GDD 9.2); shares `rng`. Drops queue in `drops` when keep_drops.
+var loot: Loot
+var drops: Array[Dictionary] = []
+var keep_drops: bool = true
 ## Level-ups auto-allocate, auto-learn and promote to plan_class.
 var auto_build: bool = true
 
@@ -55,13 +61,16 @@ func _init(p_db: GameDb, seed_value: int, p_map_id: String, members: Array[Chara
 	db = p_db
 	cfg = db.get_config("combat")
 	rng = Rng.new(seed_value)
+	loot = Loot.new(db, rng)
 	_tick_rate = _i(cfg["tickRate"])
 	_dt = 1.0 / float(_tick_rate)
 	totals = {
 		"kills": 0, "killsByTier": {}, "xp": 0, "gold": 0, "deaths": 0, "wipes": 0,
 		"stuck": {}, "reactions": {}, "lootRolls": 0, "extraLootRolls": 0,
 		"bossKills": 0, "mvpKills": 0, "bossKillSeconds": [], "damageDealt": 0.0,
-		"levelUps": 0, "summonKills": 0,
+		"levelUps": 0, "summonKills": 0, "damageTaken": 0.0,
+		"drops": {}, "cards": 0, "runes": 0, "materials": 0, "legendaries": [],
+		"firstLegendarySec": -1.0, "firstCardSec": -1.0,
 	}
 	for id: String in db.ids("monster"):
 		var v: Dictionary = db.get_monster(id).get("variantOf", {})
@@ -90,6 +99,7 @@ func set_map(id: String) -> void:
 	map_id = id
 	map = db.get_map(id)
 	monsters.clear()
+	allies.clear()
 	_scheduled.clear()
 	progress = 0
 	wave_delay = 0.0
@@ -180,6 +190,8 @@ func step() -> void:
 	_move_monsters()
 	for c: Combatant in party:
 		_act(c)
+	for a: Combatant in allies:
+		_act(a)
 	for m: Combatant in monsters:
 		_act(m)
 	_cleanup()
@@ -229,6 +241,9 @@ func _update_timers() -> void:
 	for m: Combatant in monsters:
 		if m.alive and m.expire_at >= 0.0 and time >= m.expire_at:
 			m.alive = false
+	for a: Combatant in allies:
+		if a.alive and a.expire_at >= 0.0 and time >= a.expire_at:
+			a.alive = false
 
 
 func _per_second() -> void:
@@ -293,6 +308,7 @@ func _refresh_stats(c: Combatant) -> void:
 func _all_units() -> Array[Combatant]:
 	var out: Array[Combatant] = []
 	out.append_array(party)
+	out.append_array(allies)
 	out.append_array(monsters)
 	return out
 
@@ -301,6 +317,9 @@ func _cleanup() -> void:
 	for i: int in range(monsters.size() - 1, -1, -1):
 		if not monsters[i].alive:
 			monsters.remove_at(i)
+	for i: int in range(allies.size() - 1, -1, -1):
+		if not allies[i].alive:
+			allies.remove_at(i)
 
 
 # ================================================================ waves
@@ -360,7 +379,7 @@ func _spawn_logic() -> void:
 		if _variants.has(id):
 			for vid: Variant in _variants[id]:
 				var v: Dictionary = db.get_monster(str(vid))["variantOf"]
-				if rng.chance(_f(v.get("chance", 0.0))):
+				if rng.chance(_f(v.get("chance", 0.0)) * (1.0 + _party_economy("variantFind"))):
 					id = str(vid)
 					break
 		_spawn(id, spawn_x + spacing * float(i), "")
@@ -390,6 +409,14 @@ func _spawn(id: String, x: float, tier_override: String) -> Combatant:
 	m.next_action = 1.0 / maxf(0.1, m.stat("aps"))
 	monsters.append(m)
 	return m
+
+
+## Sum of an economy stat over the party (goldFind, magicFind, ...).
+func _party_economy(key: String) -> float:
+	var total: float = 0.0
+	for c: Combatant in party:
+		total += c.economy.get(key, 0.0)
+	return total
 
 
 # ================================================================ movement / targeting
@@ -435,10 +462,12 @@ func _monster_target(m: Combatant) -> Combatant:
 	var pool: Array[Combatant] = []
 	for c: Combatant in front:
 		pool.append(c)
-		weights.append((share if not back.is_empty() else 1.0) / float(front.size()))
+		weights.append((share if not back.is_empty() else 1.0) / float(front.size())
+				* maxf(0.0, 1.0 + c.stat("threat")))
 	for c: Combatant in back:
 		pool.append(c)
-		weights.append((1.0 - share if not front.is_empty() else 1.0) / float(back.size()))
+		weights.append((1.0 - share if not front.is_empty() else 1.0) / float(back.size())
+				* maxf(0.0, 1.0 + c.stat("threat")))
 	var pick: Combatant = pool[rng.weighted_index(weights)]
 	m.target_uid = pick.uid
 	return pick
@@ -453,6 +482,9 @@ func _unit(uid: int) -> Combatant:
 	for m: Combatant in monsters:
 		if m.uid == uid:
 			return m
+	for a: Combatant in allies:
+		if a.uid == uid:
+			return a
 	return null
 
 
@@ -608,7 +640,7 @@ func _cast(c: Combatant, sid: String, target: Combatant, scale: float, echo: boo
 					o2["skill"] = ""
 					_scheduled.append({"at": time + _f(dh["delaySec"]),
 							"kind": "hit", "src": c.uid, "dst": t.uid, "opts": o2})
-	if not echo and rng.chance(_f(mods["echoChance"])):
+	if not echo and rng.chance(_f(mods["echoChance"]) + c.stat("echoChance")):
 		var again: Combatant = target if target != null and target.alive \
 				else _nearest_enemy(c, _range(c))
 		if again != null or not sk.has("multiplier"):
@@ -727,7 +759,9 @@ func _deal(src: Combatant, dst: Combatant, opts: Dictionary) -> float:
 	var mult: float = _f(opts.get("mult", 1.0))
 	var raw: float = _power(src, dtype) * mult
 	var mods: float = Damage.element_mod(cfg, element, dst.element, dst.race)
-	mods *= 1.0 + Damage.damage_vs_bonus(src.effects, dst.filter_view())
+	var view: Dictionary = dst.filter_view()
+	view["damageType"] = dtype
+	mods *= 1.0 + Damage.damage_vs_bonus(src.effects, view)
 	mods *= 1.0 + src.stat("damageBonus")
 	if element != "none":
 		mods *= 1.0 + src.stat("dmg_" + element)
@@ -739,7 +773,9 @@ func _deal(src: Combatant, dst: Combatant, opts: Dictionary) -> float:
 	var crit_chance: float = src.stat("critChance")
 	if dtype == "magic":
 		crit_chance += src.stat("magicCrit")
-	var crit: bool = reaction == "shatter" or rng.chance(crit_chance)
+	var low: float = src.stat("critVsLowHp")
+	var crit: bool = reaction == "shatter" or (low > 0.0 and dst.hp_frac() < low) \
+			or rng.chance(crit_chance)
 	var dmg: float = raw * mods * mitig
 	if crit:
 		dmg *= maxf(1.0, src.stat("critDmg"))
@@ -793,8 +829,9 @@ func _apply_damage(src: Combatant, dst: Combatant, amount: float, element: Strin
 	dst.hp -= a
 	if src != null and src.side == Combatant.PARTY:
 		totals["damageDealt"] = _f(totals["damageDealt"]) + amount
-	if dst.side == Combatant.PARTY:
+	if dst.side == Combatant.PARTY and not dst.is_summon:
 		_taken_log.append([time, element, amount])
+		totals["damageTaken"] = _f(totals["damageTaken"]) + amount
 	var depth: int = opts.get("depth", 0)
 	if depth == 0 and dst.alive:
 		_emit("struck", {"src": src.uid if src else -1, "dst": dst.uid, "amount": amount})
@@ -841,13 +878,20 @@ func _heal(c: Combatant, amount: float, show: bool = true) -> void:
 func _die(dst: Combatant, killer: Combatant) -> void:
 	dst.alive = false
 	dst.hp = 0.0
-	dst.statuses.clear()
 	dst.shield = 0.0
 	_emit("death", {"uid": dst.uid, "id": dst.record_id})
+	# statuses stay readable for death / kill triggers (e.g. frost_bloom)
 	_fire(dst, "death", {"target": killer})
 	if killer != null and killer.alive:
 		_emit("kill", {"src": killer.uid, "dst": dst.uid})
 		_fire(killer, "kill", {"target": dst})
+	if dst.side == Combatant.MONSTER:
+		for p: Combatant in party:
+			if p.alive:
+				_fire(p, "enemyDeath", {"target": dst})
+	dst.statuses.clear()
+	if dst.side == Combatant.PARTY and dst.is_summon:
+		return
 	if dst.side == Combatant.PARTY:
 		totals["deaths"] = _i(totals["deaths"]) + 1
 		dst.revive_at = time + _f(cfg["death"]["reviveSec"])
@@ -887,10 +931,53 @@ func _on_monster_killed(m: Combatant) -> void:
 			_f(gc["varianceMin"]), _f(gc["varianceMax"]))
 			* (1.0 + gold_find))
 	totals["gold"] = _i(totals["gold"]) + gold
+	_roll_loot(m)
 	for c: Combatant in party:
 		var amount: int = roundi(xp_gain * (1.0 + _f(c.economy.get("xpGain", 0.0))))
 		totals["xp"] = _i(totals["xp"]) + amount
 		_grant_xp(c, amount)
+
+
+func _roll_loot(m: Combatant) -> void:
+	var got: Array[Dictionary] = loot.roll_kill(m.record, m.tier, map_id,
+			_party_economy("magicFind"), _party_economy("cardFind"))
+	_record_drops(got)
+	if not got.is_empty():
+		_emit("drops", {"uid": m.uid, "count": got.size()})
+
+
+func _record_drops(got: Array[Dictionary]) -> void:
+	var by_rarity: Dictionary = totals["drops"]
+	for d: Dictionary in got:
+		match str(d["kind"]):
+			"item":
+				var it: Dictionary = d["item"]
+				var r: String = it["rarity"]
+				by_rarity[r] = _i(by_rarity.get(r, 0)) + 1
+				if r == "legendary":
+					var legs: Array = totals["legendaries"]
+					legs.append(it["legendaryId"])
+					if _f(totals["firstLegendarySec"]) < 0.0:
+						totals["firstLegendarySec"] = time
+			"card":
+				totals["cards"] = _i(totals["cards"]) + 1
+				if _f(totals["firstCardSec"]) < 0.0:
+					totals["firstCardSec"] = time
+			"rune":
+				totals["runes"] = _i(totals["runes"]) + 1
+			"material":
+				totals["materials"] = _i(totals["materials"]) + _i(d.get("count", 1))
+		if keep_drops:
+			drops.append(d)
+	var cap: int = _i(db.get_config("loot")["maxDropsQueued"])
+	if drops.size() > cap:
+		drops = drops.slice(drops.size() - cap)
+
+
+func drain_drops() -> Array[Dictionary]:
+	var out: Array[Dictionary] = drops
+	drops = []
+	return out
 
 
 func _grant_xp(c: Combatant, amount: int) -> void:
@@ -981,9 +1068,17 @@ func _react(src: Combatant, dst: Combatant, rid: String, dealt: float) -> void:
 	if dst.has_status(status):
 		stacks = dst.statuses[status]["stacks"]
 	dst.statuses.erase(status)
-	var reacts: Dictionary = totals["reactions"]
-	reacts[rid] = _i(reacts.get(rid, 0)) + 1
-	_emit("reaction", {"id": rid, "src": src.uid, "dst": dst.uid})
+	var times: int = 2 if rng.chance(src.stat("reactionEcho")) else 1
+	for n: int in times:
+		var reacts: Dictionary = totals["reactions"]
+		reacts[rid] = _i(reacts.get(rid, 0)) + 1
+		_emit("reaction", {"id": rid, "src": src.uid, "dst": dst.uid, "echo": n > 0})
+		_reaction_effect(src, dst, rid, dealt, stacks)
+
+
+func _reaction_effect(src: Combatant, dst: Combatant, rid: String, dealt: float,
+		stacks: int) -> void:
+	var r: Dictionary = cfg["reactions"][rid]
 	var no_chain: Dictionary = {"depth": 1}
 	match rid:
 		"steam_burst":
@@ -1045,6 +1140,10 @@ func _try_trigger(owner: Combatant, e: Dictionary, level: int, source: String, o
 	var act: Dictionary = e.get("action", {})
 	var key: String = "%s|%s|%d" % [source, on, e.hash()]
 	var w: Dictionary = e.get("when", {})
+	if w.has("attackKind"):
+		var is_skill: bool = str(ctx.get("skill", "")) != ""
+		if is_skill != (w["attackKind"] == "skill"):
+			return
 	if w.has("attackElement") and ctx.get("element", "") != w["attackElement"]:
 		return
 	var tgt: Variant = ctx.get("target")
@@ -1153,13 +1252,19 @@ func _do_action(owner: Combatant, a: Dictionary, level: int, ctx: Dictionary) ->
 			else:
 				_heal(owner, owner.max_hp() * pct)
 		"summon":
-			if owner.side != Combatant.MONSTER or not db.has_record("monster", str(a["summonId"])):
+			if not db.has_record("monster", str(a["summonId"])):
 				return
 			var count: int = _i(a.get("count", 1))
 			for i: int in count:
 				var s: Combatant = _spawn(str(a["summonId"]), owner.x + 0.5 * float(i + 1), "")
 				s.is_summon = true
 				s.expire_at = time + _f(a.get("durationSec", 0.0))
+				if owner.side == Combatant.PARTY:
+					monsters.erase(s)
+					s.side = Combatant.PARTY
+					s.x = front_x
+					s.next_action = 0.0
+					allies.append(s)
 		"buff":
 			var who: Array[Combatant] = []
 			if a.get("target") == "party":
@@ -1168,17 +1273,33 @@ func _do_action(owner: Combatant, a: Dictionary, level: int, ctx: Dictionary) ->
 						who.append(al2)
 			else:
 				who.append(owner)
-			var src_name: String = str(ctx.get("skill", "buff"))
+			var src_name: String = str(a.get("id", ctx.get("skill", "buff")))
+			var max_stacks: int = _i(a.get("maxStacks", 1))
 			for t2: Combatant in who:
+				var stacks: int = 1
 				for i: int in range(t2.buffs.size() - 1, -1, -1):
 					if t2.buffs[i]["source"] == src_name:
+						stacks = mini(_i(t2.buffs[i].get("stacks", 1)) + 1, max_stacks)
 						t2.buffs.remove_at(i)
-				t2.buffs.append({"effect": a["effect"], "level": level, "source": src_name,
-						"remainingSec": _f(a.get("durationSec", 0.0))})
+				var eff: Dictionary = (a["effect"] as Dictionary).duplicate(true)
+				if stacks > 1:
+					eff["value"] = EffectSet.value_at(eff.get("value", 0.0), level) * stacks
+				t2.buffs.append({"effect": eff, "level": level, "source": src_name,
+						"stacks": stacks, "remainingSec": _f(a.get("durationSec", 0.0))})
 				_refresh_stats(t2)
+		"removeBuff":
+			var removed: bool = false
+			for i: int in range(owner.buffs.size() - 1, -1, -1):
+				if owner.buffs[i]["source"] == a["id"]:
+					owner.buffs.remove_at(i)
+					removed = true
+			if removed:
+				_refresh_stats(owner)
 		"extraLootRoll":
 			totals["extraLootRolls"] = _i(totals["extraLootRolls"]) + 1
 			_emit("loot_roll", {"uid": tgt.uid if tgt else -1, "extra": true})
+			if tgt != null and tgt.side == Combatant.MONSTER and not tgt.is_summon:
+				_record_drops([loot.roll_extra(tgt.record, map_id, _party_economy("magicFind"))])
 		"shield":
 			var amount: float = owner.stat(str(a.get("scale", "maxHp"))) \
 					* EffectSet.value_at(a.get("multiplier", 1.0), level)
@@ -1255,6 +1376,7 @@ func _stuck(reason: String) -> void:
 		mvp_next_at = keep_mvp
 		if map.has("mvpId") and mvp_next_at < 0.0:
 			mvp_next_at = time + _mvp_delay()
+	allies.clear()
 	for c: Combatant in party:
 		c.buffs.clear()
 		_revive(c)

@@ -55,6 +55,7 @@ static func run(db: GameDb, opts: Dictionary, presets: Dictionary) -> Dictionary
 	var combat: Combat = Combat.new(db, seed_value, str(opts.get("map", "")), members, plans)
 	combat.record_events = false
 	combat.retreat_on_wipe = false
+	combat.keep_drops = false
 	var tick_rate: int = _i(db.get_config("combat")["tickRate"])
 	var total_ticks: int = roundi(hours * 3600.0 * tick_rate)
 	var hourly: Array[Dictionary] = []
@@ -90,13 +91,16 @@ static func run(db: GameDb, opts: Dictionary, presets: Dictionary) -> Dictionary
 			"wipes": _f(tot["wipes"]) / hours,
 		},
 		"hourly": hourly,
-		"drops": {"note": "loot is implemented in M4", "byRarity": {}, "cards": 0},
+		"drops": {"byRarity": tot["drops"], "cards": tot["cards"], "runes": tot["runes"],
+				"materials": tot["materials"], "legendaries": tot["legendaries"],
+				"firstLegendarySec": tot["firstLegendarySec"],
+				"firstCardSec": tot["firstCardSec"]},
 	}
 
 
 static func _delta(now: Dictionary, before: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
-	for k: String in ["kills", "xp", "gold", "deaths", "wipes", "lootRolls"]:
+	for k: String in ["kills", "xp", "gold", "deaths", "wipes", "lootRolls", "cards"]:
 		out[k] = _i(now[k]) - _i(before[k])
 	return out
 

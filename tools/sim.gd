@@ -114,4 +114,8 @@ func _print_table(args: Dictionary, runs: Array[Dictionary], median: Dictionary,
 				JSON.stringify(tot["stuck"])])
 	print("%-8s %10.0f %10.0f %10.0f %7.2f %6.2f" % ["median", median["kills"],
 			median["xp"], median["gold"], median["deaths"], median["wipes"]])
-	print("drops / cards: loot is implemented in M4")
+	for r: Dictionary in runs:
+		var d: Dictionary = r["drops"]
+		print("seed %d drops %s cards %d runes %d ore %d legendaries %s first-legendary %ss first-card %ss" % [
+				r["seed"], JSON.stringify(d["byRarity"]), d["cards"], d["runes"], d["materials"],
+				JSON.stringify(d["legendaries"]), d["firstLegendarySec"], d["firstCardSec"]])

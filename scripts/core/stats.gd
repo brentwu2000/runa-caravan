@@ -85,8 +85,8 @@ static func formula_base(f: Dictionary, attrs: Dictionary, level: int, cls: Dict
 	return v
 
 
-## Weapon atk / matk × (1 + refine × weaponPerLevel); armor def ×
-## (1 + refine × armorPerLevel) summed over the other slots; armor mdef as is.
+## Every slot's atk / matk / def / mdef is summed; the weapon's atk / matk get
+## × (1 + refine × weaponPerLevel), other slots' def × (1 + refine × armorPerLevel).
 static func gear_base(ch: Character, prog: Dictionary) -> Dictionary[String, float]:
 	var rf: Dictionary = prog.get("refine", {})
 	var wpl: float = type_convert(rf.get("weaponPerLevel", 0.0), TYPE_FLOAT)
@@ -95,11 +95,10 @@ static func gear_base(ch: Character, prog: Dictionary) -> Dictionary[String, flo
 	for slot: String in ch.equipment:
 		var item: Dictionary = ch.equipment[slot]
 		var refine: float = type_convert(item.get("refine", 0), TYPE_FLOAT)
-		if slot == "weapon":
-			var wmul: float = 1.0 + refine * wpl
-			out["atk"] += type_convert(item.get("atk", 0.0), TYPE_FLOAT) * wmul
-			out["matk"] += type_convert(item.get("matk", 0.0), TYPE_FLOAT) * wmul
-		else:
-			out["def"] += type_convert(item.get("def", 0.0), TYPE_FLOAT) * (1.0 + refine * apl)
-			out["mdef"] += type_convert(item.get("mdef", 0.0), TYPE_FLOAT)
+		var wmul: float = 1.0 + refine * wpl if slot == "weapon" else 1.0
+		var amul: float = 1.0 if slot == "weapon" else 1.0 + refine * apl
+		out["atk"] += type_convert(item.get("atk", 0.0), TYPE_FLOAT) * wmul
+		out["matk"] += type_convert(item.get("matk", 0.0), TYPE_FLOAT) * wmul
+		out["def"] += type_convert(item.get("def", 0.0), TYPE_FLOAT) * amul
+		out["mdef"] += type_convert(item.get("mdef", 0.0), TYPE_FLOAT)
 	return out
