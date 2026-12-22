@@ -27,6 +27,8 @@ export interface PlayerRow {
   materials: Prisma.JsonValue;
   runes: Prisma.JsonValue;
   autoBuild: boolean;
+  respecDay: string | null;
+  freeRespecsUsed: number;
   stateVersion: number;
   gameDataVersion: string;
 }
@@ -61,7 +63,8 @@ export async function lockPlayers(
              unlocked_maps AS "unlockedMaps", last_settled_at AS "lastSettledAt",
              rng_state AS "rngState", legendary_pity AS "legendaryPity",
              filter_rules AS "filterRules", bag_capacity AS "bagCapacity", materials, runes,
-             auto_build AS "autoBuild", state_version AS "stateVersion",
+             auto_build AS "autoBuild", respec_day AS "respecDay",
+             free_respecs_used AS "freeRespecsUsed", state_version AS "stateVersion",
              game_data_version AS "gameDataVersion"
       FROM players WHERE account_id = ${id}::uuid FOR UPDATE`;
     const row = rows[0];

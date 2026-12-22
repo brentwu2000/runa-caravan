@@ -11,7 +11,8 @@ import { AppError } from '../errors.js';
 
 export const IDEMPOTENCY_HEADER = 'idempotency-key';
 const KEY_RE = /^[A-Za-z0-9_-]{8,128}$/;
-const RETAIN_MS = 24 * 3600 * 1000;
+/** Stored results are replayed for 24 h (ARCHITECTURE 3); jobs/idempotencyCleanup.ts. */
+export const IDEMPOTENCY_RETAIN_MS = 24 * 3600 * 1000;
 
 export interface Replay {
   status: number;
@@ -92,7 +93,7 @@ export class Idempotency {
     const deadline = Date.now() + this.waitMs; // wall clock: waiting, not game time
     for (;;) {
       await this.db.idempotencyKey.deleteMany({
-        where: { accountId, key, createdAt: { lt: new Date(this.now() - RETAIN_MS) } },
+        where: { accountId, key, createdAt: { lt: new Date(this.now() - IDEMPOTENCY_RETAIN_MS) } },
       });
       const { count } = await this.db.idempotencyKey.createMany({
         data: [

@@ -81,6 +81,12 @@
   "socketCost": {
     "diamondChisel": 1
   },
+  "identifyScrollCost": {
+    "identifyScroll": 1
+  },
+  "guardCost": {
+    "guardStone": 1
+  },
   "inventorySize": 60,
   "defaultFilter": [
     {

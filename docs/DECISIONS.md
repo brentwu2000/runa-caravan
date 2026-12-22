@@ -147,3 +147,10 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | Idempotency-Key：先寫 pending 再處理，回應在同一交易寫入；重送回放並帶 `idempotent-replayed` 標頭；同 key 並行等待前一個完成；同 key 不同內容回 422；429 / 5xx 不保存；無內容與 `{}` 視為同一請求；`/auth/*` 不需要；refresh token 重用時撤銷該帳號全部 refresh token | ARCHITECTURE |
 | 2026-12-22 | 有效簽章但 sub 不是 uuid 或帳號不存在 → 401（不再 500）；`TRUST_PROXY_HOPS`（預設 0）設定反向代理層數，部署在代理後面時要設，否則以 IP 計的頻率限制會全體共用；效率快取 key `eff:<hash>:<map>:<dataVersion>`、TTL 24 h，換裝後第一次觸發起 3 秒合併重算 | M6 驗證回饋 |
 | 2026-12-22 | 留給 M7：見習生不在 sword_1 的 classIds（換裝 API 的 usableBy 要處理）、演出腳本 itemId 對應實際 uuid、過期 idempotency key 清除排程、efficiency_cache 資料表 | M6 範圍外 |
+| 2026-12-22 | M7：所有改變戰力配置的操作（換裝、配點、技能 / 符文、轉職、換地圖、對已裝備物品的精煉 / 重鑄 / 插卡）都必須在上次結算後 60 秒內（`assertRecentlySettled`），否則 409 SETTLE_REQUIRED；過濾器只影響保留什麼，不受此限 | 防止新配置追溯套用到之前的掛機時間 |
+| 2026-12-22 | 洗點（GDD 2.4）：每帳號每天一次免費（屬性或技能），以 Asia/Taipei 換日，之後 1000 × 等級金幣；數值在 `progression.respec` | GDD 2.4 |
+| 2026-12-22 | 見習生（無 usableBy 的起始職業）可裝備其職業 `weaponTypes` / `offhandTypes` 允許的武器；符文為擁有制不消耗，同一符文全隊最多裝擁有數量；精煉、重鑄、插卡需已鑑定；鐵匠等級在營地出現前為 0 | M7 |
+| 2026-12-22 | 材料暫存於 `players.materials`，id 沿用資料檔的成本鍵（`soulCrystal`、`diamondChisel`、`identifyScroll`、`guardStone`，違反 snake_case 命名，之後統一改名）；目前遊戲內沒有取得管道，商店或掉落來源待補 | 待後續里程碑 |
+| 2026-12-22 | 守護石只在目標等級 ≥ `downgradeFrom`（會降級）時要求持有並在失敗時消耗；更低等級帶 guard 旗標視同不用 | M7 驗證回饋 |
+| 2026-12-22 | 過濾規則上限 32 條；一鍵比較只比較背包內已鑑定物品，seed = fnv1a32(loadoutHash + 物品 uuid)，唯讀、每 3 秒一次；演出腳本的保留掉落附 `itemUid`；過期 Idempotency key 每日清除（Redis 鎖確保只有一台執行） | M7 |
+| 2026-12-22 | 全流程測試（flow.test.ts）的史詩劍與魂卡由測試 fixture 經 `inventory.ts`（鎖定交易、寫 item_audit）發放，其餘資源（等級、金幣、礦）全部來自 API 結算；原因是魂卡與史詩掉率低、帳號 id 隨機無法保證掉落。驗收「只用 API」視為：流程中所有操作都經 API | 驗收偏離紀錄 |

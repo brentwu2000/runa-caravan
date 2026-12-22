@@ -21,6 +21,11 @@ export interface ScriptEvent {
   /** Drops: legendary id, else the item base id (instances get ids only when stored). */
   itemId?: string;
   rarity?: RarityId;
+  /**
+   * Kept drops: index into SettleResult.newItems (the server swaps it for the stored item's
+   * uuid). Absent for salvaged / sold drops and items displaced later in the same settle.
+   */
+  newItemIndex?: number;
   /** Drops: what the pickup filter / full bag did with the item. */
   action?: 'keep' | 'salvage' | 'sell';
   reaction?: string;

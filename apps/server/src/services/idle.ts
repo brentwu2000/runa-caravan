@@ -25,8 +25,18 @@ import {
 
 /** dt above this counts as an offline (login) settlement for the caravan log (DECISIONS). */
 export const OFFLINE_THRESHOLD_SEC = 120;
-/** Map changes need a settlement at most this old, so the old map's time is not re-rated. */
-export const MAP_CHANGE_MAX_UNSETTLED_SEC = 60;
+/**
+ * Loadout changes (map, party, equipped items) need a settlement at most this old, so the
+ * time since the last settlement is not re-rated with the new loadout (DECISIONS).
+ */
+export const MAX_UNSETTLED_SEC = 60;
+
+/** 409 SETTLE_REQUIRED unless the player settled within MAX_UNSETTLED_SEC. */
+export function assertRecentlySettled(player: PlayerRow, now: number): void {
+  if (now - player.lastSettledAt.getTime() > MAX_UNSETTLED_SEC * 1000) {
+    throw new AppError(409, 'SETTLE_REQUIRED', 'settle before changing the loadout');
+  }
+}
 
 export interface IdleDeps {
   data: GameData;
@@ -226,9 +236,7 @@ export async function changeMap(
   if (mapId === player.mapId) {
     return { mapId, stateVersion: player.stateVersion, changed: false };
   }
-  if (now - player.lastSettledAt.getTime() > MAP_CHANGE_MAX_UNSETTLED_SEC * 1000) {
-    throw new AppError(409, 'SETTLE_REQUIRED', 'settle before changing maps');
-  }
+  assertRecentlySettled(player, now);
   const stateVersion = player.stateVersion + 1;
   await tx.player.update({ where: { accountId }, data: { mapId, stateVersion } });
   return { mapId, stateVersion, changed: true };

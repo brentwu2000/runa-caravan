@@ -681,6 +681,8 @@ export const Progression = z.strictObject({
   skillPointsPerLevel: int.min(0),
   starterClassId: str,
   refine: z.strictObject({ weaponPerLevel: nonNeg, armorPerLevel: nonNeg }),
+  /** GDD 2.4 respec: freePerDay free resets per account per day, then goldPerLevel × level. */
+  respec: z.strictObject({ freePerDay: int.min(0), goldPerLevel: nonNeg }),
   derived: z.partialRecord(z.enum(DERIVED_STAT_KEYS as [string, ...string[]]), DerivedFormula),
 });
 export type Progression = z.infer<typeof Progression>;
@@ -841,6 +843,10 @@ export const LootConfig = z.strictObject({
     }),
   rerollCost: z.record(z.string(), int.min(0)),
   socketCost: z.record(z.string(), int.min(0)),
+  /** Material id -> count spent by identifying with a scroll instead of gold (GDD 9.6). */
+  identifyScrollCost: z.record(z.string(), int.min(0)),
+  /** Material id -> count spent when a guard stone saves a refine failure (GDD 9.5). */
+  guardCost: z.record(z.string(), int.min(0)),
   inventorySize: int.min(1),
   defaultFilter: z.array(FilterRule),
   maxDropsQueued: int.min(1),

@@ -5,6 +5,7 @@ import { WebApiSteamVerifier } from './auth/steam.js';
 import { loadConfig } from './config.js';
 import { createPrisma } from './db/client.js';
 import { loadGameData } from './gameData.js';
+import { scheduleIdempotencyCleanup } from './jobs/idempotencyCleanup.js';
 
 const config = loadConfig();
 const game = loadGameData();
@@ -23,11 +24,14 @@ const app = await buildApp({
     : { steam: new WebApiSteamVerifier(config.steam.apiKey, config.steam.appId) }),
 });
 
+const stopJobs = [scheduleIdempotencyCleanup(db, redis, app.log)];
+
 let closing = false;
 async function shutdown(signal: string): Promise<void> {
   if (closing) return;
   closing = true;
   app.log.info({ signal }, 'shutting down');
+  for (const stop of stopJobs) stop();
   await app.close();
   await db.$disconnect();
   redis.disconnect();

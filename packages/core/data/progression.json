@@ -13,6 +13,10 @@
     "weaponPerLevel": 0.04,
     "armorPerLevel": 0.03
   },
+  "respec": {
+    "freePerDay": 1,
+    "goldPerLevel": 1000
+  },
   "derived": {
     "maxHp": {
       "base": 100,

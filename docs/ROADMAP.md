@@ -116,15 +116,15 @@
 
 ## M7 伺服器：養成操作 API
 
-- [ ] party：equip、stats、skills（含符文）、class-change
-- [ ] items：identify、refine、reforge、socket、salvage、filter；cards：fuse
-- [ ] sim/preview（一鍵比較）
-- [ ] 背包上限與拾取過濾器在結算時生效
+- [x] party：equip、stats、skills（含符文）、class-change
+- [x] items：identify、refine、reforge、socket、salvage、filter；cards：fuse
+- [x] sim/preview（一鍵比較）
+- [x] 背包上限與拾取過濾器在結算時生效
 
 **驗收**
-- [ ] 每支 API 至少一個成功與一個失敗情境的整合測試
-- [ ] 換裝後下一次結算使用新的效率（測試）
-- [ ] 腳本走完「新帳號 → 掛機 → 轉職 → 換裝 → 插卡 → 精煉 → 換地圖」全流程只用 API
+- [x] 每支 API 至少一個成功與一個失敗情境的整合測試
+- [x] 換裝後下一次結算使用新的效率（測試）
+- [x] 腳本走完「新帳號 → 掛機 → 轉職 → 換裝 → 插卡 → 精煉 → 換地圖」全流程只用 API
 
 ---
 

@@ -12,9 +12,12 @@ import { errorResponse } from './http.js';
 import { Idempotency } from './middleware/idempotency.js';
 import { RateLimiter } from './middleware/rateLimit.js';
 import { authRoutes } from './routes/auth.js';
+import { cardRoutes } from './routes/cards.js';
 import { idleRoutes } from './routes/idle.js';
 import { itemRoutes } from './routes/items.js';
 import { meRoutes } from './routes/me.js';
+import { partyRoutes } from './routes/party.js';
+import { simRoutes } from './routes/sim.js';
 import { EfficiencyService } from './services/efficiency.js';
 
 export interface AppDeps {
@@ -92,6 +95,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   meRoutes(app, ctx);
   idleRoutes(app, ctx);
   itemRoutes(app, ctx);
+  partyRoutes(app, ctx);
+  cardRoutes(app, ctx);
+  simRoutes(app, ctx);
   await app.ready();
   return app;
 }

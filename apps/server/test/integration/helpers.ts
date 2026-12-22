@@ -82,7 +82,7 @@ export async function guest(t: TestApp): Promise<Session> {
 export async function call(
   t: TestApp,
   s: Session,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   url: string,
   payload?: unknown,
   key: string | null = randomUUID(),

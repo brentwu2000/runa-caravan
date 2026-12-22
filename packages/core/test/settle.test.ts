@@ -416,6 +416,19 @@ describe('settle rules', () => {
       expect(s.filter((e) => e.kind === 'spawn').length).toBe(kills.length);
       const drops = s.filter((e) => e.kind === 'drop');
       expect(drops.length).toBeLessThanOrEqual(itemsDropped(r));
+      // kept drops point at their new item (the server swaps the index for the uuid)
+      const seen = new Set<number>();
+      for (const d of drops) {
+        if (d.newItemIndex === undefined) {
+          expect(d.action).not.toBe('keep');
+          continue;
+        }
+        expect(d.action).toBe('keep');
+        const item = r.newItems[d.newItemIndex];
+        expect(item?.legendaryId ?? item?.baseId).toBe(d.itemId);
+        expect(seen.has(d.newItemIndex)).toBe(false);
+        seen.add(d.newItemIndex);
+      }
     }
   });
 });

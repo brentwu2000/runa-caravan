@@ -67,6 +67,9 @@ model Player {
   runes           Json     @default("{}")
   /// Level-ups auto-allocate attributes and auto-learn skills.
   autoBuild       Boolean  @default(true) @map("auto_build")
+  /// Respec day (YYYY-MM-DD, Asia/Taipei) of freeRespecsUsed (GDD 2.4 daily free respec).
+  respecDay       String?  @map("respec_day")
+  freeRespecsUsed Int      @default(0) @map("free_respecs_used")
   stateVersion    Int      @default(0) @map("state_version")
   /// Game data version of the last settlement.
   gameDataVersion String   @map("game_data_version")

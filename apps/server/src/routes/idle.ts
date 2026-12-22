@@ -4,8 +4,8 @@ import type { AppContext } from '../context.js';
 import { withPlayerLocked } from '../db/tx.js';
 import { route } from '../http.js';
 import { changeMap, settleIdle, type IdleDeps } from '../services/idle.js';
-import { loadIdleState } from '../services/player.js';
 import { toItemDto } from './common.schema.js';
+import { warmLoadout } from './warm.js';
 import { MapBody, MapResponse, SettleBody, SettleResponse } from './idle.schema.js';
 
 export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -15,15 +15,7 @@ export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
     efficiency: ctx.efficiency,
   };
 
-  /** Warm the efficiency cache for the account's current loadout (merged within 3 s). */
-  const warm = (accountId: string): void => {
-    ctx.efficiency.schedule(accountId, async () => {
-      const p = await ctx.db.player.findUnique({ where: { accountId } });
-      if (p === null) return null;
-      const st = await loadIdleState(ctx.db, ctx.data, accountId);
-      return { party: st.party, mapId: p.mapId };
-    });
-  };
+  const warm = (accountId: string): void => warmLoadout(ctx, accountId);
 
   route(app, ctx, {
     method: 'POST',
@@ -40,7 +32,11 @@ export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
         const created = r.created.map(toItemDto);
         const body = SettleResponse.parse({
           summary: { ...r.result.summary, drops: created },
-          script: r.result.script,
+          // kept drops carry the stored item's uuid (itemUid); itemId stays the display id
+          script: r.result.script.map(({ newItemIndex, ...ev }) => {
+            const uid = newItemIndex === undefined ? undefined : r.created[newItemIndex]?.id;
+            return uid === undefined ? ev : { ...ev, itemUid: uid };
+          }),
           state: {
             ...r.player,
             party: r.party,

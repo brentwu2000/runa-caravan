@@ -46,7 +46,10 @@ export const ScriptEventDto = z.strictObject({
   tMs: z.number().int(),
   kind: z.enum(['spawn', 'kill', 'drop', 'card', 'reaction', 'levelUp', 'death', 'bossHp']),
   monsterId: z.string().optional(),
+  /** Drops: legendary id or base id (display); cards: card id. */
   itemId: z.string().optional(),
+  /** Kept drops: uuid of the stored item (summary.drops / state.newItems). */
+  itemUid: Uuid.optional(),
   rarity: Rarity.optional(),
   action: z.enum(['keep', 'salvage', 'sell']).optional(),
   reaction: z.string().optional(),

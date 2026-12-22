@@ -458,6 +458,8 @@ export function settle(data: GameData, input: SettleInput): SettleResult {
     bulk,
   };
 
+  const kept = bag.flatMap((b) => (b.origin < 0 && b.outcome !== undefined ? [b.outcome] : []));
+  const newItems = kept.map((o) => o.item);
   const script = buildScript(data, rng, {
     dtSec,
     groups,
@@ -467,11 +469,9 @@ export function settle(data: GameData, input: SettleInput): SettleResult {
     K,
     party,
     levelsGained,
+    newIndex: new Map(kept.map((o, i) => [o, i])),
   });
 
-  const newItems = bag.flatMap((b) =>
-    b.origin < 0 && b.outcome !== undefined ? [b.outcome.item] : [],
-  );
   const grants: SettleResult['grants'] = { materials: {}, runes };
   const matTotal = materials + ore;
   if (matTotal > 0) grants.materials[data.loot.materialId] = matTotal;
@@ -662,6 +662,8 @@ function buildScript(
     K: number;
     party: readonly Character[];
     levelsGained: readonly number[];
+    /** Kept outcome -> index in newItems. */
+    newIndex: ReadonlyMap<ItemOutcome, number>;
   },
 ): ScriptEvent[] {
   const cfg = data.online.settle;
@@ -703,14 +705,17 @@ function buildScript(
     events.push({ tMs: t - lead, kind: 'spawn', monsterId: grp.monsterId });
     events.push({ tMs: t, kind: 'kill', monsterId: grp.monsterId });
     for (const o of outcomesAt.get(idx) ?? []) {
-      events.push({
+      const ev: ScriptEvent = {
         tMs: t + 1,
         kind: 'drop',
         monsterId: grp.monsterId,
         itemId: o.item.legendaryId ?? o.item.baseId,
         rarity: o.item.rarity,
         action: o.action,
-      });
+      };
+      const ni = s.newIndex.get(o);
+      if (ni !== undefined) ev.newItemIndex = ni;
+      events.push(ev);
     }
     for (const id of cardsAt.get(idx) ?? []) {
       events.push({ tMs: t + 1, kind: 'card', monsterId: grp.monsterId, itemId: id });
