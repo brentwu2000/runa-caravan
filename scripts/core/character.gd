@@ -250,3 +250,44 @@ func set_runes(db: GameDb, skill_id: String, rune_ids: Array[String]) -> String:
 					return "runes_exclusive"
 	skill_runes[skill_id] = rune_ids.duplicate()
 	return ""
+
+
+## Learnable skills of the class chain (ancestors first), in data order.
+func class_skills(db: GameDb) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var chain: Array[String] = class_chain(db)
+	chain.reverse()
+	for cid: String in chain:
+		out.append_array(db.skills_for_class(cid))
+	return out
+
+
+## Spends every skill point: each point raises the learnable skill with the
+## lowest level (ties: data order). Returns points spent.
+func auto_learn_skills(db: GameDb) -> int:
+	var spent: int = 0
+	var candidates: Array[Dictionary] = class_skills(db)
+	while unspent_skill_points(db) > 0:
+		var best: String = ""
+		var best_lv: int = 1 << 30
+		for sk: Dictionary in candidates:
+			var id: String = sk["id"]
+			if can_learn(db, id) == "" and skill_level(id) < best_lv:
+				best_lv = skill_level(id)
+				best = id
+		if best == "":
+			break
+		learn_skill(db, best)
+		spent += 1
+	return spent
+
+
+## Auto-cast bar (GDD 4.2): the first `limit` learned active skills, data order.
+func skill_bar(db: GameDb, limit: int) -> Array[String]:
+	var out: Array[String] = []
+	for sk: Dictionary in class_skills(db):
+		if out.size() >= limit:
+			break
+		if sk.get("kind") == "active" and skill_level(str(sk["id"])) > 0:
+			out.append(sk["id"])
+	return out

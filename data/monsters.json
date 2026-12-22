@@ -329,6 +329,26 @@
     "cardId": "great_mochi_card"
   },
   {
+    "id": "mini_mochi",
+    "name": "小麻糬",
+    "name_en": "Mini Mochi",
+    "tier": "normal",
+    "level": 10,
+    "race": "plant",
+    "element": "none",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "blob",
+    "palette": [
+      "#f7f3ee",
+      "#f4a6b4",
+      "#e8475f"
+    ],
+    "artNote": "大福麻糬分裂出的拇指大小麻糬，只有一對眼睛",
+    "dropTableId": "tier_normal",
+    "cardId": "mini_mochi_card"
+  },
+  {
     "id": "toxic_parasol",
     "name": "毒傘菇",
     "name_en": "Toxic Parasol",

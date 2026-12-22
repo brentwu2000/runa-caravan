@@ -58,7 +58,11 @@ const REQUIRED_FILES: Dictionary[String, String] = {
 ## Single-object config files (not record arrays): file name -> config kind.
 const CONFIG_FILES: Dictionary[String, String] = {
 	"progression.json": "progression",
+	"combat.json": "combat",
 }
+const REACTION_IDS: Array[String] = [
+	"steam_burst", "shatter", "toxic_ignite", "conduct", "purify", "gale",
+]
 ## Keys a derived-stat formula in progression.json may use besides attributes.
 const DERIVED_KEYS: Array[String] = ["base", "lv", "classMod", "cap"]
 const CLASS_MODS: Array[String] = ["hpMod", "mpMod", "baseAps"]
@@ -691,6 +695,97 @@ func progression(d: Dictionary, path: String) -> void:
 				_num(f, str(k), sp)
 
 
+## data/combat.json: battle constants (GDD 5, 6.2). Every leaf must be a number
+## unless listed; nested objects are checked for their known keys.
+func combat(d: Dictionary, path: String) -> void:
+	_check_keys(d, ["tickRate", "field", "wave", "threat", "damage", "elementChart",
+			"statuses", "reactions", "death", "mvp", "summonRewards", "monster", "autoCast"], path)
+	_int(d, "tickRate", path, true, 1, 60)
+	_bool(d, "summonRewards", path)
+	var groups: Dictionary = {
+		"field": ["length", "partyX", "spawnX", "spawnSpacing", "monsterSpeed", "meleeRange",
+				"rangedRange", "monsterRangedRange", "chainRadius", "conductRadius"],
+		"wave": ["minSize", "maxSize", "sizeJitter", "nextWaveDelaySec", "restHpPctPerSec",
+				"restMpPctPerSec"],
+		"threat": ["frontShare"],
+		"damage": ["varianceMin", "varianceMax", "mitigationK", "hitBase", "hitPerPoint",
+				"hitMin", "hitMax", "sameElement", "undeadHoly", "monsterBasicStatusChance"],
+		"death": ["reviveSec", "bossTimeoutSec", "burstWindowSec", "resistGapShare",
+				"resistWindowSec"],
+		"mvp": ["respawnMinMinutes", "respawnMaxMinutes"],
+		"autoCast": ["maxSkills", "healThreshold", "cooldownReductionCap"],
+	}
+	for g: String in groups:
+		var o: Dictionary = _obj(d, g, path)
+		var keys: Array[String] = []
+		var names: Array = groups[g]
+		keys.assign(names)
+		_check_keys(o, keys, path + "." + g)
+		for k: String in keys:
+			if k == "partyX":
+				var xs: Array = _arr(o, k, path + "." + g)
+				for x: Variant in xs:
+					if not _is_num(x):
+						_err(path + ".field.partyX", "expected numbers")
+			else:
+				_num(o, k, path + "." + g)
+	var chart: Dictionary = _obj(d, "elementChart", path)
+	for atk: Variant in chart:
+		var cp: String = "%s.elementChart.%s" % [path, str(atk)]
+		if not ELEMENTS.has(atk) or not (chart[atk] is Dictionary):
+			_err(cp, "expected an element mapping to {element: multiplier}")
+			continue
+		var row: Dictionary = chart[atk]
+		_check_keys(row, ELEMENTS, cp)
+		for k: String in ELEMENTS:
+			_num(row, k, cp, false, 0.0)
+	var st: Dictionary = _obj(d, "statuses", path)
+	var sp: String = path + ".statuses"
+	var st_keys: Array[String] = ["durationSec", "fromElement"]
+	st_keys.append_array(STATUSES)
+	_check_keys(st, st_keys, sp)
+	_num(st, "durationSec", sp, true, 0.0)
+	var fe: Dictionary = _obj(st, "fromElement", sp)
+	_check_keys(fe, ELEMENTS, sp + ".fromElement")
+	for k: String in ELEMENTS:
+		_enum(fe, k, STATUSES, sp + ".fromElement", false)
+	for k: String in STATUSES:
+		var so: Dictionary = _obj(st, k, sp, false)
+		for sk: Variant in so:
+			_num(so, str(sk), "%s.%s" % [sp, k])
+	var re: Dictionary = _obj(d, "reactions", path)
+	var rp: String = path + ".reactions"
+	_check_keys(re, REACTION_IDS, rp)
+	for rid: String in REACTION_IDS:
+		var r: Dictionary = _obj(re, rid, rp)
+		var p2: String = rp + "." + rid
+		_enum(r, "status", STATUSES, p2)
+		_enum(r, "element", ELEMENTS, p2)
+		for k: Variant in r:
+			if k == "forceCrit":
+				_bool(r, "forceCrit", p2)
+			elif k != "status" and k != "element":
+				_num(r, str(k), p2)
+	var mo: Dictionary = _obj(d, "monster", path)
+	var mp: String = path + ".monster"
+	_check_keys(mo, ["hp", "atk", "defPerLevel", "mdefPerLevel", "flee", "hit", "aps", "xp",
+			"gold", "tierMult"], mp)
+	for k: String in ["hp", "atk", "flee", "hit", "xp", "gold"]:
+		var o: Dictionary = _obj(mo, k, mp)
+		for sk: Variant in o:
+			_num(o, str(sk), mp + "." + k)
+	for k: String in ["defPerLevel", "mdefPerLevel", "aps"]:
+		_num(mo, k, mp, true, 0.0)
+	var tm: Dictionary = _obj(mo, "tierMult", mp)
+	_check_keys(tm, TIERS, mp + ".tierMult")
+	for t: String in TIERS:
+		var o: Dictionary = _obj(tm, t, mp + ".tierMult")
+		var tp: String = mp + ".tierMult." + t
+		_check_keys(o, ["hp", "atk", "xp", "gold"], tp)
+		for k: String in ["hp", "atk", "xp", "gold"]:
+			_num(o, k, tp, true, 0.0)
+
+
 ## Validates a single-object config file. Returns the config (empty on bad root).
 func validate_config(file_name: String, kind: String, root: Variant) -> Dictionary:
 	_file = file_name
@@ -700,6 +795,7 @@ func validate_config(file_name: String, kind: String, root: Variant) -> Dictiona
 	var d: Dictionary = root
 	match kind:
 		"progression": progression(d, "$")
+		"combat": combat(d, "$")
 		_: _err("$", "unknown config kind '%s'" % kind)
 	return d
 
@@ -786,6 +882,12 @@ func check_references(tables: Dictionary) -> void:
 		var who: String = "(monster '%s')" % id
 		_ref(cards, mo.get("cardId"), "card", "%s.cardId" % id, who)
 		_ref(drops, mo.get("dropTableId"), "drop table", "%s.dropTableId" % id, who)
+		var abilities: Array = _as_list(mo.get("abilities"))
+		for i: int in abilities.size():
+			var act: Dictionary = _as_dict(_as_dict(abilities[i]).get("action"))
+			if act.get("do") == "summon":
+				_ref(monsters, act.get("summonId"), "monster",
+						"%s.abilities[%d].action.summonId" % [id, i], who)
 		var variant: Dictionary = _as_dict(mo.get("variantOf"))
 		for other: Variant in _as_list(variant.get("monsterIds")):
 			_ref(monsters, other, "monster", "%s.variantOf.monsterIds" % id, who)

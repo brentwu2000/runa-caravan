@@ -53,19 +53,19 @@
 
 ## M3 戰鬥模擬（無畫面）
 
-- [ ] `combat.gd`：`step()` 前進一個 tick（10 tick/s）；波次生成、仇恨分配（前排 70%）、自動施放、普攻、冷卻、MP
-- [ ] 傷害公式（GDD 5.2）、元素相剋、命中
-- [ ] 元素狀態與 6 種連鎖反應（GDD 5.4）
-- [ ] 技能符文 10 種、`exclusiveWith` 檢查
-- [ ] 事件：core 內用自己的事件佇列（陣列）記錄 `hit crit kill struck tick skill_cast reaction death`，trigger 類效果在同一 tick 處理；畫面層每幀讀取並清空佇列來播特效（不要在 core 用 signal 綁 Node）
-- [ ] 死亡、復活、全滅退圖、卡關原因判定（GDD 5.5）
-- [ ] `tools/sim.gd`：參數 `--party --map --hours --seed --level --gear=white|blue|yellow --seeds=N`，輸出 JSON 到 `user://sim/` 並在終端印摘要表
+- [x] `combat.gd`：`step()` 前進一個 tick（10 tick/s）；波次生成、仇恨分配（前排 70%）、自動施放、普攻、冷卻、MP
+- [x] 傷害公式（GDD 5.2）、元素相剋、命中
+- [x] 元素狀態與 6 種連鎖反應（GDD 5.4）
+- [x] 技能符文 10 種、`exclusiveWith` 檢查
+- [x] 事件：core 內用自己的事件佇列（陣列）記錄 `hit crit kill struck tick skill_cast reaction death`，trigger 類效果在同一 tick 處理；畫面層每幀讀取並清空佇列來播特效（不要在 core 用 signal 綁 Node）
+- [x] 死亡、復活、全滅退圖、卡關原因判定（GDD 5.5）
+- [x] `tools/sim.gd`：參數 `--party --map --hours --seed --level --gear=white|blue|yellow --seeds=N`，輸出 JSON 到 `user://sim/` 並在終端印摘要表
 
 **驗收**
-- [ ] 同種子同參數跑兩次，輸出完全相同
-- [ ] 每種連鎖反應各一個測試，確認觸發條件與狀態消耗
-- [ ] headless 模擬 1 小時遊戲時間在一般筆電上 < 10 秒
-- [ ] `sim --map=wheatfield_1 --hours=1` 有合理輸出（擊殺數 > 0、無 NaN / INF）
+- [x] 同種子同參數跑兩次，輸出完全相同
+- [x] 每種連鎖反應各一個測試，確認觸發條件與狀態消耗
+- [x] headless 模擬 1 小時遊戲時間在一般筆電上 < 10 秒
+- [x] `sim --map=wheatfield_1 --hours=1` 有合理輸出（擊殺數 > 0、無 NaN / INF）
 
 ---
 

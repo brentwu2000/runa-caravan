@@ -16,7 +16,7 @@ func test_real_data_loads_without_errors() -> void:
 	assert_int(db.count("class")).is_equal(7)
 	assert_int(db.count("skill")).is_equal(24)
 	assert_int(db.count("rune")).is_equal(10)
-	assert_int(db.count("monster")).is_equal(40)
+	assert_int(db.count("monster")).is_equal(41)
 	assert_int(db.count("map")).is_equal(7)
 
 

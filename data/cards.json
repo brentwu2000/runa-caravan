@@ -170,6 +170,14 @@
     ]
   },
   {
+    "id": "mini_mochi_card",
+    "monsterId": "mini_mochi",
+    "name": "小麻糬魂卡",
+    "name_en": "Mini Mochi Card",
+    "slot": "any",
+    "effects": []
+  },
+  {
     "id": "toxic_parasol_card",
     "monsterId": "toxic_parasol",
     "name": "毒傘菇魂卡",
