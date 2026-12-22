@@ -15,6 +15,7 @@ import {
   type ItemBase,
   type Legendary,
   type LootConfig,
+  type OnlineConfig,
   type MapDef,
   type Monster,
   type Progression,
@@ -39,13 +40,14 @@ export interface GameData {
   readonly progression: Progression;
   readonly combat: CombatConfig;
   readonly loot: LootConfig;
+  readonly online: OnlineConfig;
 }
 
 export type RecordKind = (typeof RECORD_FILES)[keyof typeof RECORD_FILES]['kind'];
 type Tables = {
   [K in RecordKind]: Map<string, GameData[K] extends ReadonlyMap<string, infer T> ? T : never>;
 };
-type Configs = Partial<Pick<GameData, 'progression' | 'combat' | 'loot'>>;
+type Configs = Partial<Pick<GameData, 'progression' | 'combat' | 'loot' | 'online'>>;
 
 export interface ParseResult {
   data: GameData | null;
@@ -135,7 +137,13 @@ export function parseGameData(files: Readonly<Record<string, unknown>>): ParseRe
 
   errors.push(...checkReferences(tables, configs));
 
-  if (errors.length > 0 || !configs.progression || !configs.combat || !configs.loot) {
+  if (
+    errors.length > 0 ||
+    !configs.progression ||
+    !configs.combat ||
+    !configs.loot ||
+    !configs.online
+  ) {
     return { data: null, errors };
   }
   const frozen = {} as Record<RecordKind, ReadonlyMap<string, unknown>>;
@@ -147,6 +155,7 @@ export function parseGameData(files: Readonly<Record<string, unknown>>): ParseRe
     progression: deepFreeze(configs.progression),
     combat: deepFreeze(configs.combat),
     loot: deepFreeze(configs.loot),
+    online: deepFreeze(configs.online),
   };
   return { data: Object.freeze(data), errors };
 }
@@ -351,6 +360,13 @@ export function checkReferences(
         ref(classes, cid, 'class', `defaultFilter[${i}].when.classId`, '(loot)');
       }
     });
+  }
+
+  file = 'online.json';
+  const gb = configs.online?.guildBoss;
+  if (gb !== undefined) {
+    ref(monsters, gb.monsterId, 'monster', 'guildBoss.monsterId', '(online)');
+    ref(maps, gb.mapId, 'map', 'guildBoss.mapId', '(online)');
   }
 
   file = 'progression.json';

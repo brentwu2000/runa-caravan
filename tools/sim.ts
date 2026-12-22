@@ -1,16 +1,24 @@
 // Headless balance simulator (GDD 14): runs packages/core runSim and prints a summary.
 //   pnpm sim -- --party=blade_guard,arcanist,ranger --map=wheatfield_1 --hours=1 --seed=42
-//               --level=1 --gear=white --seeds=1
+//               --level=1 --gear=white --seeds=1 --settle=1
 // --seeds=N runs seeds seed .. seed+N-1 and reports medians. --gear names a preset in
 // tools/sim_gear.json (white | blue | yellow). JSON output goes to tools/out/ (gitignored).
+// --settle=1 (default) also settles the same hours with core settle() from the starting
+// loadout's Efficiency (CLAUDE.md: the statistical settlement must agree with the tick
+// run). The sim levels up and re-gears while settle keeps the starting loadout, so expect
+// settle to fall behind on runs that gain many levels.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  buildMember,
+  computeEfficiency,
   GearPresets,
   levelCap,
   parseGameData,
   runSim,
+  settle,
+  type SettleSummary,
   type SimResult,
 } from '../packages/core/src/index.js';
 
@@ -27,6 +35,7 @@ const args: Record<string, string> = {
   level: '1',
   gear: 'white',
   seeds: '1',
+  settle: '1',
 };
 
 function fail(msg: string, code = 2): never {
@@ -92,6 +101,32 @@ for (let i = 0; i < seeds; i++) {
 }
 const elapsed = (performance.now() - started) / 1000;
 
+// Statistical settlement of the same window from the starting loadout (GDD 11.2).
+const settles: SettleSummary[] = [];
+if (arg('settle') !== '0') {
+  const start = party.map((id) => buildMember(data, id, level, presets[arg('gear')]));
+  const eff = computeEfficiency(data, start, arg('map'));
+  for (let i = 0; i < seeds; i++) {
+    const r = settle(data, {
+      state: {
+        party: start,
+        mapId: arg('map'),
+        gold: 0,
+        bag: [],
+        bagCapacity: Number.MAX_SAFE_INTEGER,
+        filterRules: [],
+        legendaryPity: 0,
+        cards: {},
+        rngState: (seed + i) >>> 0,
+        lastSettledAt: 0,
+      },
+      now: Math.round(hours * 3_600_000),
+      efficiencyFor: (id) => (id === eff.mapId ? eff : undefined),
+    });
+    settles.push(r.summary);
+  }
+}
+
 type PerHourKey = keyof SimResult['perHour'];
 const KEYS: PerHourKey[] = ['kills', 'xp', 'gold', 'deaths', 'wipes'];
 const median = {} as Record<PerHourKey, number>;
@@ -115,7 +150,7 @@ const name = `sim_${arg('map')}_${arg('gear')}_lv${level}_h${arg('hours')}_s${se
 const outPath = join(OUT, name);
 writeFileSync(
   outPath,
-  `${JSON.stringify({ args, runs, median, wallSeconds: elapsed }, null, 2)}\n`,
+  `${JSON.stringify({ args, runs, median, settles, wallSeconds: elapsed }, null, 2)}\n`,
   'utf8',
 );
 
@@ -145,5 +180,27 @@ for (const r of runs) {
   console.log(
     `seed ${r.seed} drops {${by}} cards ${l.cards} runes ${l.runes} ore ${l.materials} legendaries ${JSON.stringify(l.legendaries)} first-legendary ${sec(l.firstLegendarySec)} first-card ${sec(l.firstCardSec)} pity ${r.endPity}`,
   );
+}
+if (settles.length > 0) {
+  const med = (xs: number[]): number => {
+    const v = [...xs].sort((a, b) => a - b);
+    const m = Math.floor(v.length / 2);
+    return v.length % 2 === 1 ? (v[m] ?? 0) : ((v[m - 1] ?? 0) + (v[m] ?? 0)) / 2;
+  };
+  const items = (s: SettleSummary): number =>
+    Object.values(s.items).reduce((n, c) => n + (c?.dropped ?? 0), 0);
+  const rows: [string, number, number][] = [
+    ['kills/h', median.kills, med(settles.map((s) => s.kills)) / hours],
+    ['xp/h', median.xp, med(settles.map((s) => s.xp)) / hours],
+    ['gold/h', median.gold, med(settles.map((s) => s.killGold)) / hours],
+    ['items/h', med(runs.map((r) => r.loot.items)) / hours, med(settles.map(items)) / hours],
+  ];
+  console.log(`settle vs sim (medians; settle uses the level-${level} loadout throughout):`);
+  for (const [name, a, b] of rows) {
+    const d = a !== 0 ? `${(((b - a) / a) * 100).toFixed(1)}%` : '-';
+    console.log(
+      `  ${name.padEnd(9)} sim ${fix(a, 0).padStart(9)}  settle ${fix(b, 0).padStart(9)}  ${d}`,
+    );
+  }
 }
 console.log(`json: ${outPath}`);

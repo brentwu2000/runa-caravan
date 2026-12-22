@@ -9,6 +9,7 @@ import items from '../data/items.json' with { type: 'json' };
 import legendaries from '../data/legendaries.json' with { type: 'json' };
 import loot from '../data/loot.json' with { type: 'json' };
 import maps from '../data/maps.json' with { type: 'json' };
+import online from '../data/online.json' with { type: 'json' };
 import monsters from '../data/monsters.json' with { type: 'json' };
 import progression from '../data/progression.json' with { type: 'json' };
 import regions from '../data/regions.json' with { type: 'json' };
@@ -27,6 +28,7 @@ const RAW: Readonly<Record<string, unknown>> = {
   'legendaries.json': legendaries,
   'loot.json': loot,
   'maps.json': maps,
+  'online.json': online,
   'monsters.json': monsters,
   'progression.json': progression,
   'regions.json': regions,

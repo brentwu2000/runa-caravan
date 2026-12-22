@@ -8,6 +8,7 @@ import type { GameData } from './data.js';
 import { canonicalJson, fnv1a32, fnv1a64Hex } from './hash.js';
 import type { ItemInstance, SlotId } from './item.js';
 import { ATTRIBUTES } from './schemas.js';
+import { computeStats } from './stats.js';
 
 export const EFFICIENCY_TICKS = 6000;
 
@@ -18,6 +19,14 @@ export interface Efficiency {
   computedAt: number;
   /** monster id -> rewarded kills per minute (summons excluded). */
   killsPerMin: Record<string, number>;
+  /**
+   * monster id -> effective tier -> kills per minute (sums to killsPerMin[id]); tells
+   * settle which kills were elite stand-ins (their drop table differs). Optional so an
+   * older cache entry still settles (all kills then use the record's tier).
+   */
+  killsPerMinByTier?: Record<string, Record<string, number>>;
+  /** luk-passive extra loot rolls per minute (settle rolls them like the combat does). */
+  extraLootRollsPerMin?: number;
   /** XP per minute per party member (each member gets every kill's XP × own xpGain). */
   xpPerMin: number;
   /** Party gold per minute. */
@@ -39,6 +48,8 @@ export interface EfficiencyOptions {
   loadoutHash?: string;
   /** Override of the run length (tests); default EFFICIENCY_TICKS. */
   ticks?: number;
+  /** Keep the sampled per-monster kill mix instead of the expected spawn composition. */
+  sampledComposition?: boolean;
 }
 
 function sortedByJson<T>(list: readonly T[] | undefined): T[] {
@@ -158,14 +169,137 @@ function addBossCycle(
     out.killsPerMin[id] = (out.killsPerMin[id] ?? 0) * share;
   }
   out.killsPerMin[bossId] = bossPerMin;
+  const byTier = out.killsPerMinByTier ?? {};
+  for (const tiers of Object.values(byTier)) {
+    for (const tier of Object.keys(tiers)) tiers[tier] = (tiers[tier] ?? 0) * share;
+  }
+  byTier[bossId] = { [data.monsters.get(bossId)?.tier ?? 'boss']: bossPerMin };
+  out.killsPerMinByTier = sortedRecord(byTier);
+  out.extraLootRollsPerMin =
+    (out.extraLootRollsPerMin ?? 0) * share + bt.extraLootRolls * bossPerMin;
   const members = Math.max(1, party.length);
   out.xpPerMin = out.xpPerMin * share + (bt.xp / members) * bossPerMin;
   out.goldPerMin = out.goldPerMin * share + bt.gold * bossPerMin;
   out.deathsPerHour = out.deathsPerHour * share + bt.deaths * bossPerMin * 60;
   out.bossKillSec = Math.round(sec * 10) / 10;
-  const sorted: Record<string, number> = {};
-  for (const id of Object.keys(out.killsPerMin).sort()) sorted[id] = out.killsPerMin[id] ?? 0;
-  out.killsPerMin = sorted;
+  out.killsPerMin = sortedRecord(out.killsPerMin);
+}
+
+function sortedRecord<T>(rec: Record<string, T>): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const id of Object.keys(rec).sort()) {
+    const v = rec[id];
+    if (v !== undefined) out[id] = v;
+  }
+  return out;
+}
+
+/**
+ * Expected share of regular (non-boss) kills per monster id and effective tier, computed
+ * from the map data exactly as Combat spawns waves: wave size, one elite slot with
+ * probability eliteRate (an elite spawn, or a normal monster as elite stand-in), the other
+ * slots by normal weights with variant substitution. Every spawned monster is eventually
+ * killed, so kill composition = spawn composition; using it removes the sampling noise of
+ * rare spawns (e.g. a 0.5% gold variant) from a 10-minute window.
+ */
+export function spawnComposition(
+  data: GameData,
+  mapId: string,
+  variantFind = 0,
+): Record<string, Record<string, number>> {
+  const map = data.maps.get(mapId);
+  const out: Record<string, Record<string, number>> = {};
+  if (map === undefined) return out;
+  const add = (id: string, tier: string, n: number): void => {
+    if (n <= 0) return;
+    const tiers = out[id] ?? (out[id] = {});
+    tiers[tier] = (tiers[tier] ?? 0) + n;
+  };
+  const wc = data.combat.wave;
+  const jitter = Math.round(wc.sizeJitter);
+  let size = 0;
+  for (let j = -jitter; j <= jitter; j++) {
+    const s = Math.min(
+      Math.round(wc.maxSize),
+      Math.max(Math.round(wc.minSize), Math.round(map.density) + j),
+    );
+    size += s / (2 * jitter + 1);
+  }
+  const normals = map.spawns.filter(
+    (s) => data.monsters.get(s.monsterId)?.tier !== 'elite' && s.weight > 0,
+  );
+  const elites = map.spawns.filter(
+    (s) => data.monsters.get(s.monsterId)?.tier === 'elite' && s.weight > 0,
+  );
+  const nW = normals.reduce((a, s) => a + s.weight, 0);
+  const eW = elites.reduce((a, s) => a + s.weight, 0);
+  const variants = new Map<string, string[]>();
+  for (const [vid, mo] of data.monsters) {
+    for (const base of mo.variantOf?.monsterIds ?? []) {
+      variants.set(base, [...(variants.get(base) ?? []), vid]);
+    }
+  }
+  const elite = map.eliteRate;
+  if (eW > 0) for (const s of elites) add(s.monsterId, 'elite', (elite * s.weight) / eW);
+  else if (nW > 0) for (const s of normals) add(s.monsterId, 'elite', (elite * s.weight) / nW);
+  const normalSlots = Math.max(0, size - elite);
+  if (nW > 0) {
+    for (const s of normals) {
+      let remaining = (normalSlots * s.weight) / nW;
+      for (const vid of variants.get(s.monsterId) ?? []) {
+        const c = Math.min(1, (data.monsters.get(vid)?.variantOf?.chance ?? 0) * (1 + variantFind));
+        const vTier = data.monsters.get(vid)?.tier ?? 'normal';
+        add(vid, vTier, remaining * c);
+        remaining *= 1 - c;
+      }
+      add(s.monsterId, data.monsters.get(s.monsterId)?.tier ?? 'normal', remaining);
+    }
+  }
+  const total = Object.values(out).reduce(
+    (a, tiers) => a + Object.values(tiers).reduce((b, x) => b + x, 0),
+    0,
+  );
+  if (total > 0) {
+    for (const tiers of Object.values(out)) {
+      for (const k of Object.keys(tiers)) tiers[k] = (tiers[k] ?? 0) / total;
+    }
+  }
+  return out;
+}
+
+/** Replaces sampled regular-monster kill rates by total rate × expected composition. */
+function applyComposition(
+  data: GameData,
+  party: readonly Character[],
+  mapId: string,
+  killsPerMin: Record<string, number>,
+  killsPerMinByTier: Record<string, Record<string, number>>,
+): void {
+  const bossId = data.maps.get(mapId)?.bossId;
+  const variantFind = party.reduce(
+    (a, ch) => a + (computeStats(ch, data).economy['variantFind'] ?? 0),
+    0,
+  );
+  const comp = spawnComposition(data, mapId, variantFind);
+  let regular = 0;
+  for (const id of Object.keys(comp)) {
+    if (id === bossId) continue;
+    regular += killsPerMin[id] ?? 0;
+    killsPerMin[id] = 0;
+    killsPerMinByTier[id] = {};
+  }
+  if (regular <= 0) return; // zeroed entries are dropped when the result is built
+  for (const [id, tiers] of Object.entries(comp)) {
+    if (id === bossId) continue;
+    const byTier: Record<string, number> = {};
+    let sum = 0;
+    for (const [tier, share] of Object.entries(tiers)) {
+      byTier[tier] = regular * share;
+      sum += regular * share;
+    }
+    killsPerMin[id] = sum;
+    killsPerMinByTier[id] = byTier;
+  }
 }
 
 export function computeEfficiency(
@@ -191,11 +325,32 @@ export function computeEfficiency(
   for (const id of Object.keys(t.killsByMonster).sort()) {
     killsPerMin[id] = perMin(t.killsByMonster[id] ?? 0);
   }
+  const killsPerMinByTier: Record<string, Record<string, number>> = {};
+  for (const id of Object.keys(t.killsByMonsterTier).sort()) {
+    const tiers: Record<string, number> = {};
+    for (const [tier, n] of Object.entries(t.killsByMonsterTier[id] ?? {}).sort()) {
+      tiers[tier] = perMin(n);
+    }
+    killsPerMinByTier[id] = tiers;
+  }
+  if (opts.sampledComposition !== true) {
+    applyComposition(data, party, mapId, killsPerMin, killsPerMinByTier);
+  }
+  const sortedKills = sortedRecord(
+    Object.fromEntries(Object.entries(killsPerMin).filter(([, v]) => v > 0)),
+  );
+  const sortedByTier = sortedRecord(
+    Object.fromEntries(
+      Object.entries(killsPerMinByTier).filter(([, t]) => Object.keys(t).length > 0),
+    ),
+  );
   const out: Efficiency = {
     loadoutHash: hash,
     mapId,
     computedAt: opts.computedAt ?? 0,
-    killsPerMin,
+    killsPerMin: sortedKills,
+    killsPerMinByTier: sortedByTier,
+    extraLootRollsPerMin: perMin(t.extraLootRolls),
     xpPerMin: perMin(t.xp / Math.max(1, party.length)),
     goldPerMin: perMin(t.gold),
     deathsPerHour: perMin(t.deaths) * 60,

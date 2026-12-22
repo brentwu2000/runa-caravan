@@ -854,6 +854,44 @@ export const LootConfig = z.strictObject({
 });
 export type LootConfig = z.infer<typeof LootConfig>;
 
+/**
+ * data/online.json: server-side idle settlement (GDD 11.2-11.3), MVP challenge (GDD 6.5)
+ * and guild boss (GDD 15.3) numbers.
+ */
+export const OnlineConfig = z.strictObject({
+  settle: z.strictObject({
+    /** Offline dt cap; the excess is discarded. */
+    maxOfflineHours: z.number().positive(),
+    /** The server rejects settle calls closer together than this. */
+    minIntervalSec: nonNeg,
+    /** Up to this many kills every kill rolls the full loot flow; above it, bulk rolls. */
+    perKillRollMaxKills: int.min(1),
+    /** Event script covers at most the last scriptWindowSec seconds. */
+    scriptWindowSec: z.number().positive(),
+    scriptMaxKills: int.min(1),
+    /** How long before its kill a scripted monster spawns (shortened when kills are dense). */
+    scriptSpawnLeadMs: int.min(0),
+  }),
+  mvp: z.strictObject({
+    challengeSec: z.number().positive(),
+    /** Interval of the boss hp samples in the MVP event script. */
+    scriptHpSampleSec: z.number().positive(),
+  }),
+  guildBoss: z.strictObject({
+    /** Monster whose stats the guild boss fights with (its hp is replaced by the pool). */
+    monsterId: str,
+    /** Arena map of the attempt (no waves spawn). */
+    mapId: str,
+    attemptSec: z.number().positive(),
+    /** Pool hp = hpPerGuildLevel × guild level (× enhancedHpMult for the enhanced boss). */
+    hpPerGuildLevel: int.min(1),
+    enhancedHpMult: z.number().min(1),
+    attemptsPerDay: int.min(1),
+    maxGuildLevel: int.min(1),
+  }),
+});
+export type OnlineConfig = z.infer<typeof OnlineConfig>;
+
 // ---------------------------------------------------------------- file registry
 
 /** Record-array files: file name -> kind, schema, and whether the file must exist. */
@@ -881,4 +919,5 @@ export const CONFIG_FILES = {
   'progression.json': { kind: 'progression', schema: Progression },
   'combat.json': { kind: 'combat', schema: CombatConfig },
   'loot.json': { kind: 'loot', schema: LootConfig },
+  'online.json': { kind: 'online', schema: OnlineConfig },
 } as const;

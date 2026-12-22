@@ -76,6 +76,8 @@ export interface CombatTotals {
   killsByTier: Record<string, number>;
   /** monster id -> rewarded kills. */
   killsByMonster: Record<string, number>;
+  /** monster id -> effective tier -> rewarded kills (an elite stand-in counts as 'elite'). */
+  killsByMonsterTier: Record<string, Record<string, number>>;
   /** XP granted, summed over party members (each gets the full amount × own xpGain). */
   xp: number;
   gold: number;
@@ -164,6 +166,7 @@ export function emptyTotals(): CombatTotals {
     kills: 0,
     killsByTier: {},
     killsByMonster: {},
+    killsByMonsterTier: {},
     xp: 0,
     gold: 0,
     deaths: 0,
@@ -1042,6 +1045,7 @@ export class Combat {
     t.kills += 1;
     inc(t.killsByTier, m.tier);
     inc(t.killsByMonster, m.recordId);
+    inc((t.killsByMonsterTier[m.recordId] ??= {}), m.tier);
     if (m.uid === this.bossUid) {
       this.bossUid = -1;
       t.bossKillSeconds.push(Math.round((this.time - this.bossStarted) * 10) / 10);
