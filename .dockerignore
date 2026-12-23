@@ -5,6 +5,7 @@
 client
 docs
 tools
+deploy
 coverage
 **/*.tsbuildinfo
 *.zip

@@ -1,0 +1,15 @@
+# LOAD TEST ONLY (docs/ops/DEPLOY_VPS.md "Load test"). Never use it while real players are on
+# the server. Adds the load-test switch and exposes PostgreSQL on the VPS loopback for an SSH
+# tunnel (tools/load-test --psql-url). Enable with RUNE_LOADTEST=1 ./dc.sh ...
+services:
+  server:
+    environment:
+      ALLOW_GUEST_LOGIN: '1'
+  postgres:
+    networks: [backend, loadtest]
+    ports:
+      - '127.0.0.1:5432:5432'
+
+networks:
+  # backend is internal (no port publishing), so the published port needs a normal network
+  loadtest:

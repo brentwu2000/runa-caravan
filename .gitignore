@@ -7,6 +7,10 @@ coverage/
 .env
 .env.*
 !.env.example
+!deploy/.env.production.example
+# production deploy kit: real settings and local backups stay on the VPS
+deploy/.env.production
+deploy/backups/
 # Godot client
 client/.godot/
 client/art/generated/*
@@ -21,3 +25,5 @@ tools/out/
 client/data/
 # Prisma generated client (pnpm install / pnpm db:generate)
 apps/server/src/db/generated/
+# Godot export output (pnpm export:windows)
+client/build/

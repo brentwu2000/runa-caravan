@@ -1,0 +1,181 @@
+# Production stack for ONE VPS (docs/ops/DEPLOY_OPTIONS.md option A, docs/ops/DEPLOY_VPS.md).
+# Sized for 2 vCPU / 4 GB. Always run it through ./dc.sh (it adds --env-file .env.production):
+#
+#   ./dc.sh build server                 # build rune-server:${RUNE_VERSION} from the repo root
+#   ./dc.sh run --rm migrate             # prisma migrate deploy (one-shot, profile "ops")
+#   ./dc.sh up -d                        # caddy + server + postgres + redis
+#
+# Only Caddy publishes ports (80/443). PostgreSQL and Redis sit on an internal network with
+# no published ports. Secrets come from .env.production (never in git, CLAUDE.md rule 7).
+# ALLOW_GUEST_LOGIN is deliberately NOT passed to the server (see compose.loadtest.yml).
+name: rune
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '20m'
+    max-file: '5'
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rune
+      POSTGRES_DB: rune
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+    # modest tuning for a 1 GB container on a 4 GB host
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=100
+    shm_size: 256mb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U rune -d rune']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    logging: *logging
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    # leaderboards, MVP state and chat history live here: persist (AOF) and never evict
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redisdata:/data
+    networks: [backend]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    logging: *logging
+
+  # one-shot: apply migrations before starting a new version (never at server start)
+  migrate:
+    image: rune-server:${RUNE_VERSION:?set RUNE_VERSION in .env.production}
+    profiles: ['ops']
+    restart: 'no'
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://rune:${POSTGRES_PASSWORD}@postgres:5432/rune
+    command: ['./node_modules/.bin/prisma', 'migrate', 'deploy']
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
+  server:
+    image: rune-server:${RUNE_VERSION:?set RUNE_VERSION in .env.production}
+    build:
+      context: ..
+      dockerfile: apps/server/Dockerfile
+    restart: unless-stopped
+    # explicit list: only these variables reach the process (no ALLOW_GUEST_LOGIN)
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://rune:${POSTGRES_PASSWORD}@postgres:5432/rune
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.production}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
+      STEAM_APP_ID: ${STEAM_APP_ID:-}
+      MVP_INTERVAL_MIN: ${MVP_INTERVAL_MIN:-}
+      # exactly one proxy (Caddy) in front: req.ip = the player's address
+      TRUST_PROXY_HOPS: '1'
+      # SIGTERM: /readyz 503 for 3 s (Caddy health check stops routing), 15 s budget in all
+      SHUTDOWN_DRAIN_DELAY_MS: '7000'
+      SHUTDOWN_TIMEOUT_MS: '15000'
+      NODE_OPTIONS: --max-old-space-size=1024
+    # longer than SHUTDOWN_TIMEOUT_MS so the graceful shutdown is never cut short
+    stop_grace_period: 25s
+    expose: ['3000']
+    networks: [edge, backend]
+    # the image's HEALTHCHECK (GET /healthz) marks the container healthy
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1536M
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env.production}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    networks: [edge]
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    logging: *logging
+
+networks:
+  edge:
+  # no route to the internet and no published ports: only the server reaches the data stores
+  backend:
+    internal: true
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:
+  caddyconfig:

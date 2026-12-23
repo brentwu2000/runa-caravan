@@ -15,6 +15,7 @@
     "sim": "tsx tools/sim.ts",
     "ip-check": "tsx tools/ip-check.ts",
     "check:client": "tsx tools/check-client.ts",
+    "export:windows": "pnpm -s export-client-data && pnpm -s gen-art && mkdir -p client/build/windows && ${GODOT_BIN:-godot} --headless --path client --export-release \"Windows Desktop\" build/windows/RuneCaravan.exe",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm test:server && pnpm validate && pnpm ip-check && pnpm check:client",
     "format:check": "prettier --check .",
     "export-client-data": "tsx tools/export-client-data.ts",

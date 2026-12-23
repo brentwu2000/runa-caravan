@@ -1,0 +1,22 @@
+# Caddy in front of the game server (deploy/compose.yml). Automatic HTTPS (Let's Encrypt)
+# for {$DOMAIN}; the DNS A record must point at this VPS before the first start.
+# WebSocket upgrades (GET /v1/ws) pass through reverse_proxy without extra settings.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy server:3000 {
+		# stop routing while the server drains on SIGTERM (/readyz -> 503)
+		health_uri /readyz
+		health_interval 5s
+		health_timeout 2s
+		# keep open WebSockets for a while when the Caddy config is reloaded
+		stream_close_delay 5m
+	}
+
+	# no access log here: the server logs every request (pino) and WS URLs may carry
+	# ?access_token=...
+}

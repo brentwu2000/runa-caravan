@@ -198,3 +198,6 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | 壓測（自寫 tools/load-test，k6 未安裝）：Apple M3 / 16 GB 上 2,000 人結算 p50/p95/p99 = 7/18–22/40–59 ms、HTTP 0 錯；500 人獨立重測 p95 24 ms。2 vCPU / 4 GB 的目標尚未在目標機器量測，ROADMAP 該項暫不勾選 | 待部署後重跑 |
 | 2026-12-22 | 新手引導 5 步（GDD 未定義，用預設）：歡迎 → 開面板 → 換上掉落裝備 → 配點 → 換地圖或轉職；第 3–5 步只認玩家自己送出且被伺服器接受的寫入（結算退圖、自動配點不算）；每步可略過、整體可跳過、每帳號一次（存 `user://onboarding.cfg`，之後可改伺服器旗標），選單可重看 | M13 |
 | 2026-12-23 | 使用者決定：部署採方案 A（單台 VPS + docker compose），主機與 SSH 由使用者提供後再做；Steam 登入延到上架前（試玩版用訪客登入）；可下載 Godot 官方匯出範本做 Windows 匯出；GDD 2.4 / 6.2 / tierMult 係數更新為 M13 資料 | 使用者回覆 |
+| 2026-12-23 | Windows 匯出：只裝官方 4.7.2 Windows x86_64 範本（SHA-512 對過官方 sums），不設圖示不簽章；匯出版伺服器位址由 env.cfg `[env] exported` 決定（目前 staging 佔位），可用 exe 旁 `server.cfg` 或 `-- --env=` 覆寫，不必重新匯出；acceptance 腳本仍在 pack 內（無 admin token、dev grant 在玩家機器無效），之後再排除 | staging 主機未定；ROADMAP 該項待 staging 網址確定再勾 |
+| 2026-12-23 | 部署套件放 `deploy/`：Caddy 自動 TLS、PG / Redis 在 internal network 不對外；Redis AOF + noeviction（maxmemory 256mb、容器 512M 留 fork 空間）並納入每日備份；排水 7 s > Caddy 健康檢查間隔；壓測用獨立 overlay（RUNE_LOADTEST=1）開 guest，正式 compose 不帶 ALLOW_GUEST_LOGIN | 方案 A 單機最簡單；只有 Caddy 對外 |
+| 2026-12-23 | 試玩版登入：使用者選擇新增 `DEMO_GUEST_LOGIN=1`（預設關），每 IP 限頻、訪客帳號總數上限、標記為試玩帳號可清除 | 正式環境原本不開 guest、Steam 延後，否則無法登入 |
