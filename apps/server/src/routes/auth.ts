@@ -1,9 +1,10 @@
-// POST /v1/auth/guest (non-production, or ALLOW_GUEST_LOGIN=1 for load tests), /v1/auth/steam, /v1/auth/refresh.
+// POST /v1/auth/guest (non-production, ALLOW_GUEST_LOGIN=1 for load tests, or the limited
+// public demo DEMO_GUEST_LOGIN=1), /v1/auth/steam, /v1/auth/refresh.
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context.js';
 import { AppError } from '../errors.js';
 import { route } from '../http.js';
-import { guestLogin, refresh, steamLogin } from '../services/auth.js';
+import { demoGuestLogin, guestLogin, refresh, steamLogin } from '../services/auth.js';
 import { GuestBody, RefreshBody, SteamBody, TokenResponse } from './auth.schema.js';
 
 export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -15,8 +16,25 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
     now: ctx.now,
   };
 
-  // production: only with the load-test switch ALLOW_GUEST_LOGIN=1 (config.ts)
-  if (ctx.nodeEnv !== 'production' || ctx.allowGuestLogin) {
+  // DEMO_GUEST_LOGIN=1 (any environment): limited demo accounts; it wins over the
+  // unlimited modes (non-production, ALLOW_GUEST_LOGIN=1 load-test switch; config.ts)
+  const demo = ctx.demoGuest;
+  if (demo !== undefined) {
+    route(app, ctx, {
+      method: 'POST',
+      url: '/v1/auth/guest',
+      auth: false,
+      rateLimit: { max: 60, windowSec: 3600, by: 'ip' },
+      body: GuestBody,
+      response: TokenResponse,
+      handler: ({ req, body }) =>
+        demoGuestLogin(
+          deps,
+          { config: demo, rateLimiter: ctx.rateLimiter, ip: req.ip },
+          body?.guestId,
+        ),
+    });
+  } else if (ctx.nodeEnv !== 'production' || ctx.allowGuestLogin) {
     route(app, ctx, {
       method: 'POST',
       url: '/v1/auth/guest',

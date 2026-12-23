@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import { AppError, validationError } from '../errors.js';
 import { errorResponse } from '../http.js';
+import { purgeDemoAccounts } from '../services/demo.js';
 import { addDays, computeEconomyDay, listEconomyDays } from '../services/economy.js';
 import { taipeiDay } from '../services/party.js';
 
@@ -21,6 +22,16 @@ const ReviewBody = z.strictObject({ actionId: z.coerce.number().int().min(1) });
 const Day = z.iso.date();
 const EconomyQuery = z.strictObject({ from: Day.optional(), to: Day.optional() });
 const EconomyRunBody = z.strictObject({ day: Day });
+const DemoPurgeBody = z
+  .strictObject({
+    /** Purge demo accounts with no activity for this many days. */
+    inactiveDays: z.number().int().min(1).max(3650).default(14),
+    /** Default true: report what would be purged. Pass false to delete. */
+    dryRun: z.boolean().default(true),
+    /** Most accounts deleted per call. */
+    limit: z.number().int().min(1).max(5000).default(500),
+  })
+  .default({ inactiveDays: 14, dryRun: true, limit: 500 });
 /** Longest economy report range per request (days). */
 const ECONOMY_MAX_DAYS = 366;
 
@@ -189,6 +200,15 @@ export function adminRoutes(
         throw new AppError(400, 'VALIDATION_ERROR', 'day is not finished yet');
       }
       return { day: await computeEconomyDay(ctx.db, b.day, ctx.now()) };
+    }),
+  );
+
+  // demo accounts (DEMO_GUEST_LOGIN): delete the inactive ones; dry run unless dryRun=false
+  app.post(
+    '/v1/admin/demo/purge',
+    handle(async (req) => {
+      const b = parse(DemoPurgeBody, req.body ?? undefined);
+      return purgeDemoAccounts(ctx.db, ctx.leaderboards, ctx.now(), b);
     }),
   );
 }

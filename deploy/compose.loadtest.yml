@@ -5,6 +5,8 @@ services:
   server:
     environment:
       ALLOW_GUEST_LOGIN: '1'
+      # demo mode would win over ALLOW_GUEST_LOGIN and rate-limit the load generator
+      DEMO_GUEST_LOGIN: ''
   postgres:
     networks: [backend, loadtest]
     ports:

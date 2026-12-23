@@ -175,3 +175,51 @@ func test_invalidate_reloads_me_at_the_next_poll_without_waiting_for_the_settle(
 	assert_bool(machine.me_stale).is_false()
 	assert_array(fake.paths()).is_equal(["POST /auth/guest", "GET /me", "POST /idle/settle", "GET /me"])
 	assert_float(machine.next_action_at).is_equal(130.0)
+
+
+func test_demo_full_is_its_own_state_waits_retry_after_and_keeps_the_guest_id() -> void:
+	fake.on("POST /auth/guest", [
+		FakeTransport.err(503, "DEMO_FULL", PackedStringArray(["retry-after: 3600"])),
+		FakeTransport.err(503, "DEMO_FULL"),
+		FakeTransport.ok({"accessToken": "A", "refreshToken": "R-refresh-token-1"}),
+	])
+	fake.on("POST /idle/settle", [FakeTransport.ok(_settle_body(false, 50))])
+	var codes: Array[String] = []
+	machine.failed.connect(func(code: String, _m: String) -> void: codes.append(code))
+	machine.start()
+	await machine.poll()
+	assert_int(machine.state).is_equal(SessionMachine.State.DEMO_FULL)
+	assert_array(codes).is_equal(["DEMO_FULL"])
+	assert_float(machine.next_action_at).is_equal(3700.0)
+	# the id is generated and saved before the first attempt
+	var first_body: String = fake.calls[0]["body"]
+	var first: Dictionary = JSON.parse_string(first_body)
+	var gid: String = Js.s(first, "guestId")
+	assert_bool(gid.length() == 36).is_true()
+	assert_str(Js.s(TokenStore.new(STORE).load_values(), "guestId")).is_equal(gid)
+	# no Retry-After: the reconnect interval, never less
+	t = 3700.0
+	await machine.poll()
+	assert_int(machine.state).is_equal(SessionMachine.State.DEMO_FULL)
+	assert_float(machine.next_action_at).is_equal(3710.0)
+	t = 3710.0
+	await machine.poll()
+	assert_int(machine.state).is_equal(SessionMachine.State.ONLINE)
+	var guests: Array[String] = []
+	for c: Dictionary in fake.calls:
+		if c["path"] == "/auth/guest":
+			var raw: String = c["body"]
+			var body: Dictionary = JSON.parse_string(raw)
+			guests.append(Js.s(body, "guestId"))
+	assert_array(guests).is_equal([gid, gid, gid])
+	assert_str(Js.s(TokenStore.new(STORE).load_values(), "guestId")).is_equal(gid)
+	assert_array(states).is_equal([
+		SessionMachine.State.CONNECTING, SessionMachine.State.DEMO_FULL, SessionMachine.State.ONLINE,
+	])
+
+
+func test_new_guest_ids_are_uuid_v4() -> void:
+	var a: String = SessionMachine.new_guest_id()
+	var re: RegEx = RegEx.create_from_string("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+	assert_object(re.search(a)).is_not_null()
+	assert_str(SessionMachine.new_guest_id()).is_not_equal(a)

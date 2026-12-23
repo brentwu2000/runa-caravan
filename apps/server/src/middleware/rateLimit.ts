@@ -39,21 +39,55 @@ export class RateLimiter {
 
   /** Counts one request; throws 429 RATE_LIMITED (with Retry-After) when over the limit. */
   async hit(rule: RateRule, subject: string): Promise<void> {
+    await this.hitRefundable(rule, subject);
+  }
+
+  /**
+   * Like hit(), and returns a function that takes this request's slot back (for work that
+   * should only count when it succeeds). Admission stays atomic: concurrent requests
+   * never exceed `max`; a refund frees the slot for a later one.
+   */
+  async hitRefundable(rule: RateRule, subject: string): Promise<() => Promise<void>> {
     const windowMs = rule.windowSec * 1000;
     const t = this.now();
+    const key = `${this.prefix}:${rule.name}:${subject}`;
+    const member = `${t}:${randomUUID()}`;
     const res = (await this.redis.eval(
       SCRIPT,
       1,
-      `${this.prefix}:${rule.name}:${subject}`,
+      key,
       String(t),
       String(windowMs),
       String(rule.max),
-      `${t}:${randomUUID()}`,
+      member,
     )) as [number, number, number];
-    if (res[0] === 1) return;
+    if (res[0] === 1) {
+      return async () => {
+        await this.redis.zrem(key, member);
+      };
+    }
     const retrySec = Math.max(1, Math.ceil((res[2] + windowMs - t) / 1000));
     throw new AppError(429, 'RATE_LIMITED', 'too many requests', {
       'retry-after': String(retrySec),
     });
   }
+}
+
+/**
+ * Rate-limit subject for a client address: IPv6 by its /64 prefix (one subscriber usually
+ * holds a whole /64 and can rotate addresses inside it), IPv4 and IPv4-mapped as is.
+ */
+export function ipSubject(ip: string): string {
+  if (!ip.includes(':') || /^::ffff:\d+\.\d+\.\d+\.\d+$/i.test(ip)) return ip;
+  const [head = '', tail] = ip.split('%')[0]?.split('::') ?? [''];
+  const left = head === '' ? [] : head.split(':');
+  const right = tail === undefined || tail === '' ? [] : tail.split(':');
+  const groups =
+    tail === undefined
+      ? left
+      : [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right];
+  return `${groups
+    .slice(0, 4)
+    .map((g) => (g === '' ? '0' : g.toLowerCase().replace(/^0+(?=.)/, '')))
+    .join(':')}::/64`;
 }

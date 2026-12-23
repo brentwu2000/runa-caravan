@@ -16,6 +16,15 @@ const Env = z.object({
    * other value (or unset) keeps it off; never set it on a server real players use.
    */
   ALLOW_GUEST_LOGIN: z.enum(['', '0', '1']).default(''),
+  /**
+   * Public demo: "1" opens POST /v1/auth/guest in production with limits (new accounts per
+   * IP per hour, a total cap) and marks the accounts is_demo (purgeable). Off by default.
+   */
+  DEMO_GUEST_LOGIN: z.enum(['', '0', '1']).default(''),
+  /** Demo accounts one client IP may create per hour. */
+  DEMO_GUEST_PER_IP_HOUR: z.coerce.number().int().min(1).max(1000).default(5),
+  /** Total demo accounts; past it new demo logins get 503 DEMO_FULL. */
+  DEMO_GUEST_MAX: z.coerce.number().int().min(1).max(10_000_000).default(5000),
   /** Graceful shutdown: how long to wait for requests, sockets and jobs before exiting. */
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
   /** Graceful shutdown: /readyz answers 503 this long before the listener closes. */
@@ -47,6 +56,13 @@ export function parseInterval(v: string): [number, number] | null {
   return a > 0 && b >= a ? [a, b] : null;
 }
 
+export interface DemoGuestConfig {
+  /** New demo accounts per client IP per hour. */
+  perIpHour: number;
+  /** Total demo accounts allowed. */
+  max: number;
+}
+
 export interface Config {
   nodeEnv: 'development' | 'test' | 'production';
   host: string;
@@ -54,6 +70,8 @@ export interface Config {
   logLevel: string;
   trustProxyHops: number;
   allowGuestLogin: boolean;
+  /** undefined = demo guest login off (DEMO_GUEST_LOGIN). */
+  demoGuest: DemoGuestConfig | undefined;
   shutdownTimeoutMs: number;
   shutdownDrainDelayMs: number;
   databaseUrl: string;
@@ -86,6 +104,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     jwtSecret: e.JWT_SECRET,
     trustProxyHops: e.TRUST_PROXY_HOPS,
     allowGuestLogin: e.ALLOW_GUEST_LOGIN === '1',
+    demoGuest:
+      e.DEMO_GUEST_LOGIN === '1'
+        ? { perIpHour: e.DEMO_GUEST_PER_IP_HOUR, max: e.DEMO_GUEST_MAX }
+        : undefined,
     shutdownTimeoutMs: e.SHUTDOWN_TIMEOUT_MS,
     shutdownDrainDelayMs: e.SHUTDOWN_DRAIN_DELAY_MS,
     steam: apiKey !== '' && appId !== '' ? { apiKey, appId } : undefined,

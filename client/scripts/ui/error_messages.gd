@@ -16,6 +16,7 @@ const TABLE: Dictionary = {
 	"ACCOUNT_BANNED": "帳號已被停權",
 	"STEAM_UNAVAILABLE": "Steam 登入暫時無法使用",
 	"STEAM_TICKET_INVALID": "Steam 驗證失敗",
+	"DEMO_FULL": "試玩名額已滿，請稍後再試",
 	"RATE_LIMITED": "操作太頻繁，請稍等一下",
 	"VALIDATION_ERROR": "送出的資料不正確",
 	"BAD_REQUEST": "請求格式錯誤",

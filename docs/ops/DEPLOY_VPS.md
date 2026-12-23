@@ -106,14 +106,39 @@ Smoke test (from your own machine):
 ```bash
 curl -fsS https://<DOMAIN>/healthz    # {"status":"ok"}
 curl -fsS https://<DOMAIN>/readyz     # ok for db and redis
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<DOMAIN>/v1/auth/guest   # 404 expected in production
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<DOMAIN>/v1/auth/guest   # 404 unless DEMO_GUEST_LOGIN=1 (then 200)
 ```
 
 Then point the client's `prod` environment (`client/config/env.cfg`) at
 `https://<DOMAIN>/v1` and `wss://<DOMAIN>/v1/ws`.
 
-**Login caveat:** with `NODE_ENV=production` the guest route is not registered and Steam login
-is deferred, so no player can log in yet. See DECISIONS / the M13 report before inviting players.
+**Login:** Steam login is deferred. With `NODE_ENV=production` the guest route is off unless
+`DEMO_GUEST_LOGIN=1` is set in `.env.production` (public demo). Demo mode limits new accounts
+per client IP (`DEMO_GUEST_PER_IP_HOUR`, default 5 per hour; 429 `RATE_LIMITED`) and in total
+(`DEMO_GUEST_MAX`, default 5000; 503 `DEMO_FULL`), and marks them `is_demo`. Returning players
+keep logging in with their stored guest id / refresh token. Change the values, then
+`./dc.sh up -d server` to apply.
+
+Limits of the per-IP quota (only successful creations count; a DEMO_FULL answer does not):
+
+- IPv6 clients are counted per /64 prefix, since one subscriber can rotate addresses inside
+  their /64. Someone with many prefixes or IPv4 addresses can still create more; the total
+  cap `DEMO_GUEST_MAX` bounds the damage.
+- Players behind one shared address (school, office, carrier-grade NAT) share the quota:
+  the 6th new player there within an hour gets 429 until the window frees up. Raise
+  `DEMO_GUEST_PER_IP_HOUR` for events where many people start from the same network.
+
+Purge inactive demo accounts (needs `ADMIN_TOKEN`; dry run by default, run it on the VPS):
+
+```bash
+T=$(grep ^ADMIN_TOKEN= .env.production | cut -d= -f2)
+# what would go (count + up to 100 ids); accounts in a guild or with marketplace history are kept
+curl -fsS -X POST https://<DOMAIN>/v1/admin/demo/purge -H "x-admin-token: $T" \
+  -H 'content-type: application/json' -d '{"inactiveDays":14}'
+# delete them (items destroyed with item_audit reason demo_purge; up to "limit", default 500)
+curl -fsS -X POST https://<DOMAIN>/v1/admin/demo/purge -H "x-admin-token: $T" \
+  -H 'content-type: application/json' -d '{"inactiveDays":14,"dryRun":false}'
+```
 
 External monitoring: point a free uptime checker at `https://<DOMAIN>/readyz` (alert on non-200).
 
@@ -238,7 +263,7 @@ numbers from the development machine do not count; rerun on the VPS **before any
    RUNE_LOADTEST=1 ./dc.sh down
    docker volume rm rune_pgdata rune_redisdata
    ./dc.sh up -d postgres redis && ./dc.sh run --rm migrate && ./dc.sh up -d
-   curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<DOMAIN>/v1/auth/guest   # must be 404
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<DOMAIN>/v1/auth/guest   # 404 (200 if DEMO_GUEST_LOGIN=1)
    ```
 
 Record the result (p50/p95/p99, CPU, RSS, VPS plan) in `docs/DECISIONS.md` / ROADMAP M13.

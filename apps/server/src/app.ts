@@ -10,6 +10,7 @@ import Fastify, {
 import type { Redis } from 'ioredis';
 import { TokenSigner } from './auth/jwt.js';
 import type { SteamTicketVerifier } from './auth/steam.js';
+import type { DemoGuestConfig } from './config.js';
 import type { AppContext } from './context.js';
 import type { Db } from './db/client.js';
 import type { LoadedGameData } from './gameData.js';
@@ -49,6 +50,8 @@ export interface AppDeps {
   nodeEnv: 'development' | 'test' | 'production';
   /** Register POST /v1/auth/guest in production too (load tests only). Default false. */
   allowGuestLogin?: boolean;
+  /** Public demo guest login (DEMO_GUEST_LOGIN=1): limited, accounts marked is_demo. */
+  demoGuest?: DemoGuestConfig;
   jwtSecret: string;
   db: Db;
   redis: Redis;
@@ -244,6 +247,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const ctx: AppContext = {
     nodeEnv: deps.nodeEnv,
     allowGuestLogin: deps.allowGuestLogin ?? false,
+    demoGuest: deps.demoGuest,
     db: deps.db,
     redis: deps.redis,
     data: deps.game.data,

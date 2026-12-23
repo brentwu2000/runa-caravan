@@ -492,6 +492,10 @@ func _on_state(s: SessionMachine.State) -> void:
 		SessionMachine.State.OFFLINE:
 			_net_icon.texture = art.texture("icon/offline")
 			_net_label.text = "離線中"
+		SessionMachine.State.DEMO_FULL:
+			_net_icon.texture = art.texture("icon/offline")
+			_net_label.text = "試玩額滿"
+			_net_icon.tooltip_text = ErrorMessages.text("DEMO_FULL")
 		_:
 			_net_icon.texture = art.texture("icon/offline")
 			_net_label.text = "連線中…"

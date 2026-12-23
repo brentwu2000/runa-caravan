@@ -82,6 +82,13 @@ export interface NewAccount {
   guestId?: string;
   steamId?: string;
   displayName: string;
+  /** Demo guest account (DEMO_GUEST_LOGIN): limited and purgeable. */
+  isDemo?: boolean;
+  /**
+   * Runs first inside the creating transaction (e.g. the demo cap check under an advisory
+   * lock); throwing aborts the creation.
+   */
+  guard?: (tx: TxClient) => Promise<void>;
 }
 
 /**
@@ -99,11 +106,13 @@ export async function createAccount(
 ): Promise<string> {
   const acct = data.online.account;
   return inTransaction(db, async (tx) => {
+    if (input.guard !== undefined) await input.guard(tx);
     const account = await tx.account.create({
       data: {
         displayName: input.displayName,
         guestId: input.guestId ?? null,
         steamId: input.steamId ?? null,
+        isDemo: input.isDemo ?? false,
         createdAt: new Date(now),
       },
     });

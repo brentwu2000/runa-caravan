@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/config.js';
+import { ipSubject } from '../../src/middleware/rateLimit.js';
 import { loadGameData } from '../../src/gameData.js';
 import { unlockedMapsFor } from '../../src/services/player.js';
 
@@ -45,6 +46,31 @@ describe('ALLOW_GUEST_LOGIN (load-test switch)', () => {
   });
 });
 
+describe('DEMO_GUEST_LOGIN (public demo)', () => {
+  it('is off unless exactly "1", has limits, and rejects invalid values', () => {
+    expect(loadConfig({ ...base, NODE_ENV: 'production' }).demoGuest).toBeUndefined();
+    expect(loadConfig({ ...base, DEMO_GUEST_LOGIN: '0' }).demoGuest).toBeUndefined();
+    expect(loadConfig({ ...base, DEMO_GUEST_LOGIN: '1' }).demoGuest).toEqual({
+      perIpHour: 5,
+      max: 5000,
+    });
+    expect(
+      loadConfig({
+        ...base,
+        DEMO_GUEST_LOGIN: '1',
+        DEMO_GUEST_PER_IP_HOUR: '3',
+        DEMO_GUEST_MAX: '100',
+      }).demoGuest,
+    ).toEqual({ perIpHour: 3, max: 100 });
+    expect(() => loadConfig({ ...base, DEMO_GUEST_LOGIN: 'true' })).toThrow(/DEMO_GUEST_LOGIN/);
+    expect(() => loadConfig({ ...base, DEMO_GUEST_LOGIN: 'yes' })).toThrow(/DEMO_GUEST_LOGIN/);
+    expect(() => loadConfig({ ...base, DEMO_GUEST_PER_IP_HOUR: '0' })).toThrow(
+      /DEMO_GUEST_PER_IP_HOUR/,
+    );
+    expect(() => loadConfig({ ...base, DEMO_GUEST_MAX: 'many' })).toThrow(/DEMO_GUEST_MAX/);
+  });
+});
+
 describe('map unlocking', () => {
   it('opens maps along unlockAfter once the level reaches their minimum', () => {
     const { data } = loadGameData();
@@ -54,5 +80,17 @@ describe('map unlocking', () => {
       'wheatfield_2',
       'wheatfield_3',
     ]);
+  });
+});
+
+describe('ipSubject (rate-limit key per client)', () => {
+  it('keeps IPv4 and groups IPv6 by /64', () => {
+    expect(ipSubject('203.0.113.7')).toBe('203.0.113.7');
+    expect(ipSubject('::ffff:203.0.113.7')).toBe('::ffff:203.0.113.7');
+    expect(ipSubject('2001:db8:1:2::1')).toBe('2001:db8:1:2::/64');
+    expect(ipSubject('2001:0DB8:0001:0002:abcd:0:0:99')).toBe('2001:db8:1:2::/64');
+    expect(ipSubject('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(ipSubject('::1')).toBe('0:0:0:0::/64');
+    expect(ipSubject('fe80::1%en0')).toBe('fe80:0:0:0::/64');
   });
 });

@@ -35,6 +35,8 @@ export async function createTestApp(
     /** Share with another app to simulate two instances (default: unique per app). */
     keyPrefix?: string;
     adminToken?: string;
+    /** Public demo guest login (DEMO_GUEST_LOGIN=1). */
+    demoGuest?: { perIpHour: number; max: number };
     /** Share a clock between two app instances. */
     clock?: Clock;
     /** Fastify logger (default off). */
@@ -61,6 +63,7 @@ export async function createTestApp(
     rateLimitPrefix: `rl-${randomUUID()}`,
     keyPrefix: opts.keyPrefix ?? `t-${randomUUID()}:`,
     ...(opts.adminToken === undefined ? {} : { adminToken: opts.adminToken }),
+    ...(opts.demoGuest === undefined ? {} : { demoGuest: opts.demoGuest }),
     ...(opts.logger === undefined ? {} : { logger: opts.logger }),
     ...(opts.steam === undefined ? {} : { steam: opts.steam }),
     ...(opts.mergeMs === undefined ? {} : { efficiencyMergeMs: opts.mergeMs }),

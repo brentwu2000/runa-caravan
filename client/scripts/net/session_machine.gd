@@ -6,9 +6,11 @@ extends RefCounted
 ## CONNECTING: log in (refresh token, else guest) -> GET /me -> POST /idle/settle.
 ## ONLINE:     POST /idle/settle every 30 s.
 ## OFFLINE:    the server is unreachable; retry the CONNECTING sequence every 10 s.
+## DEMO_FULL:  the public demo has no room for a new guest (503 DEMO_FULL); retry after
+##             Retry-After (at least 10 s) with the same guest id.
 ## Nothing here changes a displayed number on its own: every value comes from a response.
 
-enum State { STOPPED, CONNECTING, ONLINE, OFFLINE }
+enum State { STOPPED, CONNECTING, ONLINE, OFFLINE, DEMO_FULL }
 
 signal state_changed(state: State)
 signal me_loaded(me: Dictionary)
@@ -123,6 +125,11 @@ func _login() -> bool:
 		if rr.is_unreachable():
 			_fail(rr)
 			return false
+	if guest_id.is_empty():
+		# fixed before the first attempt and kept across retries (DEMO_FULL), so the
+		# account the server eventually creates is the one this install remembers
+		guest_id = new_guest_id()
+		_save()
 	var r: ApiResponse = await api.login_guest(guest_id)
 	if not r.is_ok():
 		_fail(r)
@@ -152,8 +159,22 @@ func _settle() -> void:
 	_fail(r)
 
 
+## Random UUID v4 for a new guest login id (an identifier, not a game result).
+static func new_guest_id() -> String:
+	var b: PackedByteArray = Crypto.new().generate_random_bytes(16)
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	var h: String = b.hex_encode()
+	return "%s-%s-%s-%s-%s" % [h.substr(0, 8), h.substr(8, 4), h.substr(12, 4), h.substr(16, 4), h.substr(20, 12)]
+
+
 func _fail(r: ApiResponse) -> void:
 	failed.emit(r.error_code, r.error_message)
+	if r.error_code == "DEMO_FULL":
+		# reachable but full: not "offline"; wait as told, never faster than a reconnect
+		next_action_at = now() + maxf(float(r.retry_after_sec), RECONNECT_INTERVAL_SEC)
+		_set_state(State.DEMO_FULL)
+		return
 	next_action_at = now() + RECONNECT_INTERVAL_SEC
 	if r.status == 429 and r.retry_after_sec > 0:
 		next_action_at = now() + maxf(float(r.retry_after_sec), RECONNECT_INTERVAL_SEC)

@@ -16,6 +16,7 @@ const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: 3 });
 const app = await buildApp({
   nodeEnv: config.nodeEnv,
   allowGuestLogin: config.allowGuestLogin,
+  ...(config.demoGuest === undefined ? {} : { demoGuest: config.demoGuest }),
   jwtSecret: config.jwtSecret,
   db,
   redis,
@@ -30,6 +31,9 @@ const app = await buildApp({
 });
 if (config.nodeEnv === 'production' && config.allowGuestLogin) {
   app.log.warn('ALLOW_GUEST_LOGIN=1: guest login is open in production (load tests only)');
+}
+if (config.demoGuest !== undefined) {
+  app.log.info(config.demoGuest, 'DEMO_GUEST_LOGIN=1: demo guest login is open (limited)');
 }
 
 app.rune.mvpScheduler.start();

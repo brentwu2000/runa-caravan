@@ -76,7 +76,7 @@ rune-caravan/
 | 方法 | 路徑 | 說明 | 頻率限制 |
 | --- | --- | --- | --- |
 | POST | /auth/steam | 送 Steam 票證，回 JWT（存取 15 分鐘 + 更新 30 天） | 10 / 分 / IP |
-| POST | /auth/guest | 訪客登入，僅 `NODE_ENV != production`（壓測專用開關 `ALLOW_GUEST_LOGIN=1` 例外，正式環境禁用） | — |
+| POST | /auth/guest | 訪客登入，僅 `NODE_ENV != production`（壓測專用開關 `ALLOW_GUEST_LOGIN=1` 例外，正式環境禁用）。試玩模式 `DEMO_GUEST_LOGIN=1`（任何環境，優先於前兩者）：已存在的試玩 guestId 直接登入；新帳號每 IP（IPv6 以 /64 計）每小時 `DEMO_GUEST_PER_IP_HOUR` 個（預設 5，超過 429 `RATE_LIMITED`；只有真的建立成功才計入，`DEMO_FULL` 會退回額度），總數上限 `DEMO_GUEST_MAX`（預設 5000，滿了 503 `DEMO_FULL`，advisory lock 內計數），帳號標 `is_demo`；非試玩帳號的 guestId 回 401 | 試玩模式 60 / 時 / IP |
 | POST | /auth/refresh | 換新 JWT | 30 / 時 |
 | GET | /me | 完整玩家狀態（小隊、裝備、背包、收集冊、設定） | 60 / 分 |
 | POST | /idle/settle | 掛機結算（GDD 11.2），回摘要 + 演出腳本 + 狀態差異 | 間隔 ≥ 10 秒 |
@@ -122,6 +122,7 @@ rune-caravan/
 | POST | /admin/chat/mute · /admin/chat/unmute · /admin/chat/review | 管理：禁言（hour / day / permanent）、解禁、標記已審核（標頭 `x-admin-token`，未設 `ADMIN_TOKEN` 時不存在） | 120 / 分 / IP |
 | GET | /admin/chat/reports | 管理：近 7 天檢舉（依被檢舉帳號分組）與自動禁言審核清單 | 120 / 分 / IP |
 | GET | /admin/market/flags | 管理：交易所審核清單（同一對帳號 7 日內互相成交 ≥ 3 筆，`market_flags`） | 120 / 分 / IP |
+| POST | /admin/demo/purge | 管理：刪除久未活動的試玩帳號（body `{inactiveDays=14, dryRun=true, limit=500}`，預設只回報）。活動 = 建立、最後結算（players.last_settled_at）、最後一次發 refresh token 取最新；公會成員與用過交易所（賣方或買方）的帳號保留（回 `kept` 數）。物品經 `inventory.ts` 銷毀（`item_audit` destroy，reason `demo_purge`）後刪帳號，其餘資料隨 FK 連鎖刪除；同時移出等級、魂卡與各週 MVP 排行榜；登入與清除同時發生時回 401 而非 500 | 120 / 分 / IP |
 | POST | /admin/mvp/spawn | 管理：立刻讓某張地圖的 MVP 出現 | 120 / 分 / IP |
 | GET | /admin/economy/daily | 管理：經濟日報表（`?from=&to=` 台灣日 YYYY-MM-DD，預設最近 30 天，最多 366 天） | 120 / 分 / IP |
 | POST | /admin/economy/daily/run | 管理：立即（重新）計算某一天（body `{day}`；覆寫同一列，重跑結果相同） | 120 / 分 / IP |
@@ -166,7 +167,7 @@ rune-caravan/
 
 | 表 | 重點欄位 |
 | --- | --- |
-| `accounts` | id, steamId (unique), displayName, createdAt, bannedUntil, chatMutedUntil, playSeconds |
+| `accounts` | id, steamId (unique), guestId (unique), displayName, createdAt, bannedUntil, chatMutedUntil, playSeconds, isDemo（試玩訪客帳號，可清除） |
 | `players` | accountId, level, xp, gold, mapId, lastSettledAt, rngState, legendaryPity, filterRules (jsonb), stateVersion |
 | `characters` | playerId, slot (0–3), classId, level 相關, stats (jsonb), skills (jsonb), autoCast (jsonb) |
 | `items` | id (uuid), ownerPlayerId, location (`inventory` / `equipped` / `market` / `mail`), baseId, rarity, ilvl, affixes (jsonb), refine, sockets (jsonb), identified, bound, createdAt |
@@ -230,7 +231,7 @@ rune-caravan/
 ## 9. 環境與部署
 
 - 本機：`docker compose up -d` 起 Postgres 與 Redis；`pnpm dev:server`。
-- 設定一律用環境變數（`.env`，提供 `.env.example`，`.env` 不進版控）：`DATABASE_URL`、`REDIS_URL`、`JWT_SECRET`、`STEAM_WEB_API_KEY`、`STEAM_APP_ID`、`NODE_ENV`、`MVP_INTERVAL_MIN`。
+- 設定一律用環境變數（`.env`，提供 `.env.example`，`.env` 不進版控）：`DATABASE_URL`、`REDIS_URL`、`JWT_SECRET`、`STEAM_WEB_API_KEY`、`STEAM_APP_ID`、`NODE_ENV`、`MVP_INTERVAL_MIN`；試玩訪客登入 `DEMO_GUEST_LOGIN`（只有 `1` 開啟，其他非空值啟動失敗）、`DEMO_GUEST_PER_IP_HOUR`、`DEMO_GUEST_MAX`。
 - 伺服器打包成 Docker image。部署目標試玩版階段先不決定，ROADMAP M13 再處理。
 - 日誌：結構化 JSON（pino），每個請求帶 requestId 與 accountId。
 - 映像檔：`apps/server/Dockerfile`（從 repo 根目錄建置）；範例 `docker-compose.prod.example.yml`；遷移用同一映像檔獨立執行 `prisma migrate deploy`。部署選項見 `docs/ops/DEPLOY_OPTIONS.md`。

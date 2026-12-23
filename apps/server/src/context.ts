@@ -5,6 +5,7 @@ import type { TokenSigner } from './auth/jwt.js';
 import type { SteamTicketVerifier } from './auth/steam.js';
 import type { Db } from './db/client.js';
 import type { Idempotency } from './middleware/idempotency.js';
+import type { DemoGuestConfig } from './config.js';
 import type { RateLimiter } from './middleware/rateLimit.js';
 import type { MvpScheduler } from './jobs/mvpScheduler.js';
 import type { GuildBossWeekly } from './jobs/guildBossWeekly.js';
@@ -23,6 +24,8 @@ export interface AppContext {
   nodeEnv: 'development' | 'test' | 'production';
   /** Guest login even in production (load tests only; ALLOW_GUEST_LOGIN=1). */
   allowGuestLogin: boolean;
+  /** Public demo guest login with limits (DEMO_GUEST_LOGIN=1); undefined = off. */
+  demoGuest: DemoGuestConfig | undefined;
   db: Db;
   redis: Redis;
   data: GameData;

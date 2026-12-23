@@ -16,13 +16,16 @@ datasource db {
 model Account {
   id             String    @id @default(uuid()) @db.Uuid
   steamId        String?   @unique @map("steam_id")
-  /// Guest login id (non-production only).
+  /// Guest login id (non-production, load tests, or demo guests).
   guestId        String?   @unique @map("guest_id")
   displayName    String    @map("display_name")
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   bannedUntil    DateTime? @map("banned_until") @db.Timestamptz(3)
   chatMutedUntil DateTime? @map("chat_muted_until") @db.Timestamptz(3)
   playSeconds    Int       @default(0) @map("play_seconds")
+  /// Created by the production demo guest login (DEMO_GUEST_LOGIN=1); purgeable by
+  /// POST /v1/admin/demo/purge once inactive.
+  isDemo         Boolean   @default(false) @map("is_demo")
 
   player         Player?
   refreshTokens  RefreshToken[]
@@ -32,6 +35,7 @@ model Account {
   guildMember    GuildMember?
   guildApplications GuildApplication[]
 
+  @@index([isDemo])
   @@map("accounts")
 }
 

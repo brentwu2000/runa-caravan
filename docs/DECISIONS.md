@@ -201,3 +201,4 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-23 | Windows 匯出：只裝官方 4.7.2 Windows x86_64 範本（SHA-512 對過官方 sums），不設圖示不簽章；匯出版伺服器位址由 env.cfg `[env] exported` 決定（目前 staging 佔位），可用 exe 旁 `server.cfg` 或 `-- --env=` 覆寫，不必重新匯出；acceptance 腳本仍在 pack 內（無 admin token、dev grant 在玩家機器無效），之後再排除 | staging 主機未定；ROADMAP 該項待 staging 網址確定再勾 |
 | 2026-12-23 | 部署套件放 `deploy/`：Caddy 自動 TLS、PG / Redis 在 internal network 不對外；Redis AOF + noeviction（maxmemory 256mb、容器 512M 留 fork 空間）並納入每日備份；排水 7 s > Caddy 健康檢查間隔；壓測用獨立 overlay（RUNE_LOADTEST=1）開 guest，正式 compose 不帶 ALLOW_GUEST_LOGIN | 方案 A 單機最簡單；只有 Caddy 對外 |
 | 2026-12-23 | 試玩版登入：使用者選擇新增 `DEMO_GUEST_LOGIN=1`（預設關），每 IP 限頻、訪客帳號總數上限、標記為試玩帳號可清除 | 正式環境原本不開 guest、Steam 延後，否則無法登入 |
+| 2026-12-23 | 試玩登入細節：每 IP 名額以原子保留、未建立帳號即退還（DEMO_FULL 不耗額度）；IPv6 以 /64 計；總數上限在 advisory lock 內計數；客戶端 DEMO_FULL 為獨立狀態、遵守 Retry-After（≥ 10 s）並沿用同一 guestId；清除（admin、預設 dry-run）保留公會成員與交易所參與者、物品經 inventory.ts 銷毀寫 item_audit、移出所有排行榜；被刪帳號在檢舉 / 帳本等稽核表的 id 保留 | 驗證後修正 |

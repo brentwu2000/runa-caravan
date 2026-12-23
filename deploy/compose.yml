@@ -7,7 +7,8 @@
 #
 # Only Caddy publishes ports (80/443). PostgreSQL and Redis sit on an internal network with
 # no published ports. Secrets come from .env.production (never in git, CLAUDE.md rule 7).
-# ALLOW_GUEST_LOGIN is deliberately NOT passed to the server (see compose.loadtest.yml).
+# ALLOW_GUEST_LOGIN is deliberately NOT passed to the server (see compose.loadtest.yml);
+# the public demo uses DEMO_GUEST_LOGIN (limited) instead.
 name: rune
 
 x-logging: &logging
@@ -115,6 +116,10 @@ services:
       STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
       STEAM_APP_ID: ${STEAM_APP_ID:-}
       MVP_INTERVAL_MIN: ${MVP_INTERVAL_MIN:-}
+      # public demo guest login (off unless exactly "1"; limited, accounts marked is_demo)
+      DEMO_GUEST_LOGIN: ${DEMO_GUEST_LOGIN:-}
+      DEMO_GUEST_PER_IP_HOUR: ${DEMO_GUEST_PER_IP_HOUR:-5}
+      DEMO_GUEST_MAX: ${DEMO_GUEST_MAX:-5000}
       # exactly one proxy (Caddy) in front: req.ip = the player's address
       TRUST_PROXY_HOPS: '1'
       # SIGTERM: /readyz 503 for 3 s (Caddy health check stops routing), 15 s budget in all

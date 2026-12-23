@@ -86,6 +86,29 @@ export class LeaderboardService {
     return ['level', 'cards', ...[...new Set(mvps)].map((id) => `mvp/${id}`)];
   }
 
+  /**
+   * Drops a deleted account from every board: level, cards and each MVP board of every
+   * week still kept in Redis (found with SCAN; boards are few, purges are rare).
+   */
+  async forget(accountId: string): Promise<void> {
+    const keys = [this.key({ kind: 'level' }), this.key({ kind: 'cards' })];
+    let cursor = '0';
+    do {
+      const [next, found] = await this.redis.scan(
+        cursor,
+        'MATCH',
+        `${this.prefix}lb:mvp:*`,
+        'COUNT',
+        500,
+      );
+      cursor = next;
+      keys.push(...found);
+    } while (cursor !== '0');
+    const m = this.redis.multi();
+    for (const k of keys) m.zrem(k, accountId);
+    await m.exec();
+  }
+
   async recordLevel(accountId: string, level: number, at: number): Promise<void> {
     await this.recordHigh({ kind: 'level' }, accountId, level, at);
   }
