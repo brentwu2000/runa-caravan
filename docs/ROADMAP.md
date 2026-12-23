@@ -210,7 +210,7 @@
 - [ ] 伺服器 Docker image、健康檢查路由、優雅關機；部署目標與方式請使用者決定後再做（列出 2–3 個選項與月費估算）
 - [x] 新手引導 5 步
 - [ ] Godot Windows 匯出（官方匯出範本、`export_presets.cfg`），伺服器位址指向 staging
-- [ ] 最後一次 `pnpm check`
+- [x] 最後一次 `pnpm check`
 
 **驗收**
 - [ ] 乾淨的 Windows 上安裝客戶端，連 staging 伺服器，從建立帳號到打敗 great_mochi 可完成
