@@ -616,10 +616,21 @@ describe('MVP challenge', () => {
 describe('guild boss', () => {
   const p = party(15, 'blue');
 
-  it('pool hp = 5,000,000 × guild level, ×2 enhanced', () => {
-    expect(guildBossHp(data, 1)).toBe(5_000_000);
-    expect(guildBossHp(data, 3)).toBe(15_000_000);
-    expect(guildBossHp(data, 2, true)).toBe(20_000_000);
+  it('pool hp = 185,000 × members × guild level, ×2 enhanced', () => {
+    expect(guildBossHp(data, 1, 1)).toBe(185_000);
+    expect(guildBossHp(data, 1, 27)).toBe(4_995_000);
+    expect(guildBossHp(data, 3, 2)).toBe(1_110_000);
+    expect(guildBossHp(data, 2, 10, true)).toBe(7_400_000);
+    // at least one member; guild level clamped to maxGuildLevel
+    expect(guildBossHp(data, 1, 0)).toBe(185_000);
+    expect(guildBossHp(data, 9, 1)).toBe(guildBossHp(data, 3, 1));
+  });
+
+  it('a Lv 20 member can carry their share of a week: 21 attempts > one member of pool', () => {
+    const lv20 = party(20, 'blue');
+    const a = guildBossAttempt(data, { party: lv20, seed: 3, guildLevel: 1, poolMax: 1e12 });
+    const week = a.damage * data.online.guildBoss.attemptsPerDay * 7;
+    expect(week).toBeGreaterThan(guildBossHp(data, 1, 1));
   });
 
   it('a 60 s attempt returns deterministic damage', () => {
@@ -629,7 +640,7 @@ describe('guild boss', () => {
     expect(a.damage).toBeGreaterThan(0);
     expect(a.seconds).toBeLessThanOrEqual(60);
     expect(a.defeated).toBe(false);
-    expect(a.remainingHp).toBe(5_000_000 - a.damage);
+    expect(a.remainingHp).toBe(guildBossHp(data, 1, 1) - a.damage);
     const c = guildBossAttempt(data, { party: p, seed: 10, guildLevel: 1 });
     expect(c.damage).not.toBe(a.damage);
     console.log('guild boss 60 s damage (Lv15 blue):', a.damage, 'wiped', a.wiped);

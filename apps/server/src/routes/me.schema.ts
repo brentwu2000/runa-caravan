@@ -24,5 +24,20 @@ export const MeResponse = z.strictObject({
   party: z.array(CharacterDto.extend({ equipment: z.array(ItemDto) })),
   bag: z.array(ItemDto),
   cards: CardsDto,
+  /** Unacknowledged notices, oldest first (at most 20); ack with POST /v1/notices/ack. */
+  notices: z.array(
+    z.strictObject({
+      id: Uuid,
+      kind: z.enum([
+        'market_sold',
+        'market_expired',
+        'guild_kicked',
+        'mvp_first_kill',
+        'mvp_top_damage',
+      ]),
+      at: z.number().int(),
+      data: z.record(z.string(), z.unknown()),
+    }),
+  ),
 });
 export type MeResponse = z.infer<typeof MeResponse>;

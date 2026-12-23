@@ -97,20 +97,70 @@ export class GuildBossService {
     };
   }
 
-  /** Creates the week row if missing (sized at the guild's current level), then locks it. */
-  private async lockWeek(tx: TxClient, guildId: string, week: string): Promise<WeekRow> {
+  /**
+   * Headcount the week's pool is sized by: max(current members, distinct accounts that
+   * attacked this week, `attacker` included). Counting past attackers means members who
+   * left (rotating accounts through free slots) keep their share in the pool.
+   */
+  private static async headcount(
+    db: TxClient,
+    guildId: string,
+    week: string,
+    attacker?: string,
+  ): Promise<number> {
+    const [members, attackers] = await Promise.all([
+      db.guildMember.count({ where: { guildId } }),
+      db.guildBossAttempt.groupBy({ by: ['accountId'], where: { guildId, week } }),
+    ]);
+    const ids = new Set(attackers.map((a) => a.accountId));
+    if (attacker !== undefined) ids.add(attacker);
+    return Math.max(members, ids.size);
+  }
+
+  /** The pool the headcount calls for: grown by the difference, never shrunk. */
+  private static grown(data: GameData, w: WeekRow, headcount: number): WeekRow {
+    const want = guildBossHp(data, w.guildLevel, headcount, w.stage > 0);
+    if (want <= w.poolMax || w.closedAt !== null) return w;
+    return { ...w, poolMax: want, poolRemaining: w.poolRemaining + (want - w.poolMax) };
+  }
+
+  /**
+   * Creates the week row if missing (sized at the guild's current level and headcount), then
+   * locks it. A pool smaller than the headcount calls for grows by the difference (poolMax
+   * and poolRemaining alike), so inviting or rotating members after the pool was created
+   * cannot make the boss cheaper; members leaving never shrink it.
+   */
+  private async lockWeek(
+    tx: TxClient,
+    guildId: string,
+    week: string,
+    attacker: string,
+  ): Promise<{ w: WeekRow; members: number }> {
     const g = await tx.guild.findUnique({ where: { id: guildId }, select: { level: true } });
     const level = g?.level ?? 1;
-    const hp = guildBossHp(this.deps.data, level);
+    const hp = guildBossHp(
+      this.deps.data,
+      level,
+      await GuildBossService.headcount(tx, guildId, week, attacker),
+    );
     await tx.guildBossWeek.createMany({
       data: [{ guildId, week, stage: 0, guildLevel: level, poolMax: hp, poolRemaining: hp }],
       skipDuplicates: true,
     });
     await tx.$queryRaw`SELECT 1 FROM guild_boss_weeks
       WHERE guild_id = ${guildId}::uuid AND week = ${week} FOR UPDATE`;
-    const w = await tx.guildBossWeek.findUnique({ where: { guildId_week: { guildId, week } } });
+    let w = await tx.guildBossWeek.findUnique({ where: { guildId_week: { guildId, week } } });
     if (w === null) throw new Error('guild boss week row vanished');
-    return w;
+    // recounted under the week lock (concurrent attackers are serialized here)
+    const members = await GuildBossService.headcount(tx, guildId, week, attacker);
+    const g2 = GuildBossService.grown(this.deps.data, w, members);
+    if (g2 !== w) {
+      w = await tx.guildBossWeek.update({
+        where: { guildId_week: { guildId, week } },
+        data: { poolMax: g2.poolMax, poolRemaining: g2.poolRemaining },
+      });
+    }
+    return { w, members };
   }
 
   async attack(
@@ -132,7 +182,7 @@ export class GuildBossService {
         throw new AppError(409, 'GUILD_BOSS_NO_ATTEMPTS', 'no guild boss attempts left today');
       }
       const week = this.week(now);
-      const w = await this.lockWeek(tx, guildId, week);
+      const { w, members } = await this.lockWeek(tx, guildId, week, accountId);
       if (w.closedAt !== null) {
         throw new AppError(409, 'GUILD_BOSS_WEEK_CLOSED', 'this week is being settled');
       }
@@ -145,6 +195,7 @@ export class GuildBossService {
         seed,
         guildLevel: w.guildLevel,
         enhanced,
+        poolMax: w.poolMax,
         remainingHp: w.poolRemaining,
       });
       let next: Prisma.GuildBossWeekUpdateInput;
@@ -152,7 +203,7 @@ export class GuildBossService {
         // the enhanced boss follows, sized at the guild's level now
         const g = await tx.guild.findUnique({ where: { id: guildId }, select: { level: true } });
         const level = g?.level ?? w.guildLevel;
-        const hp = guildBossHp(data, level, true);
+        const hp = guildBossHp(data, level, members, true);
         next = {
           stage: w.stage + 1,
           guildLevel: level,
@@ -268,11 +319,13 @@ export class GuildBossService {
     const day = taipeiDay(now);
     const g = await db.guild.findUnique({ where: { id: guildId }, select: { level: true } });
     const w = await db.guildBossWeek.findUnique({ where: { guildId_week: { guildId, week } } });
-    const hp = guildBossHp(data, g?.level ?? 1);
+    // same headcount rule as an attack, so the shown pool matches what the next attack uses
+    const members = await GuildBossService.headcount(db, guildId, week);
+    const hp = guildBossHp(data, g?.level ?? 1, members);
     const pool =
       w === null
         ? { week, stage: 0, enhanced: false, poolMax: hp, poolRemaining: hp, totalDamage: 0 }
-        : GuildBossService.poolDto(w);
+        : GuildBossService.poolDto(GuildBossService.grown(data, w, members));
     const [groups, mine, reward] = await Promise.all([
       db.guildBossAttempt.groupBy({
         by: ['accountId'],

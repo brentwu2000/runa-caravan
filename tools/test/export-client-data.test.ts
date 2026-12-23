@@ -31,8 +31,8 @@ describe('export-client-data', () => {
       expect(out[name]).toBeUndefined();
     }
     expect(out['rarities.json']).toBeDefined();
-    // the auto-cast slot count (skills page layout), the guild page's input hints and the
-    // market page's pickers (ids, no prices)
+    // the auto-cast slot count (skills page layout), the guild page's input hints, the
+    // market page's pickers and gates (ids, no prices) and the chat level gates
     expect(out['ui.json']).toEqual([
       { id: 'autoCast', maxSkills: 4 },
       {
@@ -50,7 +50,10 @@ describe('export-client-data', () => {
         materials: ['refine_ore', 'guardStone', 'soulCrystal', 'diamondChisel', 'identifyScroll'],
         equipmentRarities: ['magic', 'rare'],
         maxQuantity: 999,
+        listMinLevel: 20,
+        listMinPlayHours: 10,
       },
+      { id: 'chat', worldMinLevel: 10, reportMinLevel: 10 },
       {
         id: 'stats',
         labels: [

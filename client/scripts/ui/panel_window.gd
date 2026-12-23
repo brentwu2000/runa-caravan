@@ -110,10 +110,8 @@ func _build() -> void:
 		tabs.add_child(page)
 		page.setup(self)
 		pages[TAB_NAMES[i]] = page
-	# an error belongs to the page that produced it: switching pages clears it
-	tabs.tab_changed.connect(func(_i: int) -> void:
-		if not status_ok:
-			show_status("", true))
+	# a status belongs to the action and page that produced it: switching pages clears it
+	tabs.tab_changed.connect(func(_i: int) -> void: show_status("", true))
 
 	_busy_veil = ColorRect.new()
 	_busy_veil.color = Color(0, 0, 0, 0.25)
@@ -219,6 +217,9 @@ func _queue_refresh() -> void:
 
 func _on_busy(b: bool) -> void:
 	_busy_veil.visible = b
+	# a new action starts: the previous action's message no longer applies
+	if b:
+		show_status("", true)
 
 
 ## Saves this window's image (screenshots for docs).

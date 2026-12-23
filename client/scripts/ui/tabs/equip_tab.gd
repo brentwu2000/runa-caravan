@@ -248,8 +248,13 @@ func set_auto_build(on: bool) -> void:
 	panel.report(await panel.actions.set_auto_build(on), "已%s自動配點" % ("開啟" if on else "關閉"))
 
 
-func class_change(class_id: String) -> void:
+func class_change(class_id: String) -> ApiResponse:
 	var r: ApiResponse = await panel.actions.class_change(panel.selected_member, class_id)
+	if r.error_code == "INVENTORY_FULL":
+		# the class starter weapon (and unusable gear) must fit in the bag
+		panel.report(r, "")
+		panel.show_status(class_change_bag_text(r.error_details), false)
+		return r
 	var moved: int = Js.arr(r.body(), "unequippedItemIds").size()
 	var granted: int = Js.arr(r.body(), "grantedItemIds").size()
 	var notes: Array[String] = []
@@ -259,6 +264,18 @@ func class_change(class_id: String) -> void:
 		notes.append("%d 件裝備回背包" % moved)
 	# short enough for the status line (the full story is on the equipment slots)
 	panel.report(r, "已轉職為%s%s" % [panel.names.name_of("classes", class_id), "" if notes.is_empty() else "：" + "、".join(notes)])
+	return r
+
+
+## INVENTORY_FULL on a class change: how many slots to free (error details when the
+## server sends them, else 1).
+static func class_change_bag_text(details: Dictionary) -> String:
+	var n: int = 0
+	for k: String in ["needSlots", "needed", "slots", "need"]:
+		n = maxi(n, Js.i(details, k))
+	if details.has("free") and details.has("required"):
+		n = maxi(n, Js.i(details, "required") - Js.i(details, "free"))
+	return "背包已滿：請先清出 %d 格再轉職（放職業初始武器）" % maxi(1, n)
 
 
 func equip_choice(slot: String) -> void:

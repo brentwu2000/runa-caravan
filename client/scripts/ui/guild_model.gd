@@ -262,7 +262,7 @@ static func reward_text(r: Dictionary, names: ClientData) -> String:
 	var runes: Array[String] = Js.strings(Js.arr(r, "runes"))
 	for rid: String in runes:
 		parts.append("符文：%s" % (names.name_of("runes", rid) if names != null else rid))
-	return "%s：擊倒 %d 次、個人傷害 %s → %s" % [Js.s(r, "week"), Js.i(r, "defeats"), num(Js.i(r, "damage")), "、".join(parts) if not parts.is_empty() else "（無）"]
+	return "%s：擊倒 %d 次、個人傷害 %s → %s" % [week_text(Js.s(r, "week")), Js.i(r, "defeats"), num(Js.i(r, "damage")), "、".join(parts) if not parts.is_empty() else "（無）"]
 
 
 ## Countdown text: "3 天 04:05:06" / "04:05:06" (0 once passed).
@@ -274,6 +274,22 @@ static func duration(seconds: float) -> String:
 
 
 ## 1234567 -> "1,234,567".
+## An ISO week id ("2026-W51", the server's week keys) for display:
+## "第 51 週（12/14–12/20）"; anything else is returned as it is.
+static func week_text(week: String) -> String:
+	var parts: PackedStringArray = week.split("-W")
+	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+		return week
+	var year: int = parts[0].to_int()
+	var w: int = parts[1].to_int()
+	var jan4: int = Time.get_unix_time_from_datetime_dict({"year": year, "month": 1, "day": 4, "hour": 0, "minute": 0, "second": 0})
+	var wd: int = Js.i(Time.get_datetime_dict_from_unix_time(jan4), "weekday")
+	var monday: int = jan4 - ((wd + 6) % 7) * 86400 + (w - 1) * 7 * 86400
+	var a: Dictionary = Time.get_datetime_dict_from_unix_time(monday)
+	var b: Dictionary = Time.get_datetime_dict_from_unix_time(monday + 6 * 86400)
+	return "第 %d 週（%d/%d–%d/%d）" % [w, Js.i(a, "month"), Js.i(a, "day"), Js.i(b, "month"), Js.i(b, "day")]
+
+
 static func num(n: int) -> String:
 	var s: String = str(absi(n))
 	var out: String = ""

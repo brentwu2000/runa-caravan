@@ -83,11 +83,18 @@ var _goal_text: String = ""
 var _retreat_key: String = ""
 var _badge_label: Label
 var _bag_full_noted: bool = false
+## The last settlement retreat, handed to a panel opened later (its map hint).
+var _last_retreat: Dictionary = {}
 ## Strip notices wait until this local ms (an MVP playback and its result banner).
 var _toast_block_until_ms: int = 0
 var _toast_queue: Array[Array] = []
 ## Stored items the last settlement's full-bag rule destroyed (journal line).
 var _last_destroyed: int = 0
+## Notices of the last /me (GET /me `notices`) for a journal opened right after it.
+var _notice_lines: Array[String] = []
+var _notice_lines_ms: int = 0
+## A journal opened within this many ms of the /me lists that /me's notices too.
+const NOTICE_JOURNAL_MS: int = 30000
 const TOAST_OK: Color = Color("8fdc6a")
 const TOAST_WARN: Color = Color("ffb35c")
 const TOAST_ERROR: Color = Color("ff7a6b")
@@ -496,6 +503,7 @@ func _open_panel() -> PanelWindow:
 	add_child(_panel)
 	_panel.defeated_mvps = _defeated.duplicate()
 	_panel.setup(Api.client, _me, data, art, ui_scale)
+	_panel.model.last_retreat = _last_retreat.duplicate(true)
 	_panel.actions.settled.connect(_on_panel_settled)
 	_panel.model.changed.connect(_on_panel_model_changed)
 	_show_centered(_panel)
@@ -512,6 +520,7 @@ func _on_panel_model_changed() -> void:
 	if _panel == null or not is_instance_valid(_panel) or not _panel.model.loaded:
 		return
 	_progress = ProgressModel.state_from_panel(_panel.model)
+	_last_retreat = _panel.model.last_retreat.duplicate(true)
 	_refresh_progress()
 
 
@@ -561,6 +570,7 @@ func _on_me(me: Dictionary) -> void:
 	if acc != _account_id:
 		_account_id = acc
 		_defeated = ProgressModel.load_defeated(acc)
+	_show_notices(online.take_notices(me))
 	var player: Dictionary = Js.dict(me, "player")
 	_show_numbers(Js.i(player, "level"), Js.i(player, "gold"))
 	_set_party(Js.arr(me, "party"))
@@ -621,6 +631,9 @@ func _note_retreat(summary: Dictionary) -> void:
 	if not explicit and key == _retreat_key:
 		return
 	_retreat_key = key
+	var rt: Dictionary = Js.dict(summary, "retreat")
+	if not rt.is_empty():
+		_last_retreat = rt.duplicate(true)
 	var text: String = ProgressModel.retreat_text(summary, data)
 	if not text.is_empty():
 		print("retreat: %s" % key)
@@ -647,7 +660,11 @@ func _on_journal(summary: Dictionary) -> void:
 	var j: JournalWindow = JournalWindow.new()
 	add_child(j)
 	var bag: Dictionary = {"count": Js.i(_progress, "bagCount"), "capacity": Js.i(_progress, "bagCapacity"), "destroyed": _last_destroyed}
-	j.show_summary(summary, data, ui_scale, Js.dicts(Js.arr(_progress, "party")), bag)
+	var notes: Array[String] = []
+	if Time.get_ticks_msec() - _notice_lines_ms <= NOTICE_JOURNAL_MS:
+		notes = _notice_lines.duplicate()
+	_notice_lines.clear()
+	j.show_summary(summary, data, ui_scale, Js.dicts(Js.arr(_progress, "party")), bag, notes)
 	_show_centered(j)
 
 
@@ -813,6 +830,22 @@ func _show_toast(text: String, color: Color = TOAST_OK) -> void:
 		_toast_queue.append([text, color])
 		return
 	_put_toast(text, color)
+
+
+## Notices of a /me answer (login / refresh): one strip toast each, in turn, and kept for
+## the offline journal that may follow.
+func _show_notices(texts: Array[String]) -> void:
+	if texts.is_empty():
+		return
+	if Time.get_ticks_msec() - _notice_lines_ms > NOTICE_JOURNAL_MS:
+		_notice_lines.clear()
+	_notice_lines.append_array(texts)
+	_notice_lines_ms = Time.get_ticks_msec()
+	for t: String in texts:
+		if not _toast.visible and _toast_queue.is_empty() and Time.get_ticks_msec() >= _toast_block_until_ms:
+			_put_toast(t, TOAST_OK)
+		else:
+			_toast_queue.append([t, TOAST_OK])
 
 
 func _put_toast(text: String, color: Color) -> void:

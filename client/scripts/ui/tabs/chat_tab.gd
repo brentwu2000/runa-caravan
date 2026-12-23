@@ -160,21 +160,39 @@ func refresh() -> void:
 		list_box.add_child(UiTheme.label("尚未連線。", 13, UiTheme.TEXT_DIM))
 		return
 	var chat: ChatModel = panel.online.chat
-	var msgs: Array[Dictionary] = chat.visible_messages(channel)
+	var msgs: Array[Dictionary] = ChatModel.by_time(chat.visible_messages(channel))
 	if msgs.is_empty():
 		list_box.add_child(UiTheme.label("這個頻道還沒有訊息。", 13, UiTheme.TEXT_DIM))
+	var now: int = panel.online.server_ms()
+	var day: String = ""
 	for m: Dictionary in msgs:
-		list_box.add_child(_message_row(m, chat))
+		# a separator whenever the calendar day changes
+		var k: String = ChatModel.day_key(Js.i(m, "at"))
+		if not k.is_empty() and k != day:
+			day = k
+			var sep: Label = UiTheme.label("── %s ──" % ("今天" if k == ChatModel.day_key(now) else ChatModel.day_label(Js.i(m, "at"))), 12, UiTheme.TEXT_DIM)
+			sep.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			list_box.add_child(sep)
+		list_box.add_child(_message_row(m, chat, now))
 	_update_note()
 	_scroll_to_end.call_deferred()
 
 
-func _message_row(m: Dictionary, chat: ChatModel) -> HBoxContainer:
+## Level gates from the exported display data (ui.json "chat"); the server checks them.
+func _gate(key: String) -> int:
+	return Js.i(panel.names.record("ui", "chat"), key)
+
+
+func _level() -> int:
+	return panel.model.level
+
+
+func _message_row(m: Dictionary, chat: ChatModel, now: int = 0) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	var system: bool = Js.s(m, "channel") == "system" or Js.s(m, "senderId").is_empty()
 	var own: bool = not system and Js.s(m, "senderId") == chat.my_account_id
 	var color: Color = UiTheme.ACCENT if system else (UiTheme.TEXT_DIM if Js.b(m, "pending") else (Color("bfe3ff") if own else UiTheme.TEXT))
-	var l: Label = UiTheme.label(ChatModel.line(m), 14, color)
+	var l: Label = UiTheme.label(ChatModel.line(m, 8, now), 14, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
@@ -184,6 +202,10 @@ func _message_row(m: Dictionary, chat: ChatModel) -> HBoxContainer:
 		var b: Button = UiTheme.button("檢舉", func() -> void: report_message(id, who))
 		b.add_theme_font_size_override("font_size", 11)
 		b.tooltip_text = "檢舉這則訊息（被 5 位不同玩家檢舉會自動禁言並送審）"
+		var rgate: int = _gate("reportMinLevel")
+		if _level() < rgate:
+			b.disabled = true
+			b.tooltip_text = "旅團 Lv %d 起才能檢舉（目前 Lv %d）" % [rgate, _level()]
 		row.add_child(b)
 	return row
 
@@ -202,20 +224,27 @@ func _update_note() -> void:
 	if not o.ws_up():
 		parts.append("即時連線中斷，正在重新連線…")
 		can_type = false
-	if chat.is_muted(o.server_ms()):
-		var mins: int = ceili((chat.muted_until_ms - o.server_ms()) / 60000.0)
-		parts.append("你被禁言中（約 %d 分鐘後解除）。" % mins if mins < 60 * 24 * 365 else "你被永久禁言。")
+	var muted: bool = chat.is_muted(o.server_ms())
+	if muted:
+		parts.append(chat.mute_text(o.server_ms()))
+		can_type = false
+	var wgate: int = _gate("worldMinLevel")
+	if channel == "world" and _level() < wgate:
+		parts.append("世界頻道需旅團 Lv %d 才能發言（目前 Lv %d），可以先看大家聊天。" % [wgate, _level()])
 		can_type = false
 	var cd: float = chat.cooldown_left_sec(o.local_ms())
 	if cd > 0.0:
 		parts.append("發言太快，%d 秒後可再發言。" % ceili(cd))
 		can_type = false
-	if not chat.last_error.is_empty():
+	if not chat.last_error.is_empty() and not (muted and chat.last_error_code == "CHAT_MUTED"):
 		parts.append("上一則：" + chat.last_error)
 	if parts.is_empty():
-		parts.append("公會頻道：只有公會成員看得到，每 3 秒 1 則。" if channel == "guild" else "世界頻道：旅團等級 10 以上可發言，每 3 秒 1 則。")
+		parts.append("公會頻道：只有公會成員看得到，每 3 秒 1 則。" if channel == "guild" else "世界頻道：旅團等級 %d 以上可發言，每 3 秒 1 則。" % wgate)
 	note.text = "　".join(parts)
-	input.editable = channel == "world" or (channel == "guild" and _in_guild())
+	# a mute is a clear red line, not a dim note
+	note.add_theme_color_override("font_color", UiTheme.ERROR_COLOR if muted else UiTheme.TEXT_DIM)
+	note.add_theme_font_size_override("font_size", 14 if muted else 12)
+	input.editable = can_type or (not muted and cd > 0.0 and o.ws_up())
 	send_btn.disabled = not can_type
 
 

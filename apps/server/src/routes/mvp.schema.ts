@@ -18,7 +18,9 @@ export const MvpChallengeResponse = z.strictObject({
   damage: z.number().int(),
   deaths: z.number().int(),
   wiped: z.boolean(),
-  /** This attempt was the window's first kill (bonus drop included in bonusDrops). */
+  /** Always false since 2026-12-23: the first kill is decided when the window closes
+   *  (earliest attempt time + fight seconds; mvp.firstKill / mvp.end and an
+   *  `mvp_first_kill` notice); kept for older clients. bonusDrops is then always []. */
   firstKill: z.boolean(),
   /** Gold credited: fight gold + filter sales. */
   gold: z.number().int(),

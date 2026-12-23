@@ -78,10 +78,11 @@ func test_expired_windows_are_not_active_and_attempt_closes_the_button() -> void
 	m.load_current({"events": [{"eventId": "e1", "closesAt": 500, "canChallenge": true}, {"eventId": "e2", "closesAt": 900, "canChallenge": true}]})
 	assert_str(Js.s(m.active(600), "eventId")).is_equal("e2")
 	assert_bool(m.active(900).is_empty()).is_true()
-	m.apply_attempt({"eventId": "e2", "mvpId": "great_mochi", "killed": true, "seconds": 90.0, "damage": 5, "firstKill": true, "drops": [{"id": "i1"}], "bonusDrops": [{"id": "i2"}]})
+	m.apply_attempt({"eventId": "e2", "mvpId": "great_mochi", "killed": true, "seconds": 90.0, "damage": 5, "firstKill": false, "drops": [{"id": "i1"}, {"id": "i2"}], "bonusDrops": []})
 	var e: Dictionary = Js.dict(m.events, "e2")
 	assert_bool(Js.b(e, "canChallenge")).is_false()
-	assert_str(m.result_text(Js.dict(e, "myAttempt"))).is_equal("擊倒「great_mochi」：90.0 秒、傷害 5、掉落 2 件　全服首殺！")
+	assert_str(m.result_text(Js.dict(e, "myAttempt"))).is_equal("擊倒「great_mochi」：90.0 秒、傷害 5、掉落 2 件")
+	assert_bool(Js.dict(e, "firstKill").is_empty()).is_true()
 	assert_str(m.result_text({"auto": true, "mvpId": "x", "killed": false, "seconds": 180.0, "damage": 7})).is_equal("（自動前往）未能擊倒「x」（180 秒）、傷害 7、掉落 0 件")
 
 

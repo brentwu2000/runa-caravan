@@ -12,6 +12,8 @@ var status: int = 0
 var data: Variant = null
 var error_code: String = ""
 var error_message: String = ""
+## Optional `error.details` object of an error body (e.g. an allowed price range); {} if none.
+var error_details: Dictionary = {}
 ## Seconds from a Retry-After header (0 = none).
 var retry_after_sec: int = 0
 
@@ -61,4 +63,5 @@ static func from_http(code: int, text: String, headers: PackedStringArray = Pack
 		err = Js.dict(top, "error")
 	r.error_code = Js.s(err, "code", "HTTP_%d" % code)
 	r.error_message = Js.s(err, "message", "HTTP %d" % code)
+	r.error_details = Js.dict(err, "details")
 	return r

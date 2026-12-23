@@ -6,6 +6,7 @@ import {
   cleanupIdempotencyKeys,
   runIdempotencyCleanup,
 } from '../../src/jobs/idempotencyCleanup.js';
+import { cleanupNotices } from '../../src/services/notices.js';
 import { call, createTestApp, guest, type TestApp } from './helpers.js';
 
 let t: TestApp;
@@ -47,5 +48,26 @@ describe('idempotency key cleanup', () => {
     expect(await runIdempotencyCleanup(t.db, t.redis, t.clock.t)).toBeGreaterThanOrEqual(0);
     expect(await runIdempotencyCleanup(t.db, t.redis, t.clock.t)).toBeNull();
     await t.redis.del('job:idempotency-cleanup');
+  });
+});
+
+describe('notice retention', () => {
+  it('drops acknowledged notices after 30 days and unread ones after 90', async () => {
+    const s = await guest(t);
+    const now = t.clock.t;
+    const day = 24 * 3600 * 1000;
+    const make = (ageDays: number, acked: boolean) => ({
+      id: randomUUID(),
+      playerId: s.accountId,
+      kind: 'market_sold',
+      data: {},
+      createdAt: new Date(now - ageDays * day),
+      ackedAt: acked ? new Date(now - ageDays * day) : null,
+    });
+    const rows = [make(31, true), make(29, true), make(91, false), make(89, false)];
+    await t.db.notice.createMany({ data: rows });
+    expect(await cleanupNotices(t.db, now)).toBe(2);
+    const left = await t.db.notice.findMany({ where: { playerId: s.accountId } });
+    expect(left.map((n) => n.id).sort()).toEqual([rows[1]?.id, rows[3]?.id].sort());
   });
 });

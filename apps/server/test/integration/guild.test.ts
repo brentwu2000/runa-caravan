@@ -179,6 +179,13 @@ describe('guild lifecycle (GDD 15.3)', () => {
     await ws.waitFor('guild.update', (d) => d['reason'] === 'kicked');
     const mine = await call(t, C, 'GET', '/v1/guilds/mine');
     expect(mine.json<{ guild: unknown }>().guild).toBeNull();
+    // the kicked player learns it from /me (they may have been offline)
+    const me = (await call(t, C, 'GET', '/v1/me')).json<{
+      notices: { kind: string; data: Record<string, unknown> }[];
+    }>();
+    expect(me.notices.find((n) => n.kind === 'guild_kicked')?.data).toMatchObject({
+      guildName: expect.any(String) as unknown,
+    });
     expect(errorCode(await post(C, url('leave')))).toBe('GUILD_NOT_MEMBER');
 
     const left = await ok(A, url('leave'));
@@ -369,7 +376,8 @@ describe('guild boss (GDD 15.3)', () => {
     expect(Number(w.totalDamage)).toBe(sum);
     expect(sum).toBe(bodies.reduce((s, b) => s + b.damage, 0));
     expect(w.stage).toBe(0);
-    expect(w.poolMax).toBe(guildBossHp(t.game.data, 1));
+    // pool sized by members (10) × guild level 1
+    expect(w.poolMax).toBe(guildBossHp(t.game.data, 1, members.length));
     expect(w.poolMax - w.poolRemaining).toBe(sum);
     // serialized on the week row: the pools seen after each attempt are all distinct
     const seen = bodies.map((b) => b.pool.poolRemaining).sort((a, b) => b - a);
@@ -422,8 +430,8 @@ describe('guild boss (GDD 15.3)', () => {
     expect(kill.pool).toMatchObject({
       stage: 1,
       enhanced: true,
-      poolMax: guildBossHp(t.game.data, 1, true),
-      poolRemaining: guildBossHp(t.game.data, 1, true),
+      poolMax: guildBossHp(t.game.data, 1, members.length, true),
+      poolRemaining: guildBossHp(t.game.data, 1, members.length, true),
       totalDamage: Number(before.totalDamage) + 1,
     });
     const next = (await attack(members[2] as Session)).json<Attack>();
@@ -431,6 +439,17 @@ describe('guild boss (GDD 15.3)', () => {
     expect(next.pool.poolRemaining).toBe(next.pool.poolMax - next.damage);
     const attempts = await t.db.guildBossAttempt.findMany({ where: { guildId, week } });
     expect(next.pool.totalDamage).toBe(attempts.reduce((s, a) => s + a.damage, 0));
+
+    // a member joining mid-week grows the pool by one member's share (never shrinks)
+    const late = await founder(40, 0);
+    await join(late, guildId, leader);
+    const grown = (await attack(late)).json<Attack>();
+    const share =
+      guildBossHp(t.game.data, 1, members.length + 1, true) -
+      guildBossHp(t.game.data, 1, members.length, true);
+    expect(grown.pool.poolMax).toBe(next.pool.poolMax + share);
+    expect(grown.pool.poolRemaining).toBe(next.pool.poolRemaining + share - grown.damage);
+    members.push(late);
   });
 
   it('weekly settlement pays the progress pool by damage share, once', async () => {
@@ -462,7 +481,7 @@ describe('guild boss (GDD 15.3)', () => {
     const pool = guildBossRewardPool(data, 1);
     expect(pool.materials['guildCoin']).toBe(1200);
     const rewards = await t.db.guildBossReward.findMany({ where: { guildId, week } });
-    expect(rewards).toHaveLength(10);
+    expect(rewards).toHaveLength(members.length);
     const expected = splitByContribution(
       { ...pool.materials, '@runeBox': pool.runeBoxes },
       contributions,
@@ -518,7 +537,7 @@ describe('guild boss (GDD 15.3)', () => {
     const rerun = await t.app.rune.guildBossWeekly.tick();
     expect(rerun.settled.find((r) => r.guildId === guildId)).toMatchObject({
       paid: [],
-      skipped: 10,
+      skipped: members.length,
     });
     expect((await t.app.rune.guildBoss.settleWeek(guildId, week)).paid).toEqual([]);
     const after = await t.db.player.findMany({
@@ -528,7 +547,7 @@ describe('guild boss (GDD 15.3)', () => {
     expect(after.map((p) => [p.stateVersion, p.materials, p.runes])).toEqual(
       snapshot.map((p) => [p.stateVersion, p.materials, p.runes]),
     );
-    expect(await t.db.guildBossReward.count({ where: { guildId, week } })).toBe(10);
+    expect(await t.db.guildBossReward.count({ where: { guildId, week } })).toBe(members.length);
 
     // the status shows the reward; the new week starts with a fresh pool
     const st = await call(t, members[4] as Session, 'GET', `/v1/guilds/${guildId}/boss`);
@@ -705,5 +724,33 @@ describe('M11 verification fixes', () => {
     await ok(A as Session, url('apply'));
     const seen = await call(t, M as Session, 'GET', `/v1/guilds/${g.id}`);
     expect(seen.json<Detail>().applications).toEqual([]);
+  });
+});
+
+describe('guild boss pool headcount', () => {
+  it('members rotated through free slots keep their share (distinct attackers count)', async () => {
+    const data = t.game.data;
+    const leader = await founder();
+    const guildId = (await createGuild(leader)).id;
+    const url = `/v1/guilds/${guildId}/boss`;
+    const first = await founder(40, 0);
+    await join(first, guildId, leader);
+    const a1 = await ok<Attack>(leader, `${url}/attack`);
+    expect(a1.pool.poolMax).toBe(guildBossHp(data, 1, 2));
+    const a2 = await ok<Attack>(first, `${url}/attack`);
+    expect(a2.pool.poolMax).toBe(guildBossHp(data, 1, 2));
+    // `first` leaves, a fresh account takes the slot: still 2 members, 3 attackers
+    await ok(first, `/v1/guilds/${guildId}/leave`);
+    const second = await founder(40, 0);
+    await join(second, guildId, leader);
+    // the status page already shows the pool the next attack will use (2 members, 2 attackers)
+    const st = (await call(t, leader, 'GET', url)).json<{ pool: { poolMax: number } }>();
+    expect(st.pool.poolMax).toBe(guildBossHp(data, 1, 2));
+    const a3 = await ok<Attack>(second, `${url}/attack`);
+    expect(a3.pool.poolMax).toBe(guildBossHp(data, 1, 3));
+    const damage = a1.damage + a2.damage + a3.damage;
+    expect(a3.pool.poolRemaining).toBe(guildBossHp(data, 1, 3) - damage);
+    const after = (await call(t, leader, 'GET', url)).json<{ pool: { poolMax: number } }>();
+    expect(after.pool.poolMax).toBe(guildBossHp(data, 1, 3));
   });
 });

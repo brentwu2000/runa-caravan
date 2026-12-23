@@ -19,6 +19,7 @@
 // daily purchase count is read while the buyer's players row is locked, so concurrent
 // purchases of one buyer cannot pass the cap together.
 import { recordGold } from './economy.js';
+import { addNotice } from './notices.js';
 import { randomUUID } from 'node:crypto';
 import {
   itemDisplayStats,
@@ -101,6 +102,14 @@ export interface WriteState {
   gold: number;
   materials: Record<string, number>;
   runes: Record<string, number>;
+}
+
+export type PriceError = 'MARKET_PRICE_TOO_LOW' | 'MARKET_PRICE_TOO_HIGH';
+
+function priceError(price: number, r: { min: number; max: number }): PriceError | null {
+  if (price < r.min) return 'MARKET_PRICE_TOO_LOW';
+  if (price > r.max) return 'MARKET_PRICE_TOO_HIGH';
+  return null;
 }
 
 export class MarketService {
@@ -269,6 +278,7 @@ export class MarketService {
     price: number | null;
     fee: number | null;
     net: number | null;
+    priceError: PriceError | null;
   }> {
     const { db, data } = this.deps;
     const [player, account] = await Promise.all([
@@ -298,7 +308,6 @@ export class MarketService {
       if (r !== null) throw refusal(r);
       this.checkQuantity(q.quantity);
       range = await this.range(db, q.kind, q.goodsId, q.quantity);
-      if (q.price !== undefined) this.checkPrice(q.price, range);
       if (q.kind === 'material') {
         spendMaterials(jsonCounts(player?.materials ?? {}), { [q.goodsId]: q.quantity });
       } else {
@@ -311,7 +320,7 @@ export class MarketService {
         );
       }
     }
-    if (q.kind === 'item' && q.price !== undefined) this.checkPrice(q.price, range);
+    // an out-of-range price is reported, not refused, so the client can show the range
     const price = q.price ?? null;
     const fee = price === null ? null : marketFee(data, price);
     return {
@@ -322,6 +331,7 @@ export class MarketService {
       price,
       fee,
       net: price === null || fee === null ? null : price - fee,
+      priceError: price === null ? null : priceError(price, range),
     };
   }
 
@@ -579,13 +589,12 @@ export class MarketService {
     });
   }
 
+  /** 409 MARKET_PRICE_TOO_LOW / _HIGH with details {minPrice, maxPrice}. */
   private checkPrice(price: number, r: { min: number; max: number }): void {
-    if (price < r.min) {
-      throw new AppError(409, 'MARKET_PRICE_TOO_LOW', `price must be at least ${r.min}`);
-    }
-    if (price > r.max) {
-      throw new AppError(409, 'MARKET_PRICE_TOO_HIGH', `price must be at most ${r.max}`);
-    }
+    const code = priceError(price, r);
+    if (code === null) return;
+    const msg = code === 'MARKET_PRICE_TOO_LOW' ? `at least ${r.min}` : `at most ${r.max}`;
+    throw new AppError(409, code, `price must be ${msg}`, {}, { minPrice: r.min, maxPrice: r.max });
   }
 
   /** Cancels an active listing, or claims an expired item that waited for bag room. */
@@ -723,6 +732,7 @@ export class MarketService {
         fee: Number(row.fee),
         net: Number(row.price - row.fee),
       };
+      await addNotice(tx, sellerId, 'market_sold', { ...sold }, t);
       return { res, sold };
     });
     await this.notify(sellerId, 'market.sold', out.sold, 'market.sold');
@@ -864,6 +874,21 @@ export class MarketService {
       }
       const room = row.kind !== 'item' || !(await this.bagFull(tx, p));
       if (room) await this.giveBack(tx, p, row, 'market_expire');
+      if (expiring || room) {
+        await addNotice(
+          tx,
+          sellerId,
+          'market_expired',
+          {
+            listingId,
+            kind: row.kind,
+            goodsId: row.goodsId,
+            quantity: row.quantity,
+            returned: room,
+          },
+          t,
+        );
+      }
       await tx.marketListing.update({
         where: { id: listingId },
         data: {

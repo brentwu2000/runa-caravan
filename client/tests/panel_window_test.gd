@@ -168,15 +168,20 @@ func _body(i: int) -> Dictionary:
 	return v if v is Dictionary else {}
 
 
-func test_switching_tabs_clears_an_error_but_keeps_a_success() -> void:
+func test_switching_tabs_or_a_new_action_clears_the_status() -> void:
 	panel.select_tab("guild")
 	panel.show_status("公會名稱已被使用", false)
 	panel.select_tab("market")
 	assert_str(panel.status_text).is_empty()
 	assert_bool(panel.status_ok).is_true()
-	panel.show_status("已上架", true)
+	panel.show_status("上架完成：布箭袋", true)
 	panel.select_tab("bag")
-	assert_str(panel.status_text).is_equal("已上架")
+	assert_str(panel.status_text).is_empty()
+	# a new action (busy) clears the last one's message before its own answer
+	panel.show_status("上架完成：布箭袋", true)
+	panel.actions.busy_changed.emit(true)
+	assert_str(panel.status_text).is_empty()
+	panel.actions.busy_changed.emit(false)
 
 
 func test_unspent_points_mark_the_tabs_and_the_goal_line() -> void:

@@ -1,8 +1,9 @@
 // Daily job (ARCHITECTURE 7): delete Idempotency-Key results older than the 24 h replay
-// window. With several servers a Redis lock (SET NX EX) lets one of them run it per period.
+// window, and old player notices (services/notices.ts retention). With several servers a Redis lock (SET NX EX) lets one of them run it per period.
 import type { Redis } from 'ioredis';
 import type { Db } from '../db/client.js';
 import { IDEMPOTENCY_RETAIN_MS } from '../middleware/idempotency.js';
+import { cleanupNotices } from '../services/notices.js';
 
 export const IDEMPOTENCY_CLEANUP_INTERVAL_MS = 24 * 3600 * 1000;
 const LOCK_KEY = 'job:idempotency-cleanup';
@@ -15,7 +16,8 @@ export async function cleanupIdempotencyKeys(db: Db, now: number): Promise<numbe
   return count;
 }
 
-/** Runs the cleanup unless another server already ran it in this period. */
+/** Runs the cleanup unless another server already ran it in this period; returns the
+ *  number of idempotency keys removed (notices are pruned in the same pass). */
 export async function runIdempotencyCleanup(
   db: Db,
   redis: Redis,
@@ -24,7 +26,9 @@ export async function runIdempotencyCleanup(
   const ttlSec = Math.floor(IDEMPOTENCY_CLEANUP_INTERVAL_MS / 1000) - 60;
   const got = await redis.set(LOCK_KEY, String(now), 'EX', ttlSec, 'NX');
   if (got !== 'OK') return null;
-  return cleanupIdempotencyKeys(db, now);
+  const keys = await cleanupIdempotencyKeys(db, now);
+  await cleanupNotices(db, now);
+  return keys;
 }
 
 /** Starts the daily schedule (first run right away); returns a stop function. */

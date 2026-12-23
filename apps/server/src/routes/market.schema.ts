@@ -125,6 +125,9 @@ export const QuoteResponse = z.strictObject({
   price: z.number().int().nullable(),
   fee: z.number().int().nullable(),
   net: z.number().int().nullable(),
+  /** Why POST /market/list would refuse `price` (the range above is always returned);
+   *  null without `price` or when it is in range. */
+  priceError: z.enum(['MARKET_PRICE_TOO_LOW', 'MARKET_PRICE_TOO_HIGH']).nullable(),
 });
 
 /** State after a write: the caller's gold / stackables and the changed listing. */

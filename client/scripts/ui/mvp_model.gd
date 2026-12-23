@@ -69,8 +69,7 @@ func apply_attempt(attempt: Dictionary) -> void:
 		var e: Dictionary = events[id]
 		e["myAttempt"] = attempt.duplicate(true)
 		e["canChallenge"] = false
-		if Js.b(attempt, "firstKill") and Js.dict(e, "firstKill").is_empty():
-			e["firstKill"] = {"accountId": "", "displayName": "我", "seconds": Js.f(attempt, "seconds")}
+		# the first kill is decided when the window closes (mvp.firstKill with mvp.end)
 	changed.emit()
 
 
@@ -178,8 +177,7 @@ func result_text(attempt: Dictionary) -> String:
 	var n: String = monster(Js.s(attempt, "mvpId"))
 	var drops: int = Js.arr(attempt, "drops").size() + Js.arr(attempt, "bonusDrops").size()
 	if Js.b(attempt, "killed"):
-		var fk: String = "　全服首殺！" if Js.b(attempt, "firstKill") else ""
-		return "%s擊倒「%s」：%.1f 秒、傷害 %d、掉落 %d 件%s" % [how, n, Js.f(attempt, "seconds"), Js.i(attempt, "damage"), drops, fk]
+		return "%s擊倒「%s」：%.1f 秒、傷害 %d、掉落 %d 件" % [how, n, Js.f(attempt, "seconds"), Js.i(attempt, "damage"), drops]
 	return "%s未能擊倒「%s」（%.0f 秒）、傷害 %d、掉落 %d 件" % [how, n, Js.f(attempt, "seconds"), Js.i(attempt, "damage"), drops]
 
 

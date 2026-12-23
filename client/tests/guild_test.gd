@@ -108,7 +108,7 @@ func test_pool_view_attack_text_and_numbers() -> void:
 	assert_str(GuildModel.duration(-5.0)).is_equal("00:00:00")
 	var names: ClientData = ClientData.load_default()
 	var rw: String = GuildModel.reward_text({"week": "2026-W51", "defeats": 1, "damage": 5000, "materials": {"guildCoin": 600}, "runes": []}, names)
-	assert_str(rw).is_equal("2026-W51：擊倒 1 次、個人傷害 5,000 → 公會幣 ×600")
+	assert_str(rw).is_equal("第 51 週（12/14–12/20）：擊倒 1 次、個人傷害 5,000 → 公會幣 ×600")
 
 
 func test_boss_attack_and_live_update_move_the_pool() -> void:

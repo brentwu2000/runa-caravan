@@ -1,5 +1,6 @@
 // Guest login, refresh rotation, Steam login through a fake verifier, rate limiting.
 import { randomUUID } from 'node:crypto';
+import { REFRESH_PER_ACCOUNT_HOUR } from '../../src/routes/auth.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SteamTicketVerifier } from '../../src/auth/steam.js';
 import { AppError } from '../../src/errors.js';
@@ -77,6 +78,33 @@ describe('auth', () => {
       payload: { refreshToken: 'x'.repeat(43) },
     });
     expect(errorCode(junk)).toBe('INVALID_REFRESH_TOKEN');
+  });
+
+  it('limits refresh per account, not per shared IP', async () => {
+    // more players behind one IP than the old 30 / h IP limit, each refreshing once
+    for (let i = 0; i < 32; i++) {
+      const s = await guest(t);
+      const r = await t.app.inject({
+        method: 'POST',
+        url: '/v1/auth/refresh',
+        payload: { refreshToken: s.refreshToken },
+      });
+      expect(r.statusCode, r.body).toBe(200);
+    }
+    // one account refreshing in a loop hits its own limit
+    let token = (await guest(t)).refreshToken;
+    let last = 0;
+    for (let i = 0; i < REFRESH_PER_ACCOUNT_HOUR + 1; i++) {
+      const r = await t.app.inject({
+        method: 'POST',
+        url: '/v1/auth/refresh',
+        payload: { refreshToken: token },
+      });
+      last = r.statusCode;
+      if (r.statusCode !== 200) break;
+      token = r.json<{ refreshToken: string }>().refreshToken;
+    }
+    expect(last).toBe(429);
   });
 
   it('logs in with a verified Steam ticket (fake Steam) and rejects bad tickets', async () => {

@@ -167,3 +167,15 @@ static func lines(summary: Dictionary, names: ClientData = null, party: Array[Di
 	if out.size() == 3 and Js.i(summary, "kills") == 0:
 		out.append("這段時間旅團沒有收穫。")
 	return out
+
+
+## The notices that came with the resume (GET /me `notices` texts), after the summary.
+static func notice_lines(notices: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	if notices.is_empty():
+		return out
+	out.append("")
+	out.append("通知：")
+	for t: String in notices:
+		out.append("・" + t)
+	return out

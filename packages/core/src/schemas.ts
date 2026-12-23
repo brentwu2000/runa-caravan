@@ -898,8 +898,9 @@ export const OnlineConfig = z.strictObject({
     /** Arena map of the attempt (no waves spawn). */
     mapId: str,
     attemptSec: z.number().positive(),
-    /** Pool hp = hpPerGuildLevel × guild level (× enhancedHpMult for the enhanced boss). */
-    hpPerGuildLevel: int.min(1),
+    /** Pool hp = hpPerMemberLevel × members × guild level (× enhancedHpMult when enhanced);
+     *  members = guild members, at least 1 (the pool grows when members join mid-week). */
+    hpPerMemberLevel: int.min(1),
     enhancedHpMult: z.number().min(1),
     attemptsPerDay: int.min(1),
     maxGuildLevel: int.min(1),

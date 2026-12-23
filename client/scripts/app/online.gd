@@ -39,6 +39,7 @@ var chat: ChatModel = ChatModel.new()
 var marquee: MarqueeQueue = MarqueeQueue.new()
 var guild: GuildModel = GuildModel.new()
 var market: MarketModel = MarketModel.new()
+var notices: NoticeModel = NoticeModel.new()
 var my_account_id: String = ""
 ## Auto-go results waiting for their script (eventId -> true).
 var _auto_pending: Dictionary = {}
@@ -57,6 +58,7 @@ func setup(client: ApiClient, ws_client: WsClient, machine: SessionMachine, clie
 	names = client_data
 	mvp = MvpModel.new(client_data)
 	market.names = client_data
+	notices.names = client_data
 	_clock_ms = clock_ms
 	ws.hello.connect(_on_hello)
 	ws.link_changed.connect(func(up: bool) -> void: link_changed.emit(up))
@@ -409,10 +411,36 @@ func market_buy(listing_id: String) -> ApiResponse:
 
 
 func _on_market_sold(data: Dictionary) -> void:
-	market_notice.emit(market.on_sold(data))
+	var t: String = market.on_sold(data)
+	if notices.note_live("market_sold", data):
+		market_notice.emit(t)
 	schedule_guild("market")
 
 
 func _on_market_expired(data: Dictionary) -> void:
-	market_notice.emit(market.on_expired(data))
+	var t: String = market.on_expired(data)
+	if notices.note_live("market_expired", data):
+		market_notice.emit(t)
 	schedule_guild("market")
+
+
+# ------------------------------------------------------------------ notices
+
+## A /me answer's `notices`: the texts to show now (oldest first; each notice once, live
+## WS duplicates skipped); every listed id is acknowledged (POST /notices/ack) meanwhile.
+func take_notices(me: Dictionary) -> Array[String]:
+	var r: Dictionary = notices.take(Js.arr(me, "notices"))
+	var ids: Array[String] = Js.strings(Js.arr(r, "ack"))
+	if not ids.is_empty():
+		ack_notices(ids)
+	var texts: Array[String] = Js.strings(Js.arr(r, "texts"))
+	return texts
+
+
+## POST /notices/ack (an Idempotency-Key like every write); a failure is retried with the
+## next /me, which lists the ids again (they are not shown twice).
+func ack_notices(ids: Array[String]) -> ApiResponse:
+	var r: ApiResponse = await api.request("POST", "/notices/ack", {"ids": ids})
+	if r.is_ok():
+		notices.acked(ids)
+	return r

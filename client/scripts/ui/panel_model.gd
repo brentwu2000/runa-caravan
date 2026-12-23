@@ -24,7 +24,7 @@ const MATERIAL_NAMES: Dictionary = {
 	"identifyScroll": "鑑定卷軸", "guardStone": "守護石", "guildCoin": "公會幣",
 }
 const STUCK_TEXT: Dictionary = {
-	"low_damage": ["傷害不足：王戰超過 120 秒還打不倒", "精煉或更換武器、把點數配在主要攻擊屬性、學習傷害技能"],
+	"low_damage": ["隊伍火力不足：王戰超過 120 秒還打不倒", "先檢查每位隊員都有裝武器，再精煉或更換武器、把點數配在主要攻擊屬性、學習傷害技能"],
 	"burst_death": ["隊員在 2 秒內從滿血被打倒", "提高體質、換上防具或回復類魂卡"],
 	"resist_gap": ["受到的傷害大多來自同一種元素", "換上對應元素抗性的裝備或魂卡"],
 }
@@ -49,6 +49,9 @@ var party: Array[Dictionary] = []
 var bag: Array[Dictionary] = []
 ## Summary of the latest settlement seen (fallback / canClear / stuckReason).
 var last_summary: Dictionary = {}
+## The last settlement retreat (summary.retreat {fromMapId, toMapId, reason?}) until the
+## player picks a map again: the map hint keeps saying why the party was pulled back.
+var last_retreat: Dictionary = {}
 
 
 static func from_me(me: Dictionary) -> PanelModel:
@@ -300,6 +303,9 @@ func apply_settle(body: Dictionary) -> void:
 			bag.append(it.duplicate(true))
 	_merge_cards(Js.dict(st, "cards"))
 	last_summary = Js.dict(body, "summary").duplicate(true)
+	var rt: Dictionary = Js.dict(last_summary, "retreat")
+	if not rt.is_empty():
+		last_retreat = rt.duplicate(true)
 	changed.emit()
 
 
@@ -525,6 +531,21 @@ static func rune_slots(skill: Dictionary) -> int:
 	if Js.s(skill, "kind") != "active":
 		return 0
 	return Js.i(skill, "runeSlots", 2)
+
+
+## The hint lines of a settlement retreat ({fromMapId, toMapId, reason?}); [] if none.
+static func retreat_hint(retreat: Dictionary, names: ClientData) -> Array[String]:
+	if retreat.is_empty():
+		return []
+	var out: Array[String] = ["旅團剛才打不過「%s」，已撤回「%s」掛機。" % [names.name_of("maps", Js.s(retreat, "fromMapId")), names.name_of("maps", Js.s(retreat, "toMapId"))]]
+	var pair: Array = STUCK_TEXT.get(Js.s(retreat, "reason"), [])
+	if pair.size() == 2:
+		out.append("原因：%s" % str(pair[0]))
+		out.append("建議：%s" % str(pair[1]))
+	else:
+		out.append("原因：隊伍全滅或擊殺不足")
+	out.append("準備好之後，在上方地圖列表按「前往」再挑戰一次。")
+	return out
 
 
 ## Map hint (GDD 5.5) from the latest settlement summary; [] when there is nothing to say.

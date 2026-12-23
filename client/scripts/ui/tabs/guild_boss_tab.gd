@@ -206,7 +206,7 @@ func _board_text(b: Dictionary) -> String:
 	if b.is_empty():
 		return ""
 	var mine: Dictionary = Js.dict(b, "mine")
-	var lines: Array[String] = ["全服公會週榜（%s）：%s" % [Js.s(b, "week"), "本公會第 %d 名（%s）" % [Js.i(mine, "rank"), GuildModel.num(Js.i(mine, "damage"))] if not mine.is_empty() else "本公會未上榜"]]
+	var lines: Array[String] = ["全服公會週榜（%s）：%s" % [GuildModel.week_text(Js.s(b, "week")), "本公會第 %d 名（%s）" % [Js.i(mine, "rank"), GuildModel.num(Js.i(mine, "damage"))] if not mine.is_empty() else "本公會未上榜"]]
 	var shown: int = 0
 	for e: Dictionary in Js.dicts(Js.arr(b, "entries")):
 		if shown >= 3:

@@ -7,6 +7,11 @@
 //   pnpm --filter @rune/server dev:grant -- --account=<uuid> [--backdate-hours=12]
 //     [--item=<baseId>:<rarity>:<ilvl>]... [--card=<cardId>:<n>]... [--rune=<id>:<n>]...
 //     [--material=<key>:<n>]... [--gold=<n>]
+//   pnpm --filter @rune/server dev:grant -- --account=<uuid> --close-mvp=<eventId>
+//
+// --close-mvp ends an open MVP window now (closes_at = now, nothing else): the scheduler's
+// next check closes it the normal way (first kill / top damage, mvp.end, notices). Only
+// this; the account is left untouched.
 //
 // --backdate-hours moves lastSettledAt back (like the tests' clock.advance): the next
 // POST /idle/settle then grants that much idle time through the normal settlement.
@@ -49,6 +54,20 @@ const items = many('item').map(([baseId, rarity, ilvl]) => ({
 }));
 const backdateHours = Number(one('backdate-hours') ?? '0');
 const now = Date.now();
+
+const closeMvp = one('close-mvp');
+if (closeMvp !== undefined) {
+  try {
+    const { count } = await db.mvpEvent.updateMany({
+      where: { id: closeMvp, closedAt: null },
+      data: { closesAt: new Date(now) },
+    });
+    console.log(JSON.stringify({ closing: count }));
+  } finally {
+    await db.$disconnect();
+  }
+  process.exit(0);
+}
 
 try {
   const ids = await withPlayerLocked(db, accountId, async (tx, p) => {

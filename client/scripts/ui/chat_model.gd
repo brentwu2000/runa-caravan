@@ -29,6 +29,9 @@ var pending: Dictionary = {}
 var cooldown_until_ms: int = 0
 ## Server epoch ms of the mute end (0 = not muted as far as the client knows).
 var muted_until_ms: int = 0
+## The server refused a send with CHAT_MUTED but said no end (e.g. an admin mute before its
+## chat.muted push): muted until a chat.muted / chat.ack says otherwise.
+var muted_open_ended: bool = false
 ## Localized text of the last send failure ("" after a successful send).
 var last_error: String = ""
 var last_error_code: String = ""
@@ -151,6 +154,7 @@ func on_ack(data: Dictionary) -> bool:
 	last_error_code = ""
 	# the server took the message, so whatever mute the client knew of is over
 	muted_until_ms = 0
+	muted_open_ended = false
 	changed.emit()
 	return found
 
@@ -161,9 +165,17 @@ func on_error(data: Dictionary, local_ms: int) -> bool:
 		return false
 	pending.erase(Js.s(data, "clientId"))
 	var retry: int = Js.i(data, "retryAfterSec")
-	if retry > 0:
+	var code: String = Js.s(data, "code", "INTERNAL_ERROR")
+	if code == "CHAT_MUTED":
+		# the end, when the server says it (field names tolerated), else open-ended
+		var until: int = maxi(Js.i(data, "mutedUntil"), Js.i(data, "until"))
+		if until > 0:
+			muted_until_ms = until
+		else:
+			muted_open_ended = muted_until_ms <= 0
+	elif retry > 0:
 		cooldown_until_ms = maxi(cooldown_until_ms, local_ms + retry * 1000)
-	_set_error(Js.s(data, "code", "INTERNAL_ERROR"))
+	_set_error(code)
 	changed.emit()
 	return true
 
@@ -171,6 +183,7 @@ func on_error(data: Dictionary, local_ms: int) -> bool:
 ## `chat.muted {until}` (server epoch ms; null = the mute was lifted, e.g. admin unmute).
 func on_muted(data: Dictionary) -> void:
 	var v: Variant = data.get("until")
+	muted_open_ended = false
 	if v is float or v is int:
 		muted_until_ms = Js.i(data, "until")
 	else:
@@ -199,7 +212,22 @@ func expire_pending(local_ms: int) -> void:
 
 
 func is_muted(server_ms: int) -> bool:
-	return muted_until_ms > server_ms
+	return muted_open_ended or muted_until_ms > server_ms
+
+
+## The mute line for the chat page ("" when not muted): end time and minutes left when the
+## server gave an end.
+func mute_text(server_ms: int, utc_offset_hours: int = 8) -> String:
+	if not is_muted(server_ms):
+		return ""
+	if muted_until_ms <= server_ms:
+		return "你目前被禁言，暫時不能發言（解除後即可發言；如有疑問請聯絡管理員）。"
+	var mins: int = ceili((muted_until_ms - server_ms) / 60000.0)
+	if mins >= 60 * 24 * 365:
+		return "你被永久禁言。"
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(floori(muted_until_ms / 1000.0) + utc_offset_hours * 3600)
+	var left: String = "%d 分鐘" % mins if mins < 120 else "%d 小時 %d 分" % [floori(mins / 60.0), mins % 60]
+	return "你被禁言中，%d/%d %02d:%02d 解除（還有 %s）。" % [Js.i(d, "month"), Js.i(d, "day"), Js.i(d, "hour"), Js.i(d, "minute"), left]
 
 
 func cooldown_left_sec(local_ms: int) -> float:
@@ -213,13 +241,52 @@ func can_report(msg: Dictionary) -> bool:
 			and not Js.b(msg, "pending")
 
 
-## Display line, e.g. "[12:03] 旅人：大家好".
-static func line(msg: Dictionary, utc_offset_hours: int = 8) -> String:
+## Messages in time order (history pages and live messages can arrive out of order);
+## ties and messages still being sent (no time) keep their order, the latter last.
+static func by_time(list: Array[Dictionary]) -> Array[Dictionary]:
+	var keyed: Array[Array] = []
+	for i: int in list.size():
+		var at: int = Js.i(list[i], "at")
+		keyed.append([at if at > 0 else 9_223_372_036_854_775_807, i])
+	keyed.sort_custom(func(a: Array, b: Array) -> bool:
+		var ta: int = a[0]
+		var tb: int = b[0]
+		var ia: int = a[1]
+		var ib: int = b[1]
+		return ta < tb or (ta == tb and ia < ib))
+	var out: Array[Dictionary] = []
+	for k: Array in keyed:
+		var idx: int = k[1]
+		out.append(list[idx])
+	return out
+
+
+## Local calendar day of a message ("" without a time), e.g. "2026-12-22".
+static func day_key(at_ms: int, utc_offset_hours: int = 8) -> String:
+	if at_ms <= 0:
+		return ""
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(floori(at_ms / 1000.0) + utc_offset_hours * 3600)
+	return "%04d-%02d-%02d" % [Js.i(d, "year"), Js.i(d, "month"), Js.i(d, "day")]
+
+
+## Day separator text, e.g. "12/22（二）".
+static func day_label(at_ms: int, utc_offset_hours: int = 8) -> String:
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(floori(at_ms / 1000.0) + utc_offset_hours * 3600)
+	var wd: Array[String] = ["日", "一", "二", "三", "四", "五", "六"]
+	return "%d/%d（%s）" % [Js.i(d, "month"), Js.i(d, "day"), wd[Js.i(d, "weekday") % 7]]
+
+
+## Display line, e.g. "[12:03] 旅人：大家好"; a message from another day than `now_ms`
+## (server time; 0 = unknown) shows its date: "[12/22 23:59] ".
+static func line(msg: Dictionary, utc_offset_hours: int = 8, now_ms: int = 0) -> String:
 	var at: int = Js.i(msg, "at")
 	var stamp: String = ""
 	if at > 0:
 		var d: Dictionary = Time.get_datetime_dict_from_unix_time(floori(at / 1000.0) + utc_offset_hours * 3600)
-		stamp = "[%02d:%02d] " % [Js.i(d, "hour"), Js.i(d, "minute")]
+		if now_ms > 0 and day_key(at, utc_offset_hours) != day_key(now_ms, utc_offset_hours):
+			stamp = "[%d/%d %02d:%02d] " % [Js.i(d, "month"), Js.i(d, "day"), Js.i(d, "hour"), Js.i(d, "minute")]
+		else:
+			stamp = "[%02d:%02d] " % [Js.i(d, "hour"), Js.i(d, "minute")]
 	var who: String = Js.s(msg, "senderName")
 	if Js.s(msg, "channel") == "system" or who.is_empty():
 		return "%s【系統】%s" % [stamp, Js.s(msg, "text")]

@@ -412,6 +412,7 @@ func cancel(listing_id: String) -> ApiResponse:
 ## Picks the goods to list ("" = none); the quote of the previous goods no longer applies.
 func pick_goods(id: String) -> void:
 	list_goods = id
+	panel.show_status("", true)
 	_goods_changed()
 
 
@@ -450,29 +451,53 @@ func _quantity() -> int:
 ## price field; a price it had to move is quoted again, so the fee / net shown are always
 ## the server's for the price in the field. A refusal shows its message and disables listing
 ## (`quiet`: the debounced re-quotes leave the status line alone; the form shows the answer).
-func fetch_quote(quiet: bool = false) -> ApiResponse:
+## `keep_price`: quote the price in the field even without a quote yet (a refusal moved it).
+func fetch_quote(quiet: bool = false, keep_price: bool = false) -> ApiResponse:
 	if quote_debounce != null:
 		quote_debounce.stop()
 	if list_goods.is_empty():
 		panel.show_status(ErrorMessages.text("NO_SELECTION"), false)
 		return null
 	var key: String = MarketModel.quote_key_of(source, list_goods, _quantity())
-	var price: int = roundi(price_spin.value)
+	var mk: MarketModel = panel.online.market
+	# new goods: ask for the allowed range first (no price), then prefill a valid price
+	var fresh: bool = not mk.has_quote(key) and not keep_price
+	var price: int = 0 if fresh else roundi(price_spin.value)
 	_quoting = true
 	var r: ApiResponse = await panel.online.market_quote(source, list_goods, _quantity(), price)
 	_quoting = false
-	if r.is_ok() and panel.online.market.has_quote(key):
+	if r.is_ok() and mk.has_quote(key):
 		var q: Dictionary = r.body()
-		price_spin.set_block_signals(true)
-		price_spin.min_value = Js.i(q, "minPrice", 1)
-		price_spin.max_value = maxi(Js.i(q, "minPrice", 1), Js.i(q, "maxPrice", 1))
-		price_spin.set_block_signals(false)
+		_set_price_range(Js.i(q, "minPrice", 1), Js.i(q, "maxPrice", 1))
+		if fresh:
+			_set_price(MarketModel.prefill_price(q, _quantity()))
+		var perr: String = MarketModel.price_error(q)
+		var into: int = clampi(price, Js.i(q, "minPrice", 1), maxi(Js.i(q, "minPrice", 1), Js.i(q, "maxPrice", 1)))
+		if not perr.is_empty() and price > 0 and into != price:
+			# the price left the range (the range moved): into the range and quoted again
+			_set_price(into)
+			var moved: ApiResponse = await fetch_quote(true, true)
+			panel.show_status("%s：售價需在 %s – %s 金幣之間，已調整為 %s" % [ErrorMessages.text(perr), GuildModel.num(Js.i(q, "minPrice")), GuildModel.num(Js.i(q, "maxPrice")), GuildModel.num(roundi(price_spin.value))], false)
+			return moved
 		if roundi(price_spin.value) != price:
 			return await fetch_quote(quiet)
 	if not quiet:
 		panel.report(r, "")
 	_draw_list()
 	return r
+
+
+func _set_price_range(lo: int, hi: int) -> void:
+	price_spin.set_block_signals(true)
+	price_spin.min_value = maxi(1, lo)
+	price_spin.max_value = maxi(maxi(1, lo), hi)
+	price_spin.set_block_signals(false)
+
+
+func _set_price(v: int) -> void:
+	price_spin.set_block_signals(true)
+	price_spin.value = v
+	price_spin.set_block_signals(false)
 
 
 ## List asks first, with the price and the server's fee and net for it (quoted again when
@@ -510,10 +535,22 @@ func list_now(price: int) -> ApiResponse:
 		list_goods = ""
 		panel.report(r, "上架完成：%s 售價 %s 金幣（成交時手續費 %s，實收 %s 金幣）" % [
 			panel.online.market.goods_name(l), GuildModel.num(Js.i(l, "price")), GuildModel.num(Js.i(l, "fee")), GuildModel.num(Js.i(l, "net"))])
+		_fill_goods()
+		refresh()
+	elif MarketModel.has_range(r.error_details):
+		# the range moved since the quote: the refusal says it, the field moves into it,
+		# the quote is asked again and the player confirms the new price
+		var lo: int = Js.i(r.error_details, "minPrice")
+		var hi: int = maxi(lo, Js.i(r.error_details, "maxPrice"))
+		panel.online.market.clear_quote()
+		_set_price_range(lo, hi)
+		_set_price(clampi(price, lo, hi))
+		await fetch_quote(true, true)
+		panel.show_status("%s：售價需在 %s – %s 金幣之間，已調整為 %s，確認後再上架" % [ErrorMessages.text(r.error_code), GuildModel.num(lo), GuildModel.num(hi), GuildModel.num(roundi(price_spin.value))], false)
 	else:
 		panel.report(r, "")
-	_fill_goods()
-	refresh()
+		_fill_goods()
+		refresh()
 	return r
 
 
@@ -722,7 +759,12 @@ func _draw_list() -> void:
 	quote_label.add_theme_color_override("font_color", UiTheme.TEXT if refusal.is_empty() else UiTheme.ERROR_COLOR)
 	price_spin.editable = quoted
 	list_button.disabled = not quoted or list_goods.is_empty() or not refusal.is_empty()
-	if goods_ids.is_empty():
+	if not mk.mine.is_empty() and not mk.can_list():
+		# below the gates the server offers nothing to list: say why the picker is empty
+		list_hint.text = mk.conditions_text()
+	elif mk.mine.is_empty() and goods_ids.is_empty():
+		list_hint.text = "沒有可以上架的%s。%s" % [SOURCE_NAMES[SOURCES.find(source)], MarketModel.gates_text(panel.names)]
+	elif goods_ids.is_empty():
 		list_hint.text = "沒有可以上架的%s。" % SOURCE_NAMES[SOURCES.find(source)]
 	elif not mk.mine.is_empty() and not mk.can_list():
 		list_hint.text = mk.conditions_text()

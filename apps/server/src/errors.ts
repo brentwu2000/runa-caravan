@@ -2,7 +2,12 @@
 import { z } from 'zod';
 
 export const ErrorBody = z.strictObject({
-  error: z.strictObject({ code: z.string().regex(/^[A-Z][A-Z0-9_]*$/), message: z.string() }),
+  error: z.strictObject({
+    code: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
+    message: z.string(),
+    /** Machine-readable extras for some codes (e.g. the allowed price range). */
+    details: z.record(z.string(), z.unknown()).optional(),
+  }),
 });
 export type ErrorBody = z.infer<typeof ErrorBody>;
 
@@ -13,13 +18,20 @@ export class AppError extends Error {
     message: string,
     /** Extra response headers (e.g. Retry-After). */
     readonly headers: Readonly<Record<string, string>> = {},
+    readonly details?: Readonly<Record<string, unknown>>,
   ) {
     super(message);
     this.name = 'AppError';
   }
 
   body(): ErrorBody {
-    return { error: { code: this.code, message: this.message } };
+    return {
+      error: {
+        code: this.code,
+        message: this.message,
+        ...(this.details === undefined ? {} : { details: { ...this.details } }),
+      },
+    };
   }
 }
 

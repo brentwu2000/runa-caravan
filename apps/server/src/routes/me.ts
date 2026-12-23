@@ -4,6 +4,7 @@ import type { AppContext } from '../context.js';
 import { AppError } from '../errors.js';
 import { route } from '../http.js';
 import { characterDto } from '../services/idle.js';
+import { pendingNotices } from '../services/notices.js';
 import { jsonCounts, jsonStrings, loadIdleState } from '../services/player.js';
 import { toItemDto } from './common.schema.js';
 import { MeResponse } from './me.schema.js';
@@ -55,6 +56,7 @@ export function meRoutes(app: FastifyInstance, ctx: AppContext): void {
             })),
             bag: st.bag.map((r) => toItemDto(ctx.data, r)),
             cards: st.cards,
+            notices: await pendingNotices(tx, accountId),
           };
         },
         { isolationLevel: 'RepeatableRead' },

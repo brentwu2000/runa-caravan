@@ -28,6 +28,7 @@ import { chatRoutes } from './routes/chat.js';
 import { guildRoutes } from './routes/guilds.js';
 import { healthRoutes } from './routes/health.js';
 import { marketRoutes } from './routes/market.js';
+import { noticeRoutes } from './routes/notices.js';
 import { idleRoutes } from './routes/idle.js';
 import { itemRoutes } from './routes/items.js';
 import { leaderboardRoutes } from './routes/leaderboards.js';
@@ -318,6 +319,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   chatRoutes(app, ctx);
   guildRoutes(app, ctx);
   marketRoutes(app, ctx);
+  noticeRoutes(app, ctx);
   adminRoutes(app, ctx, deps.adminToken);
   wsRoutes(app, ctx);
   await app.ready();

@@ -366,9 +366,10 @@ func test_page_search_buy_failure_and_listing_needs_a_quote() -> void:
 	assert_bool(tab.list_button.disabled).is_true()
 	tab.ask_list()
 	assert_str(panel.status_text).is_equal(ErrorMessages.text("MARKET_QUOTE_REQUIRED"))
-	# the quote is asked with the price in the field; a price the range moves is quoted again
+	# new goods: the range is asked first without a price, a valid price (here the floor:
+	# no history) is prefilled and quoted for its fee / net
 	var boots: String = "GET /market/quote?kind=item&itemId=" + PanelFixture.BOOTS
-	fake.on(boots + "&price=1", [FakeTransport.ok({"minPrice": 40, "maxPrice": 40000, "medianUnit": null, "feePct": 5, "price": 1, "fee": 0, "net": 1})])
+	fake.on(boots, [FakeTransport.ok({"minPrice": 40, "maxPrice": 40000, "medianUnit": null, "feePct": 5})])
 	fake.on(boots + "&price=40", [FakeTransport.ok({"minPrice": 40, "maxPrice": 40000, "medianUnit": null, "feePct": 5, "price": 40, "fee": 2, "net": 38})])
 	await tab.fetch_quote()
 	assert_bool(tab.quote_debounce.is_stopped()).is_true()
@@ -389,10 +390,28 @@ func test_page_search_buy_failure_and_listing_needs_a_quote() -> void:
 	tab.ask_list()
 	assert_str(tab.confirm_dialog.dialog_text).contains("1,500 金幣").contains("手續費 75").contains("實收 1,425 金幣")
 	tab.confirm_dialog.hide()
+	# a price outside the range (the range moved): the quote is still 200 with its
+	# priceError; the field moves into the range and the quote is asked again
+	fake.on(boots + "&price=1500", [FakeTransport.ok({"minPrice": 2000, "maxPrice": 5000, "medianUnit": null, "feePct": 5, "price": 1500, "fee": 75, "net": 1425, "priceError": "MARKET_PRICE_TOO_LOW"})])
+	fake.on(boots + "&price=2000", [FakeTransport.ok({"minPrice": 2000, "maxPrice": 5000, "medianUnit": null, "feePct": 5, "price": 2000, "fee": 100, "net": 1900, "priceError": null})])
+	await tab.fetch_quote()
+	assert_int(roundi(tab.price_spin.value)).is_equal(2000)
+	assert_int(roundi(tab.price_spin.min_value)).is_equal(2000)
+	assert_str(panel.status_text).is_equal("%s：售價需在 2,000 – 5,000 金幣之間，已調整為 2,000" % ErrorMessages.text("MARKET_PRICE_TOO_LOW"))
+	assert_bool(tab.list_button.disabled).is_false()
+	# the list itself refused with the range in its details (409): same move, no listing
+	var refusal: ApiResponse = ApiResponse.from_http(409, JSON.stringify({"error": {"code": "MARKET_PRICE_TOO_LOW", "message": "x", "details": {"minPrice": 2500, "maxPrice": 5000}}}))
+	fake.on("POST /market/list", [refusal])
+	fake.on(boots + "&price=2500", [FakeTransport.ok({"minPrice": 2500, "maxPrice": 5000, "medianUnit": null, "feePct": 5, "price": 2500, "fee": 125, "net": 2375, "priceError": null})])
+	var lr: ApiResponse = await tab.list_now(2000)
+	assert_bool(lr.is_ok()).is_false()
+	assert_int(roundi(tab.price_spin.value)).is_equal(2500)
+	assert_str(panel.status_text).contains("2,500 – 5,000").contains("已調整為 2,500").contains("確認後再上架")
+	assert_str(tab.quote_label.text).contains("手續費 125，實收 2,375 金幣")
 	# an unlistable item: the server's refusal (zh-TW) and no listing
 	tab.prepare_item(PanelFixture.SWORD)
 	var sword: String = "GET /market/quote?kind=item&itemId=" + PanelFixture.SWORD
-	fake.on(sword + "&price=1500", [FakeTransport.err(409, "MARKET_ITEM_RARITY")])
+	fake.on(sword, [FakeTransport.err(409, "MARKET_ITEM_RARITY")])
 	await tab.fetch_quote()
 	assert_str(tab.quote_label.text).contains(ErrorMessages.text("MARKET_ITEM_RARITY"))
 	assert_bool(tab.list_button.disabled).is_true()

@@ -11,11 +11,21 @@ import { runBossFight } from './bossFight.js';
 import type { GameData } from './data.js';
 import { normalizeScript, type ScriptEvent } from './script.js';
 
-/** Pool hp = hpPerGuildLevel × guild level (× enhancedHpMult for the enhanced boss). */
-export function guildBossHp(data: GameData, guildLevel: number, enhanced = false): number {
+/**
+ * Pool hp = hpPerMemberLevel × members × guild level (× enhancedHpMult for the enhanced
+ * boss). Scaling by members keeps a week's pool reachable for small guilds too (each member
+ * has the same 3 attempts a day); members is at least 1, guild level is clamped.
+ */
+export function guildBossHp(
+  data: GameData,
+  guildLevel: number,
+  members: number,
+  enhanced = false,
+): number {
   const cfg = data.online.guildBoss;
   const lv = Math.min(Math.max(1, Math.floor(guildLevel)), cfg.maxGuildLevel);
-  return Math.round(cfg.hpPerGuildLevel * lv * (enhanced ? cfg.enhancedHpMult : 1));
+  const n = Math.max(1, Math.floor(members));
+  return Math.round(cfg.hpPerMemberLevel * n * lv * (enhanced ? cfg.enhancedHpMult : 1));
 }
 
 export interface GuildBossAttemptInput {
@@ -23,6 +33,8 @@ export interface GuildBossAttemptInput {
   seed: number;
   guildLevel: number;
   enhanced?: boolean;
+  /** Full pool hp (default: guildBossHp for one member; the server passes the week row's). */
+  poolMax?: number;
   /** Pool hp left before this attempt (default: the full pool). */
   remainingHp?: number;
 }
@@ -44,7 +56,7 @@ export function guildBossAttempt(
   input: GuildBossAttemptInput,
 ): GuildBossAttemptResult {
   const cfg = data.online.guildBoss;
-  const pool = guildBossHp(data, input.guildLevel, input.enhanced ?? false);
+  const pool = input.poolMax ?? guildBossHp(data, input.guildLevel, 1, input.enhanced ?? false);
   const remaining = Math.max(0, Math.min(input.remainingHp ?? pool, pool));
   let damage = 0;
   const fight = runBossFight(data, input.party, {

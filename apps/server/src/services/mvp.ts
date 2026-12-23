@@ -1,10 +1,12 @@
 // MVP challenge (GDD 6.5). One attempt per player per event (mvp_attempts primary key,
 // checked under the players row lock, so a manual request and the scheduler's auto-go can
 // never both run). The fight runs in core with the stored party; drops, gold, pity and the
-// RNG state are written in the same locked transaction. First kill: the first committed
-// `UPDATE mvp_events SET first_kill_account_id ... WHERE first_kill_account_id IS NULL`
-// wins (row lock + re-check under READ COMMITTED), so there is exactly one even under
-// concurrent challenges.
+// RNG state are written in the same locked transaction. First kill (GDD 6.5; see DECISIONS
+// 2026-12-23 MVP first kill) is decided when the window closes, not by commit order: the killed attempt
+// with the earliest in-world kill time (attempt time + fight seconds) wins, so auto-go
+// players resolved at spawn do not beat a faster manual challenger by default, and the
+// announcement never lands while challengers are still watching their own fight. Its bonus
+// roll(s) are credited after the close like the top-damage bonus (flag column, paid once).
 //
 // Window close vs. challenge (lock order: players row, then mvp_events row; never the
 // reverse). A challenge locks its players row, then takes FOR KEY SHARE on the event row
@@ -27,6 +29,7 @@ import type { ChatService } from './chat.js';
 import { DropCredit } from './drops.js';
 import type { LeaderboardService } from './leaderboard.js';
 import { jsonStrings, loadIdleState } from './player.js';
+import { addNotice } from './notices.js';
 import { playerRng, rngColumn } from './resources.js';
 
 export interface MvpDeps {
@@ -127,26 +130,13 @@ export class MvpService {
         seed: rng.int(0, 0x7fffffff),
         pity: player.legendaryPity,
       });
-      let pity = fight.pity;
       const credit = new DropCredit(data, player, st);
       credit.gold += fight.gold;
       credit.add(fight.drops, 'main');
 
-      let firstKill = false;
-      if (fight.killed) {
-        const { count } = await tx.mvpEvent.updateMany({
-          where: { id: eventId, firstKillAccountId: null },
-          data: { firstKillAccountId: accountId, firstKillSeconds: fight.seconds },
-        });
-        firstKill = count === 1;
-        if (firstKill) {
-          for (let i = 0; i < data.online.mvp.firstKillBonusRolls; i++) {
-            const b = rollMvpBonus(data, rng, fight.bonusContext, pity);
-            pity = b.pity;
-            credit.add(b.drops, 'bonus');
-          }
-        }
-      }
+      // first kill is decided at window close (header); never known here
+      const firstKill = false;
+      const pity = fight.pity;
 
       const res = await this.persist(tx, accountId, player, credit, pity, rng, now, 'mvp_drop');
       const body = MvpChallengeResponse.parse({
@@ -242,31 +232,10 @@ export class MvpService {
     r: MvpChallengeResponse,
     now: number,
   ): Promise<void> {
-    const { data, hub, chat, leaderboards, log } = this.deps;
+    const { hub, leaderboards, log } = this.deps;
     try {
       if (r.killed) await leaderboards.recordMvpKill(accountId, r.mvpId, r.seconds, now);
       if (r.newCards.length > 0) await leaderboards.refreshCards(accountId, now);
-      if (r.firstKill) {
-        const name = (await displayNames(this.deps.db, [accountId])).get(accountId) ?? '';
-        await hub.publish(
-          { to: 'all' },
-          {
-            type: 'mvp.firstKill',
-            data: {
-              eventId: r.eventId,
-              mvpId: r.mvpId,
-              mapId: r.mapId,
-              accountId,
-              displayName: name,
-              seconds: r.seconds,
-            },
-          },
-        );
-        await chat.postSystem(
-          `${name} 全服首殺「${monsterName(data, r.mvpId)}」（${r.seconds.toFixed(1)} 秒）！`,
-          'mvp.firstKill',
-        );
-      }
       if (r.auto) {
         await hub.publish(
           { to: 'accounts', ids: [accountId] },
@@ -292,26 +261,41 @@ export class MvpService {
     }
   }
 
+  /** Top-damage bonus (GDD 6.5) for a finalized event; see awardBonus. */
+  awardTopDamage(eventId: string): Promise<boolean> {
+    return this.awardBonus(eventId, 'top');
+  }
+
+  /** First-kill bonus (GDD 6.5) for a finalized event; see awardBonus. */
+  awardFirstKill(eventId: string): Promise<boolean> {
+    return this.awardBonus(eventId, 'first');
+  }
+
   /**
-   * Top-damage bonus (GDD 6.5) for a finalized event: one locked transaction that flips
-   * top_damage_rewarded (so a retry never pays twice) and credits the extra roll(s).
+   * One locked transaction that flips the event's rewarded flag (so a retry never pays
+   * twice), credits the extra roll(s) with base find (party find is not known outside a
+   * fight) and leaves the winner a notice.
    */
-  async awardTopDamage(eventId: string): Promise<boolean> {
+  private async awardBonus(eventId: string, which: 'top' | 'first'): Promise<boolean> {
     const { db, data } = this.deps;
     const ev = await db.mvpEvent.findUnique({ where: { id: eventId } });
-    if (ev === null || ev.topDamageAccountId === null || ev.topDamageRewarded) return false;
-    const accountId = ev.topDamageAccountId;
+    if (ev === null || ev.closedAt === null) return false;
+    const top = which === 'top';
+    const accountId = top ? ev.topDamageAccountId : ev.firstKillAccountId;
+    if (accountId === null || (top ? ev.topDamageRewarded : ev.firstKillRewarded)) return false;
+    const rolls = top ? data.online.mvp.topDamageBonusRolls : data.online.mvp.firstKillBonusRolls;
     return withPlayerLocked(db, accountId, async (tx, player) => {
       const { count } = await tx.mvpEvent.updateMany({
-        where: { id: eventId, topDamageRewarded: false },
-        data: { topDamageRewarded: true },
+        where: top
+          ? { id: eventId, topDamageRewarded: false }
+          : { id: eventId, firstKillRewarded: false },
+        data: top ? { topDamageRewarded: true } : { firstKillRewarded: true },
       });
       if (count === 0) return false;
       const now = this.deps.now();
       const st = await loadIdleState(tx, data, accountId);
       const rng = playerRng(player);
       const m = data.monsters.get(ev.mvpId);
-      // party magic / card find are not known outside a fight: the bonus uses base find
       const ctx = {
         mapId: ev.mapId,
         monsterId: ev.mvpId,
@@ -322,18 +306,36 @@ export class MvpService {
       };
       let pity = player.legendaryPity;
       const credit = new DropCredit(data, player, st);
-      for (let i = 0; i < data.online.mvp.topDamageBonusRolls; i++) {
+      for (let i = 0; i < rolls; i++) {
         const b = rollMvpBonus(data, rng, ctx, pity);
         pity = b.pity;
         credit.add(b.drops, 'bonus');
       }
-      await this.persist(tx, accountId, player, credit, pity, rng, now, 'mvp_top_damage');
+      const reason = top ? 'mvp_top_damage' : 'mvp_first_kill';
+      const res = await this.persist(tx, accountId, player, credit, pity, rng, now, reason);
+      const base = { eventId, mvpId: ev.mvpId, mapId: ev.mapId };
+      await addNotice(
+        tx,
+        accountId,
+        reason,
+        top
+          ? { ...base, damage: ev.topDamage ?? 0, itemIds: res.state.newItems.map((x) => x.id) }
+          : {
+              ...base,
+              seconds: ev.firstKillSeconds ?? 0,
+              itemIds: res.state.newItems.map((x) => x.id),
+            },
+        now,
+      );
       return true;
     }).then(async (paid) => {
       if (paid) {
         await this.deps.hub.publish(
           { to: 'accounts', ids: [accountId] },
-          { type: 'state.invalidate', data: { reason: 'mvp.topDamage' } },
+          {
+            type: 'state.invalidate',
+            data: { reason: top ? 'mvp.topDamage' : 'mvp.firstKill' },
+          },
         );
       }
       return paid;

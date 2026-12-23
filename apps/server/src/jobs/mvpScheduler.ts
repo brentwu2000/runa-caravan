@@ -3,8 +3,9 @@
 //   - no open event and the next spawn time (Redis mvp:next:<mapId>) has passed -> spawn:
 //     insert mvp_events (partial unique index: one open event per map), broadcast mvp.spawn,
 //     announce on the system channel, auto-challenge every mvp_auto_go player;
-//   - open event past closesAt -> close: decide top damage, broadcast mvp.end, announce,
-//     credit the top-damage bonus, schedule the next spawn.
+//   - open event past closesAt -> close: decide first kill (earliest in-world kill time =
+//     attempt time + fight seconds) and top damage, broadcast mvp.firstKill / mvp.end,
+//     announce, credit both bonuses, schedule the next spawn.
 // Every step is guarded in the database (unique index, closed_at / reward flags, attempt
 // primary key), so a tick that outlives its lock or runs twice cannot double anything.
 // Tests drive it with tick() / spawn() and the app's injectable clock.
@@ -113,21 +114,57 @@ export class MvpScheduler {
           if (id !== null) report.spawned.push(id);
         }
       }
-      // retry top-damage rewards a crash may have left unpaid
+      // retry first-kill / top-damage rewards a crash may have left unpaid
       const unpaid = await db.mvpEvent.findMany({
         where: {
           closedAt: { not: null },
-          topDamageAccountId: { not: null },
-          topDamageRewarded: false,
+          OR: [
+            { topDamageAccountId: { not: null }, topDamageRewarded: false },
+            { firstKillAccountId: { not: null }, firstKillRewarded: false },
+          ],
         },
         select: { id: true },
-        take: 20,
+        // rows in backoff are skipped cheaply (one Redis read), so a wide oldest-first
+        // window keeps a few persistently failing rows from starving newer ones
+        orderBy: { closedAt: 'asc' },
+        take: 100,
       });
-      for (const e of unpaid) await this.deps.mvp.awardTopDamage(e.id);
+      for (const e of unpaid) {
+        await this.payWithBackoff(e.id, 'first', () => this.deps.mvp.awardFirstKill(e.id));
+        await this.payWithBackoff(e.id, 'top', () => this.deps.mvp.awardTopDamage(e.id));
+      }
     } finally {
       await redis.eval(RELEASE, 1, lockKey, token);
     }
     return report;
+  }
+
+  /**
+   * One bonus payout of the catch-up loop: a failure is logged and backs off (Redis marker,
+   * 2^n minutes up to an hour, n = failures in the last 7 days) so one bad row neither
+   * blocks the others nor retries every pass.
+   */
+  private async payWithBackoff(
+    eventId: string,
+    which: 'first' | 'top',
+    pay: () => Promise<boolean>,
+  ): Promise<void> {
+    const { redis, prefix, log } = this.deps;
+    const base = `${prefix}mvp:payfail:${eventId}:${which}`;
+    if ((await redis.exists(`${base}:wait`)) === 1) return;
+    try {
+      await pay();
+      await redis.del(base);
+    } catch (err) {
+      const n = await redis.incr(base);
+      await redis.expire(base, 7 * 24 * 3600);
+      const waitSec = Math.min(3600, 60 * 2 ** Math.min(n - 1, 6));
+      await redis.set(`${base}:wait`, '1', 'EX', waitSec);
+      log.error(
+        { err, eventId, which, failures: n, retryInSec: waitSec },
+        'mvp bonus payout failed',
+      );
+    }
   }
 
   /** Spawns the map's MVP now (scheduler, admin); null when one is already open. */
@@ -209,12 +246,21 @@ export class MvpScheduler {
         orderBy: [{ damage: 'desc' }, { seconds: 'asc' }, { at: 'asc' }],
       });
       const winner = best !== null && best.damage > 0 ? best : null;
+      // first kill: earliest kill in world time, then the faster fight, then the account id
+      const first = await tx.$queryRaw<{ accountId: string; seconds: number }[]>`
+        SELECT account_id AS "accountId", seconds FROM mvp_attempts
+        WHERE event_id = ${eventId}::uuid AND killed
+        ORDER BY at + seconds * interval '1 second', seconds, account_id
+        LIMIT 1`;
+      const fk = first[0];
       await tx.mvpEvent.update({
         where: { id: eventId },
         data: {
           closedAt: new Date(now),
           topDamageAccountId: winner?.accountId ?? null,
           topDamage: winner?.damage ?? null,
+          firstKillAccountId: fk?.accountId ?? null,
+          firstKillSeconds: fk?.seconds ?? null,
         },
       });
       return best;
@@ -251,6 +297,19 @@ export class MvpScheduler {
               seconds: top.seconds,
             },
     };
+    if (end.firstKill !== null) {
+      await hub.publish(
+        { to: 'all' },
+        {
+          type: 'mvp.firstKill',
+          data: { eventId, mvpId: ev.mvpId, mapId: ev.mapId, ...end.firstKill },
+        },
+      );
+      await chat.postSystem(
+        `${end.firstKill.displayName} 全服首殺「${monsterName(data, ev.mvpId)}」（${end.firstKill.seconds.toFixed(1)} 秒）！`,
+        'mvp.firstKill',
+      );
+    }
     await hub.publish({ to: 'all' }, { type: 'mvp.end', data: end });
     if (end.topDamage !== null) {
       await chat.postSystem(
@@ -258,7 +317,8 @@ export class MvpScheduler {
         'mvp.topDamage',
       );
     }
-    await this.deps.mvp.awardTopDamage(eventId);
+    await this.payWithBackoff(eventId, 'first', () => this.deps.mvp.awardFirstKill(eventId));
+    await this.payWithBackoff(eventId, 'top', () => this.deps.mvp.awardTopDamage(eventId));
     return true;
   }
 

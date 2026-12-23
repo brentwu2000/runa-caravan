@@ -20,7 +20,7 @@
     "monsterId": "hollow_warden",
     "mapId": "mossgrove_hollow",
     "attemptSec": 60,
-    "hpPerGuildLevel": 5000000,
+    "hpPerMemberLevel": 185000,
     "enhancedHpMult": 2,
     "attemptsPerDay": 3,
     "maxGuildLevel": 3,

@@ -99,6 +99,7 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
         guild?: GuildConfig;
         guildBoss?: { monsterId: string; attemptsPerDay: number };
         market?: MarketConfig;
+        chat?: { worldMinLevel: number; reportMinLevel: number };
       }
     | undefined;
   const guild = online?.guild;
@@ -133,7 +134,15 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
       materials: Object.keys(market.materials),
       equipmentRarities: market.equipmentRarities,
       maxQuantity: market.maxQuantity,
+      // shown before /market/mine answers (the server checks them on every listing)
+      listMinLevel: market.listMinLevel,
+      listMinPlayHours: market.listMinPlayHours,
     });
+  }
+  const chat = online?.chat;
+  if (chat !== undefined) {
+    // level gates the chat page disables its world send / report buttons with
+    ui.push({ id: 'chat', worldMinLevel: chat.worldMinLevel, reportMinLevel: chat.reportMinLevel });
   }
   // labels for the server's display values (CharacterDto.derived order, ItemDto.stats)
   ui.push({
@@ -156,6 +165,8 @@ interface MarketConfig {
   materials: Record<string, number>;
   equipmentRarities: string[];
   maxQuantity: number;
+  listMinLevel: number;
+  listMinPlayHours: number;
 }
 
 interface GuildConfig {

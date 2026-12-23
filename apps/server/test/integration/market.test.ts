@@ -76,6 +76,13 @@ async function listItem(s: Session, itemId: string, price: number): Promise<List
     .listing;
 }
 
+/** A quote's refusal: the error code, the in-range priceError, or '' when quotable. */
+async function quoteCode(s: Session, qs: string): Promise<string> {
+  const r = await call(t, s, 'GET', `/v1/market/quote?${qs}`);
+  if (r.statusCode !== 200) return errorCode(r);
+  return r.json<{ priceError: string | null }>().priceError ?? '';
+}
+
 async function gold(id: string): Promise<number> {
   const p = await t.db.player.findUniqueOrThrow({ where: { accountId: id } });
   return Number(p.gold);
@@ -157,8 +164,7 @@ describe('listing', () => {
       if (body['kind'] !== 'card') {
         const { price, ...rest } = body;
         const qs = new URLSearchParams({ ...rest, price } as Record<string, string>).toString();
-        const quoted = errorCode(await call(t, s, 'GET', `/v1/market/quote?${qs}`));
-        expect(quoted, `quote ${qs}`).toBe(code);
+        expect(await quoteCode(s, qs), `quote ${qs}`).toBe(code);
       }
       return code;
     };
@@ -263,7 +269,7 @@ describe('listing', () => {
     const both = async (body: Record<string, unknown>): Promise<string> => {
       const code = errorCode(await call(t, s, 'POST', '/v1/market/list', body));
       const qs = new URLSearchParams(body as Record<string, string>).toString();
-      expect(errorCode(await call(t, s, 'GET', `/v1/market/quote?${qs}`)), qs).toBe(code);
+      expect(await quoteCode(s, qs), qs).toBe(code);
       return code;
     };
     const ore = { kind: 'material', goodsId: 'refine_ore' };
@@ -282,8 +288,33 @@ describe('listing', () => {
     );
     const itemQuote = (price: number) =>
       call(t, s, 'GET', `/v1/market/quote?kind=item&itemId=${item}&price=${price}`);
-    expect(errorCode(await itemQuote(q.minPrice - 1))).toBe('MARKET_PRICE_TOO_LOW');
-    expect(errorCode(await itemQuote(q.maxPrice + 1))).toBe('MARKET_PRICE_TOO_HIGH');
+    // out of range: still 200 with the range, fee / net and the refusal code
+    const low = await itemQuote(q.minPrice - 1);
+    expect(low.statusCode).toBe(200);
+    expect(low.json()).toMatchObject({
+      minPrice: q.minPrice,
+      maxPrice: q.maxPrice,
+      price: q.minPrice - 1,
+      priceError: 'MARKET_PRICE_TOO_LOW',
+    });
+    expect(low.json<{ net: number }>().net).toBeGreaterThan(0);
+    expect((await itemQuote(q.maxPrice + 1)).json()).toMatchObject({
+      priceError: 'MARKET_PRICE_TOO_HIGH',
+    });
+    expect((await itemQuote(q.minPrice)).json()).toMatchObject({ priceError: null });
+    // list refuses with the range in error.details
+    const refused = await call(t, s, 'POST', '/v1/market/list', {
+      kind: 'item',
+      itemId: item,
+      price: q.maxPrice + 1,
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({
+      error: {
+        code: 'MARKET_PRICE_TOO_HIGH',
+        details: { minPrice: q.minPrice, maxPrice: q.maxPrice },
+      },
+    });
     // one unslotted rune and the lot within range are fine
     const ok = await get<{ fee: number }>(
       s,
@@ -362,6 +393,25 @@ describe('buying', () => {
     const sold = await ws.waitFor('market.sold', (d) => d['listingId'] === l.id);
     expect(sold.data).toMatchObject({ price: 2000, fee: 100, net: 1900, goodsId: 'sword_20' });
     await ws.waitFor('state.invalidate', (d) => d['reason'] === 'market.sold');
+    // the same sale waits in /me as a notice until acknowledged (offline sellers)
+    type Notices = { notices: { id: string; kind: string; data: Record<string, unknown> }[] };
+    const n1 = (await get<Notices>(seller, '/v1/me')).notices;
+    const soldNotice = n1.find((n) => n.kind === 'market_sold');
+    expect(soldNotice?.data).toMatchObject({ listingId: l.id, price: 2000, net: 1900 });
+    const ack = await post<{ acked: number }>(seller, '/v1/notices/ack', {
+      ids: [soldNotice?.id],
+    });
+    expect(ack.acked).toBe(1);
+    // acknowledging again, or someone else's notice, changes nothing
+    expect(
+      (await post<{ acked: number }>(seller, '/v1/notices/ack', { ids: [soldNotice?.id] })).acked,
+    ).toBe(0);
+    expect(
+      (await post<{ acked: number }>(buyer, '/v1/notices/ack', { ids: [soldNotice?.id] })).acked,
+    ).toBe(0);
+    expect((await get<Notices>(seller, '/v1/me')).notices.map((n) => n.id)).not.toContain(
+      soldNotice?.id,
+    );
 
     // idempotent replay: same body, no second purchase or charge
     const again = await call(t, buyer, 'POST', '/v1/market/buy', { listingId: l.id }, key);
@@ -660,6 +710,10 @@ describe('cancel and expiry', () => {
     ]);
     const item1 = await t.db.item.findUniqueOrThrow({ where: { id: l1.item?.id ?? '' } });
     expect(item1).toMatchObject({ ownerPlayerId: seller0.accountId, location: 'inventory' });
+    const expNotice = await t.db.notice.findFirst({
+      where: { playerId: seller0.accountId, kind: 'market_expired' },
+    });
+    expect(expNotice?.data).toMatchObject({ listingId: l1.id, returned: true });
     const s1 = await t.db.player.findUniqueOrThrow({ where: { accountId: seller1.accountId } });
     expect((s1.materials as Record<string, number>)['refine_ore']).toBe(20);
     const s0 = await t.db.player.findUniqueOrThrow({ where: { accountId: seller0.accountId } });

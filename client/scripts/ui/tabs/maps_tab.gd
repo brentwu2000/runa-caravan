@@ -94,7 +94,12 @@ func _draw_hint() -> void:
 		c.queue_free()
 	var lines: Array[String] = PanelModel.stuck_hint(panel.model.last_summary, panel.names)
 	var requested: String = Js.s(panel.model.last_summary, "requestedMapId")
-	if panel.model.last_summary.is_empty() or (requested != panel.model.map_id and not Js.b(panel.model.last_summary, "fallback")):
+	var retreat: Array[String] = PanelModel.retreat_hint(panel.model.last_retreat, panel.names)
+	if not retreat.is_empty():
+		# a retreat stays explained until the player picks a map (the map it fell back to
+		# is clearable, which alone would read as "no problem")
+		lines = retreat
+	elif panel.model.last_summary.is_empty() or (requested != panel.model.map_id and not Js.b(panel.model.last_summary, "fallback")):
 		lines = ["等待目前地圖的下一次結算資料。"]
 	elif lines.is_empty():
 		lines = ["目前的地圖打得過，沒有卡關。"]
@@ -105,7 +110,10 @@ func _draw_hint() -> void:
 
 
 func change_map(map_id: String) -> void:
-	panel.report(await panel.actions.change_map(map_id), "已前往 %s" % panel.names.name_of("maps", map_id))
+	var r: ApiResponse = await panel.actions.change_map(map_id)
+	if r.is_ok():
+		panel.model.last_retreat = {}
+	panel.report(r, "已前往 %s" % panel.names.name_of("maps", map_id))
 
 
 ## The toggle shows the server's value again after the answer (reverts on failure).

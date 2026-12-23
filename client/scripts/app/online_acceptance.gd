@@ -9,13 +9,19 @@ extends Node
 ## can win); WebSocket up; then it waits for an MVP spawn, which the operator forces with
 ## POST /v1/admin/mvp/spawn (the admin token never reaches the client). After the spawn:
 ## challenge through the MVP page's button method (role b 4 s later), check its own drops
-## reached the bag, the first-kill announcement (MVP page and strip marquee), a world chat
+## reached the bag and that a second challenge is refused; then role a ends the window
+## through the DEV-ONLY `dev:grant --close-mvp` (after role b's challenge) and both wait
+## for the close: mvp.end with mvp.firstKill (the first kill is decided at the close), the
+## announcement (MVP page, system channel, strip marquee) and the reward notices in
+## GET /me `notices` for the first-kill / top-damage accounts; then a world chat
 ## round trip (a sends, b receives and reports; ack matching; the server's retry-after),
 ## and the leaderboards with the own row highlighted.
 ## Writes client/reports/m10-<role>.json, screenshots docs/screenshots/M10-*.png (role a:
 ## mvp, leaderboard, strip-marquee; role b: chat), then quits (0 = all checks passed).
 
 const SPAWN_WAIT_SEC: float = 600.0
+## The scheduler closes an ended window at its next check (online.json checkIntervalSec).
+const CLOSE_WAIT_SEC: float = 60.0
 
 var main: Node
 var panel: PanelWindow
@@ -27,6 +33,11 @@ var checks: Array[Dictionary] = []
 var facts: Dictionary = {}
 var _started: bool = false
 var _spawn: Dictionary = {}
+## WS mvp.end / mvp.firstKill payloads by eventId.
+var _ends: Dictionary = {}
+var _first_kills: Dictionary = {}
+## Notice kinds seen in GET /me `notices`, by eventId (kind -> true).
+var _notice_kinds: Dictionary = {}
 
 
 func begin(m: Node) -> void:
@@ -42,6 +53,19 @@ func begin(m: Node) -> void:
 	var o: Variant = main.get("online")
 	online = o
 	online.mvp_spawned.connect(_on_spawn)
+	online.ws.mvp_end.connect(func(d: Dictionary) -> void: _ends[Js.s(d, "eventId")] = d)
+	online.ws.mvp_first_kill.connect(func(d: Dictionary) -> void: _first_kills[Js.s(d, "eventId")] = d)
+	Session.machine.me_loaded.connect(_on_me_notices)
+
+
+func _on_me_notices(me: Dictionary) -> void:
+	for n: Dictionary in Js.dicts(Js.arr(me, "notices")):
+		var ev: String = Js.s(Js.dict(n, "data"), "eventId")
+		if ev.is_empty():
+			continue
+		var kinds: Dictionary = _notice_kinds.get(ev, {})
+		kinds[Js.s(n, "kind")] = true
+		_notice_kinds[ev] = kinds
 
 
 func _on_spawn(e: Dictionary) -> void:
@@ -113,18 +137,28 @@ func _run() -> void:
 	for i: int in 3:
 		var cid: String = Js.s(m.party[i], "id")
 		panel.select_member(cid)
-		await eq.class_change(classes[i])
+		var cr: ApiResponse = await eq.class_change(classes[i])
+		if cr.error_code == "INVENTORY_FULL":
+			# 96 idle hours fill the bag: room for the class starter weapon (GDD class change)
+			var ids: Array[String] = []
+			for it: Dictionary in m.bag.slice(0, 10):
+				ids.append(Js.s(it, "id"))
+			await panel.actions.salvage(ids)
+			cr = await eq.class_change(classes[i])
 		if Js.s(m.party[i], "classId") != classes[i]:
 			# the settle-and-retry can meet the 10 s settle limit: wait it out once
 			await _wait(10.5)
 			dev_grant(["--backdate-hours=0.01"])
-			await eq.class_change(classes[i])
+			cr = await eq.class_change(classes[i])
 		var sr: ApiResponse = await panel.actions.auto_skills(cid)
 		if sr.error_code == "SETTLE_REQUIRED" or sr.error_code == "SETTLE_TOO_SOON":
 			await _wait(10.5)
 			dev_grant(["--backdate-hours=0.01"])
 			sr = await panel.actions.auto_skills(cid)
-		check("class change + auto skills %d -> %s" % [i, classes[i]], Js.s(m.party[i], "classId") == classes[i] and sr.is_ok(), "%s / %s" % [panel.status_text, sr.error_code])
+		# auto-build (on by default) may have learned everything learnable already: the
+		# server then answers NOT_ENOUGH_POINTS ("no learnable skill points")
+		var spent: bool = sr.error_code == "NOT_ENOUGH_POINTS"
+		check("class change + auto skills %d -> %s" % [i, classes[i]], Js.s(m.party[i], "classId") == classes[i] and (sr.is_ok() or spent), "%s / %s / %s" % [cr.error_code, sr.error_code, Js.s(m.party[i], "classId")])
 
 	# ---- live link
 	for _k: int in 40:
@@ -185,22 +219,65 @@ func _run() -> void:
 			in_bag += 1
 	check("own drops in own bag (after /me reload)", in_bag == drop_ids.size(), "%d drops, %d in bag" % [drop_ids.size(), in_bag])
 
-	# ---- first-kill announcement (WS mvp.firstKill + system channel -> marquee)
-	for _k: int in 60:
-		if not Js.dict(Js.dict(online.mvp.events, event_id), "firstKill").is_empty():
-			break
-		await _wait(0.25)
-	var fk: Dictionary = Js.dict(Js.dict(online.mvp.events, event_id), "firstKill")
+	var again: ApiResponse = await mvp_tab.challenge(event_id)
+	check("second challenge refused (MVP_ALREADY_CHALLENGED, localized)", again.error_code == "MVP_ALREADY_CHALLENGED" and panel.status_text == ErrorMessages.text("MVP_ALREADY_CHALLENGED"), panel.status_text)
+	check("challenge answer promises no first kill (decided at the close)", not Js.b(att, "firstKill") and Js.arr(att, "bonusDrops").is_empty())
+
+	# ---- the window closes (role a ends it after role b's challenge): first kill decided
+	var done_file: FileAccess = FileAccess.open(dir.path_join("m10-%s-challenged.json" % role), FileAccess.WRITE)
+	if done_file != null:
+		done_file.store_string(JSON.stringify({"eventId": event_id}))
+		done_file.close()
+	if role == "a":
+		var other: String = dir.path_join("m10-b-challenged.json")
+		for _k: int in 120:
+			if FileAccess.file_exists(other) and FileAccess.get_file_as_string(other).contains(event_id):
+				break
+			await _wait(0.5)
+		dev_grant(["--close-mvp=" + event_id])
+		print("ACCEPT[a] window of %s ended (dev:grant --close-mvp)" % event_id)
+	var waited_close: float = 0.0
+	while not _ends.has(event_id) and waited_close < CLOSE_WAIT_SEC:
+		await _wait(0.5)
+		waited_close += 0.5
+	var end: Dictionary = Js.dict(_ends, event_id)
+	check("mvp.end over WebSocket after the window closes", not end.is_empty(), "%.1f s" % waited_close)
+	var fk: Dictionary = Js.dict(_first_kills, event_id)
+	if fk.is_empty():
+		fk = Js.dict(end, "firstKill")
 	facts["firstKillName"] = Js.s(fk, "displayName")
+	facts["firstKillAccount"] = Js.s(fk, "accountId")
+	check("mvp.firstKill arrives with mvp.end", _first_kills.has(event_id) and not Js.dict(end, "firstKill").is_empty(), Js.s(fk, "displayName"))
 	var announced: bool = false
 	for t: String in online.mvp.announcements:
 		announced = announced or t.contains("全服首殺")
-	check("first-kill announcement shown", not fk.is_empty() and announced, "%s / %s" % [Js.s(fk, "displayName"), " | ".join(online.mvp.announcements)])
+	check("first-kill announcement shown", announced, " | ".join(online.mvp.announcements))
 	await _wait(1.0)
 	var sys_fk: bool = false
 	for msg: Dictionary in online.chat.channel_messages("system"):
 		sys_fk = sys_fk or Js.s(msg, "text").contains("全服首殺")
 	check("system channel carries the first kill (strip marquee source)", sys_fk)
+	# rewards: state.invalidate -> GET /me lists the notice (shown on the strip, then acked)
+	var want: Array[String] = []
+	if Js.s(fk, "accountId") == account:
+		want.append("mvp_first_kill")
+	if Js.s(Js.dict(end, "topDamage"), "accountId") == account:
+		want.append("mvp_top_damage")
+	var have: Dictionary = {}
+	for _k: int in 60:
+		have = _notice_kinds.get(event_id, {})
+		var all_in: bool = true
+		for k: String in want:
+			all_in = all_in and have.has(k)
+		if all_in:
+			break
+		await _wait(0.25)
+	var missing: Array[String] = []
+	for k: String in want:
+		if not have.has(k):
+			missing.append(k)
+	facts["notices"] = have.keys()
+	check("reward notices in GET /me (%s)" % (", ".join(want) if not want.is_empty() else "none for this account"), missing.is_empty(), "missing: %s" % ", ".join(missing))
 	if role == "a":
 		await _shot("mvp", true)
 		for _k: int in 120:
@@ -269,9 +346,6 @@ func _run() -> void:
 	if role == "a":
 		await _wait(1.0)
 		await _shot("leaderboard", true)
-	panel.select_tab("mvp")
-	var again: ApiResponse = await mvp_tab.challenge(event_id)
-	check("second challenge refused (MVP_ALREADY_CHALLENGED, localized)", again.error_code == "MVP_ALREADY_CHALLENGED" and panel.status_text == ErrorMessages.text("MVP_ALREADY_CHALLENGED"), panel.status_text)
 	_finish()
 
 

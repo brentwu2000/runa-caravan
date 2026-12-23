@@ -344,6 +344,41 @@ func conditions_text() -> String:
 	return head + ("　✓ 可以上架" if Js.b(mine, "canList") else "　✗ 尚未達成")
 
 
+## Listing gates from the exported display data (ui.json "market"; the server checks them
+## and /market/mine reports the player's progress): "" when unknown.
+static func gates_text(names: ClientData) -> String:
+	if names == null:
+		return ""
+	var m: Dictionary = names.record("ui", "market")
+	if not m.has("listMinLevel"):
+		return ""
+	return "上架條件：旅團 Lv %d 以上、帳號累計遊玩 %s 小時以上。" % [Js.i(m, "listMinLevel"), num_text(Js.f(m, "listMinPlayHours"))]
+
+
+## An error's details carry an allowed price range.
+static func has_range(details: Dictionary) -> bool:
+	return details.has("minPrice") and details.has("maxPrice")
+
+
+## The price the form starts at for a fresh quote: the server's suggestion, else the recent
+## median unit price times the quantity, else the floor; always inside the range.
+static func prefill_price(q: Dictionary, quantity: int = 1) -> int:
+	var lo: int = maxi(1, Js.i(q, "minPrice", 1))
+	var hi: int = maxi(lo, Js.i(q, "maxPrice", lo))
+	var p: int = lo
+	if q.get("suggestedPrice", null) is float or q.get("suggestedPrice", null) is int:
+		p = Js.i(q, "suggestedPrice")
+	elif q.get("medianUnit", null) is float or q.get("medianUnit", null) is int:
+		p = roundi(Js.f(q, "medianUnit") * maxi(1, quantity))
+	return clampi(p, lo, hi)
+
+
+## The quote's priceError for its queried price ("" = in range or no price asked).
+static func price_error(q: Dictionary) -> String:
+	var v: Variant = q.get("priceError", null)
+	return str(v) if v is String else ""
+
+
 func can_list() -> bool:
 	return Js.b(mine, "canList")
 

@@ -91,8 +91,25 @@ model Player {
   items           Item[]
   cards           CardCollection[]
   marketListings MarketListing[]
+  notices        Notice[]
 
   @@map("players")
+}
+
+/// Things that happened to a player while they may have been offline (market sale / expiry,
+/// guild kick, MVP bonus), shown once by the client and acknowledged (POST /v1/notices/ack).
+model Notice {
+  id        String    @id @db.Uuid
+  playerId  String    @map("player_id") @db.Uuid
+  kind      String
+  data      Json
+  createdAt DateTime  @map("created_at") @db.Timestamptz(3)
+  ackedAt   DateTime? @map("acked_at") @db.Timestamptz(3)
+
+  player    Player    @relation(fields: [playerId], references: [accountId], onDelete: Cascade)
+
+  @@index([playerId, ackedAt, createdAt])
+  @@map("notices")
 }
 
 model Character {
@@ -236,6 +253,8 @@ model MvpEvent {
   topDamage          Int?      @map("top_damage")
   /// The top-damage bonus drop was credited.
   topDamageRewarded  Boolean   @default(false) @map("top_damage_rewarded")
+  /// The first-kill bonus drop was credited (decided at window close, GDD 6.5 / DECISIONS).
+  firstKillRewarded  Boolean   @default(false) @map("first_kill_rewarded")
 
   attempts           MvpAttempt[]
 

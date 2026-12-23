@@ -211,17 +211,20 @@ static func retreat_key(summary: Dictionary) -> String:
 ## {"ok": killed, "text": full line, "note": the part the stage's result banner (MvpModel
 ## result_text: time, damage, drops) does not already say; "" = nothing to add}.
 ## `first_clear`: the demo MVP fell for the first time on this account.
+const FIRST_KILL_LATER: String = "全服首殺與傷害第一在活動結束時結算，獎勵另行通知。"
+
+
 static func attempt_outcome(attempt: Dictionary, names: ClientData, state: Dictionary, first_clear: bool) -> Dictionary:
 	var id: String = Js.s(attempt, "mvpId")
 	var n: String = names.name_of("monsters", id) if names != null else id
 	if Js.b(attempt, "killed"):
 		var t: String = "擊倒 MVP「%s」！（%.1f 秒）" % [n, Js.f(attempt, "seconds")]
-		if Js.b(attempt, "firstKill"):
-			t += "　全服首殺！"
 		var note: String = ""
 		if first_clear:
 			note = "試玩目標完成，感謝遊玩！"
 			t += "　" + note
+		# the first kill / top damage are decided when the window closes (a notice follows)
+		t += "　" + FIRST_KILL_LATER
 		return {"ok": true, "text": t, "note": note}
 	var why: String = "隊伍全滅" if Js.b(attempt, "wiped") else "%.0f 秒內沒能擊倒（時間到）" % Js.f(attempt, "seconds")
 	var tip: String = "先分配屬性 / 技能點數" if needs_allocation(state) else "換上更好的裝備、轉職或多升幾級"

@@ -15,6 +15,7 @@
 // leaving player first in the same transaction (their players row is already locked), and
 // a settlement uses the tech levels reached by the start of its period (guild_tech_upgrades),
 // so neither membership nor tech changes re-rate time before them.
+import { addNotice } from './notices.js';
 import { recordGold } from './economy.js';
 import { randomUUID } from 'node:crypto';
 import {
@@ -615,6 +616,14 @@ export class GuildService {
       await GuildService.target(tx, targetId, guildId);
       const settled = await this.settleFirst(tx, ps, targetId);
       await tx.guildMember.delete({ where: { accountId: targetId } });
+      const g = await tx.guild.findUnique({ where: { id: guildId }, select: { name: true } });
+      await addNotice(
+        tx,
+        targetId,
+        'guild_kicked',
+        { guildId, guildName: g?.name ?? '' },
+        this.deps.now(),
+      );
       return {
         notice: { guildId, reason: 'kicked', accountId: targetId, by: actorId, extra: [targetId] },
         membership: [settled],

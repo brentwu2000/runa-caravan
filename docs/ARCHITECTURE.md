@@ -77,8 +77,9 @@ rune-caravan/
 | --- | --- | --- | --- |
 | POST | /auth/steam | 送 Steam 票證，回 JWT（存取 15 分鐘 + 更新 30 天） | 10 / 分 / IP |
 | POST | /auth/guest | 訪客登入，僅 `NODE_ENV != production`（壓測專用開關 `ALLOW_GUEST_LOGIN=1` 例外，正式環境禁用）。試玩模式 `DEMO_GUEST_LOGIN=1`（任何環境，優先於前兩者）：已存在的試玩 guestId 直接登入；新帳號每 IP（IPv6 以 /64 計）每小時 `DEMO_GUEST_PER_IP_HOUR` 個（預設 5，超過 429 `RATE_LIMITED`；只有真的建立成功才計入，`DEMO_FULL` 會退回額度），總數上限 `DEMO_GUEST_MAX`（預設 5000，滿了 503 `DEMO_FULL`，advisory lock 內計數），帳號標 `is_demo`；非試玩帳號的 guestId 回 401 | 試玩模式 60 / 時 / IP |
-| POST | /auth/refresh | 換新 JWT | 30 / 時 |
-| GET | /me | 完整玩家狀態（小隊、裝備、背包、收集冊、設定） | 60 / 分 |
+| POST | /auth/refresh | 換新 JWT | 30 / 時 / 帳號（依 refresh token 所屬帳號）；每 IP 上限 600 / 時（共用 IP） |
+| GET | /me | 完整玩家狀態（小隊、裝備、背包、收集冊、設定、未讀通知 `notices`） | 60 / 分 |
+| POST | /notices/ack | 已讀通知（body `{ids}`；重複 / 別人的 id 不動作，回 `{acked}`） | 60 / 分 |
 | POST | /idle/settle | 掛機結算（GDD 11.2），回摘要 + 演出腳本 + 狀態差異 | 間隔 ≥ 10 秒 |
 | POST | /idle/map | 切換地圖 | 30 / 分 |
 | POST | /idle/mvp-auto | 「MVP 出現時自動前往」開關（GDD 6.5，偏好設定，不需先結算） | 30 / 分 |
@@ -110,7 +111,7 @@ rune-caravan/
 | POST | /guilds/:id/donate | 捐獻（body `{currency: guildCoin\|gold, amount}`）→ 公會資金與個人貢獻 | 30 / 分 |
 | POST | /guilds/:id/level-up · /tech | 幹部以上：用資金升公會等級、升科技（body `{techId}`） | 30 / 分 |
 | POST | /guilds/:id/boss/attack | 公會 Boss 挑戰（每人每日 3 次，台灣時間換日；資料庫強制） | 10 / 分 |
-| GET | /guilds/:id/boss | 公會 Boss 狀態：本週血量、今日剩餘次數、公會內排名、上次週結算獎勵 | 60 / 分 |
+| GET | /guilds/:id/boss | 公會 Boss 狀態：本週血量（與下一次出手同規則：185k × 公會等級 × max(目前成員, 本週出手過的不同帳號)，只增不減）、今日剩餘次數、公會內排名、上次週結算獎勵 | 60 / 分 |
 | GET | /leaderboards/guildboss | 公會 Boss 週榜（公會本週總傷害，`?week=YYYY-Www`） | 30 / 分 |
 | GET | /market/search | 交易所搜尋（分頁，只列未過期的 active）：`?kind=item\|material\|rune&slot=&rarity=&goodsId=&minIlvl=&maxIlvl=&minPrice=&maxPrice=&sort=price_asc\|price_desc\|newest&page=` → `{serverTime, page, pageSize, total, listings[]}`（`serverTime` 供沒有 WS 對時的客戶端跑倒數） | 60 / 分 |
 | GET | /market/mine | 自己的掛單（託管中在前，再列最近 30 筆已結束）、`openCount/maxOpen`、今日已購 `boughtToday/dailyPurchaseCap`、`feePct`、上架條件與 `canList`、`dayResetsAt`、`serverTime` | 60 / 分 |
@@ -134,6 +135,10 @@ rune-caravan/
 - 隊員 `CharacterDto.derived`：core `displayStats`（裝備、屬性、門檻被動、收集冊 / 公會科技加成，不含戰鬥中 buff）`{maxHp, maxMp, atk, matk, def, mdef, hit, flee}` 取整、`{aps, critChance, critDmg}` 取到 0.01。出現在 /me、/party/*、結算 state.party。
 - /idle/settle `summary`：`levelUps` 為全隊合計、`levelsGained[]` 與 `memberLevels[{from,to}]` 為各隊員；`retreat {fromMapId, toMapId, reason?}` 只在 GDD 5.5 撤退時出現；`bagFullSalvaged` 為背包滿規則分解的件數（新掉落放不下 + 被擠出的背包物品，與過濾器分解分開計）。
 - /party/class-change：`unequippedItemIds`（回背包）、`grantedItemIds`（職業起始裝備，`online.json` `account.classStarterItems`）。
+- /me `notices[]`：`{id, kind, at, data}`，未讀、舊到新、最多 20 筆；與事件同一交易寫入，客戶端顯示後 POST /notices/ack。kind / data：`market_sold {listingId, kind, goodsId, quantity, price, fee, net}`、`market_expired {listingId, kind, goodsId, quantity, returned}`、`guild_kicked {guildId, guildName}`、`mvp_first_kill {eventId, mvpId, mapId, seconds, itemIds}`、`mvp_top_damage {eventId, mvpId, mapId, damage, itemIds}`。WS 即時事件照舊。
+- /market/quote 一定回 `minPrice / maxPrice / medianUnit / feePct`；帶 `price` 時另回 `fee / net` 與 `priceError`（`MARKET_PRICE_TOO_LOW | MARKET_PRICE_TOO_HIGH | null`），超出範圍不再回 409。POST /market/list 價格不合時 409 且 `error.details = {minPrice, maxPrice}`。
+- 錯誤格式可帶 `error.details`（機器可讀的補充，目前只有價格範圍）。
+- MVP：首殺在窗口關閉時判定（`mvp_attempts.at + seconds` 最早，再比秒數、帳號 id），`mvp.firstKill` 與系統頻道公告在關閉時發出、`mvp.end.firstKill` 同一人；挑戰回應的 `firstKill` 固定 false、`bonusDrops` 固定 []；首殺 / 最高傷害額外掉落在關閉後各發一次（`first_kill_rewarded` / `top_damage_rewarded`），排程每輪補發失敗者。關閉交易提交後、公告發出前若伺服器重啟，`mvp.firstKill` / `mvp.end` 與系統頻道公告可能遺失（不重送），但結果已寫入事件列，額外掉落與通知仍會由補發迴圈發出。
 
 健康檢查（不在 `/v1` 下，不需登入、不限流、不寫請求日誌）：`GET /healthz` 存活（只要行程能回應）；`GET /readyz` 就緒（PostgreSQL `SELECT 1` 與 Redis `PING` 各 1 秒內成功，關機排空中回 503）。
 
@@ -150,7 +155,7 @@ rune-caravan/
 | `hello` | 連線成功（accountId、serverTime、heartbeatSec） |
 | `pong` | 回應客戶端 `ping`（serverTime） |
 | `mvp.spawn` / `mvp.end` | MVP 出現 / 窗口結束（含首殺與最高傷害） |
-| `mvp.firstKill` | 全服首殺公告 |
+| `mvp.firstKill` | 全服首殺公告（窗口關閉時，與 `mvp.end` 同時） |
 | `mvp.result` | 自動前往的挑戰結果（只給本人；腳本用 GET /mvp/current 取） |
 | `chat.message` | 世界 / 公會 / 系統訊息 |
 | `chat.ack` | 自己的 `chat.send` 已送出（clientId、id） |
@@ -184,6 +189,7 @@ rune-caravan/
 | `guilds` / `guild_members` / `guild_applications` / `guild_donations` / `guild_techs` | 名稱在未解散公會中唯一（不分大小寫）；每人一個公會；每公會一位會長（部分唯一索引） |
 | `guild_boss_weeks` / `guild_boss_attacks` / `guild_boss_rewards` | 週（台灣 ISO 週）血量池與階段；每次挑戰（帳號＋日＋序號唯一）；週結算發獎（公會＋週＋帳號主鍵，冪等） |
 | `market_listings` | id, sellerId, kind (`item`/`material`/`rune`), itemId（託管中唯一，部分索引）, goodsId, quantity, slot/rarity/ilvl（搜尋）, snapshot, priceKey, price, fee, status (`active`/`sold`/`cancelled`/`expired`), createdAt, expiresAt, closedAt（託管結束；過期但背包滿時為 null）, soldAt, buyerId, retryAt（背包滿時下次重試退回的時間）；成交紀錄也是價格上限的 7 日中位數來源（每對帳號不分方向只算一票，且需 ≥ 3 名不同買家與賣家、≥ 5 個不同帳號對；上限另有回收價 × 200 的絕對封頂，見 core `marketPriceRange`）與每日購買計數 |
+| `notices` | id, playerId, kind, data (jsonb), createdAt, ackedAt（null = 未讀；索引 playerId, ackedAt, createdAt） |
 | `market_flags` | id, accountA < accountB, trades, gold, firstAt, lastAt；同一對帳號在 `reviewPairDays` 內互相成交達 `reviewPairTrades` 筆時寫入的審核清單（不自動處罰） |
 | `chat_messages` | channel, senderId, text, at（保留 30 天） |
 | `chat_reports` / `moderation_actions` | |
@@ -214,12 +220,12 @@ rune-caravan/
 
 | 工作 | 頻率 |
 | --- | --- |
-| MVP 排程與窗口結束 | 每 10 秒檢查 |
+| MVP 排程與窗口結束（關閉時判定首殺 / 最高傷害並公告；額外掉落補發失敗者每輪重試，單筆失敗只記 log 並退避 2^n 分鐘、最多 1 小時，不擋其他筆） | 每 10 秒檢查 |
 | 交易所過期下架（每輪最多 `expiryBatchSize` 筆，新過期的優先；退回賣家；背包滿則保留託管、`expiryRetrySec` 後重試） | 每 5 分鐘（`market.expiryCheckIntervalSec`），Redis 鎖 |
 | 公會 Boss 週結算與重置 | 每 60 秒檢查已結束的週（週一 00:00 Asia/Taipei 換週即重置），Redis 鎖 |
 | 排行榜週重置 | 每週一 00:00 Asia/Taipei |
 | 經濟日報表（前一個台灣日；回補最近 7 天缺的日子；結果覆寫同一列） | 每 5 分鐘檢查，00:05 之後執行，Redis 鎖 |
-| 清除過期 idempotency key、聊天紀錄 | 每日 |
+| 清除過期 idempotency key、聊天紀錄；通知（`notices`）已讀 30 天 / 未讀 90 天後刪除（與 idempotency 清除同一輪、同一把 Redis 鎖） | 每日 |
 
 多台伺服器時用 Redis 鎖確保同一工作只有一台執行。
 

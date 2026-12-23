@@ -131,13 +131,8 @@ describe('MVP scheduler (GDD 6.5)', () => {
       expect(body.killed).toBe(true);
       expect(body.script.some((e) => e.kind === 'spawn')).toBe(true);
     }
-    const winners = bodies.filter((x) => x.firstKill);
-    expect(winners).toHaveLength(1);
-    const winnerIdx = bodies.findIndex((x) => x.firstKill);
-    const winner = all[winnerIdx] as Session;
-    // first-kill bonus roll (MVP table guarantees an item; the default filter keeps it)
-    expect(winners[0]?.bonusDrops.length).toBeGreaterThan(0);
-    for (const x of bodies.filter((y) => !y.firstKill)) expect(x.bonusDrops).toEqual([]);
+    // first kill is decided at window close (earliest kill time), not by commit order
+    expect(bodies.every((x) => !x.firstKill && x.bonusDrops.length === 0)).toBe(true);
 
     // every stored drop belongs to its challenger and is audited
     for (const [i, x] of bodies.entries()) {
@@ -152,16 +147,10 @@ describe('MVP scheduler (GDD 6.5)', () => {
       expect(audits).toBe(ids.length);
     }
 
-    // both instances' clients get the one announcement, naming the winner
-    for (const w of [wa, wb]) {
-      const fk = await w.waitFor('mvp.firstKill');
-      expect(fk.data).toMatchObject({ eventId, mvpId: MVP, accountId: winner.accountId });
-      await w.waitFor('chat.message', (d) => d['kind'] === 'mvp.firstKill');
-    }
     await settleBus();
-    expect(wa.all('mvp.firstKill')).toHaveLength(1);
+    expect(wa.all('mvp.firstKill')).toHaveLength(0);
     const ev = await A.db.mvpEvent.findUniqueOrThrow({ where: { id: eventId } });
-    expect(ev.firstKillAccountId).toBe(winner.accountId);
+    expect(ev.firstKillAccountId).toBeNull();
     expect(await A.db.mvpAttempt.count({ where: { eventId } })).toBe(5);
 
     // fastest kill leaderboard, ascending seconds
@@ -201,7 +190,18 @@ describe('MVP scheduler (GDD 6.5)', () => {
       where: { eventId },
       orderBy: [{ damage: 'desc' }, { seconds: 'asc' }, { at: 'asc' }],
     });
+    // expected first kill: earliest attempt time + fight seconds among the kills
+    const kills = await A.db.mvpAttempt.findMany({ where: { eventId, killed: true } });
+    const killAt = (k: { at: Date; seconds: number }): number => k.at.getTime() + k.seconds * 1000;
+    const fk = [...kills].sort(
+      (x, y) =>
+        killAt(x) - killAt(y) || x.seconds - y.seconds || x.accountId.localeCompare(y.accountId),
+    )[0];
+    if (fk === undefined) throw new Error('no kill');
+    const versions = async (id: string): Promise<number> =>
+      (await A.db.player.findUniqueOrThrow({ where: { accountId: id } })).stateVersion;
     const before = await A.db.player.findUniqueOrThrow({ where: { accountId: top.accountId } });
+    const fkBefore = await versions(fk.accountId);
 
     A.clock.advance(601);
     const late = await call(A, b, 'POST', '/v1/mvp/challenge', { eventId });
@@ -216,15 +216,37 @@ describe('MVP scheduler (GDD 6.5)', () => {
         attempts: 6,
         topDamage: { accountId: top.accountId, damage: top.damage },
       });
-      expect((end.data['firstKill'] as { accountId: string }).accountId).toBeTruthy();
+      expect(end.data['firstKill']).toMatchObject({ accountId: fk.accountId, seconds: fk.seconds });
+      const fkMsg = await w.waitFor('mvp.firstKill', (d) => d['eventId'] === eventId);
+      expect(fkMsg.data).toMatchObject({ mvpId: MVP, accountId: fk.accountId });
     }
     await wa.waitFor('chat.message', (d) => d['kind'] === 'mvp.topDamage');
+    await wa.waitFor('chat.message', (d) => d['kind'] === 'mvp.firstKill');
+    await settleBus();
+    expect(wa.all('mvp.firstKill')).toHaveLength(1);
+
+    // the first-kill bonus is paid once, with a notice in the winner's /me
+    const evFk = await A.db.mvpEvent.findUniqueOrThrow({ where: { id: eventId } });
+    expect(evFk).toMatchObject({ firstKillAccountId: fk.accountId, firstKillRewarded: true });
+    const fkBonus = top.accountId === fk.accountId ? 2 : 1;
+    expect(await versions(fk.accountId)).toBe(fkBefore + fkBonus);
+    const winnerSession = [a, b].find((x) => x.accountId === fk.accountId);
+    if (winnerSession !== undefined) {
+      const me = (await call(A, winnerSession, 'GET', '/v1/me')).json<{
+        notices: { id: string; kind: string; data: Record<string, unknown> }[];
+      }>();
+      expect(me.notices.find((x) => x.kind === 'mvp_first_kill')?.data).toMatchObject({
+        eventId,
+        mvpId: MVP,
+      });
+    }
+    expect(await A.app.rune.mvp.awardFirstKill(eventId)).toBe(false);
 
     // the top-damage bonus is paid exactly once
     const ev = await A.db.mvpEvent.findUniqueOrThrow({ where: { id: eventId } });
     expect(ev).toMatchObject({ topDamageAccountId: top.accountId, topDamageRewarded: true });
     const after = await A.db.player.findUniqueOrThrow({ where: { accountId: top.accountId } });
-    expect(after.stateVersion).toBe(before.stateVersion + 1);
+    expect(after.stateVersion).toBe(before.stateVersion + (top.accountId === fk.accountId ? 2 : 1));
     await A.app.rune.mvp.awardTopDamage(eventId);
     const after2 = await A.db.player.findUniqueOrThrow({ where: { accountId: top.accountId } });
     expect(after2.stateVersion).toBe(after.stateVersion);
@@ -326,5 +348,35 @@ describe('MVP scheduler (GDD 6.5)', () => {
     // a challenge after the close sees closed_at under its lock
     const late = await call(A, b, 'POST', '/v1/mvp/challenge', { eventId: id });
     expect(errorCode(late)).toBe('MVP_NOT_ACTIVE');
+  });
+
+  it('first kill = earliest kill in world time: a later, faster manual kill beats auto-go', async () => {
+    await A.db.mvpEvent.updateMany({
+      where: { closedAt: null },
+      data: { closedAt: new Date(A.clock.t) },
+    });
+    const id = await A.app.rune.mvpScheduler.spawn(MAP);
+    if (id === null) throw new Error('spawn refused');
+    await A.db.mvpAttempt.deleteMany({ where: { eventId: id } }); // drop real auto-go attempts
+    const t0 = A.clock.t;
+    const attempt = (accountId: string, auto: boolean, atSec: number, seconds: number) =>
+      A.db.mvpAttempt.create({
+        data: {
+          eventId: id,
+          accountId,
+          auto,
+          killed: true,
+          seconds,
+          damage: 1000,
+          at: new Date(t0 + atSec * 1000),
+          result: {},
+        },
+      });
+    await attempt(a.accountId, true, 0, 100); // auto-go at spawn, kill at 100 s
+    await attempt(b.accountId, false, 30, 60); // manual 30 s later, kill at 90 s
+    A.clock.advance(601);
+    expect(await A.app.rune.mvpScheduler.close(id)).toBe(true);
+    const ev = await A.db.mvpEvent.findUniqueOrThrow({ where: { id } });
+    expect(ev).toMatchObject({ firstKillAccountId: b.accountId, firstKillSeconds: 60 });
   });
 });

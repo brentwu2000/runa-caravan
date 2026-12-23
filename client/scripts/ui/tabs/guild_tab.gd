@@ -13,6 +13,8 @@ var search_input: LineEdit
 var name_input: LineEdit
 var donate_pick: OptionButton
 var donate_amount: SpinBox
+## The player chose a donation currency (else it follows what the player owns).
+var _donate_picked: bool = false
 var confirm_dialog: ConfirmationDialog
 ## The action waiting for the confirmation dialog.
 var _pending_confirm: Callable = Callable()
@@ -55,7 +57,9 @@ func _build() -> void:
 	name_input.placeholder_text = "公會名稱"
 	name_input.max_length = _ui_int("nameMaxLength", 10)
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	donate_pick = PanelTab.option(["guildCoin", "gold"], ["公會幣", "金幣"], "guildCoin", func(_v: String) -> void: _donate_step())
+	donate_pick = PanelTab.option(["guildCoin", "gold"], ["公會幣", "金幣"], "guildCoin", func(_v: String) -> void:
+		_donate_picked = true
+		_donate_step())
 	donate_amount = SpinBox.new()
 	donate_amount.min_value = 1
 	donate_amount.max_value = 1_000_000_000
@@ -319,8 +323,9 @@ func _member_view(gm: GuildModel) -> void:
 	info.add_child(btns)
 	if GuildModel.can(role, "level_up"):
 		var lv: Button = UiTheme.button("升級公會", func() -> void: level_up())
-		lv.disabled = next_cost == null
-		lv.tooltip_text = "用公會資金升級：人數上限 +1、解鎖科技"
+		var short: int = Js.i(g, "nextLevelCost") - Js.i(g, "funds") if next_cost != null else 0
+		lv.disabled = next_cost == null or short > 0
+		lv.tooltip_text = "資金不足：還差 %s（成員捐獻可增加資金）" % GuildModel.num(short) if short > 0 else "用公會資金升級：人數上限 +1、解鎖科技"
 		btns.add_child(lv)
 	var leave_text: String = "解散公會" if role == "leader" and Js.i(g, "memberCount") <= 1 else "離開公會"
 	var lb: Button = UiTheme.button(leave_text, func() -> void:
@@ -333,6 +338,10 @@ func _member_view(gm: GuildModel) -> void:
 	var don: VBoxContainer = UiTheme.section(left, "捐獻")
 	var dh: HBoxContainer = HBoxContainer.new()
 	don.add_child(dh)
+	# default to a currency the player owns (until the player picks one)
+	if not _donate_picked:
+		var coins: int = panel.model.material("guildCoin")
+		donate_pick.select(0 if coins > 0 or panel.model.gold <= 0 else 1)
 	_place(dh, donate_pick)
 	_place(dh, donate_amount)
 	dh.add_child(UiTheme.button("捐獻", func() -> void: donate(_donate_currency(), roundi(donate_amount.value))))

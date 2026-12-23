@@ -95,7 +95,7 @@ func test_attempt_outcome_failure_reason_and_demo_clear() -> void:
 	assert_str(Js.s(wiped, "text")).contains("隊伍全滅")
 	var won: Dictionary = ProgressModel.attempt_outcome({"mvpId": "great_mochi", "killed": true, "seconds": 118.8}, names, s, true)
 	assert_bool(Js.b(won, "ok")).is_true()
-	assert_str(Js.s(won, "text")).is_equal("擊倒 MVP「磨坊之主．大麻糬」！（118.8 秒）　試玩目標完成，感謝遊玩！")
+	assert_str(Js.s(won, "text")).is_equal("擊倒 MVP「磨坊之主．大麻糬」！（118.8 秒）　試玩目標完成，感謝遊玩！　全服首殺與傷害第一在活動結束時結算，獎勵另行通知。")
 
 
 func test_defeated_record_round_trip() -> void:

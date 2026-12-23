@@ -2,10 +2,15 @@
 // public demo DEMO_GUEST_LOGIN=1), /v1/auth/steam, /v1/auth/refresh.
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context.js';
+import { hashToken } from '../auth/jwt.js';
 import { AppError } from '../errors.js';
 import { route } from '../http.js';
 import { demoGuestLogin, guestLogin, refresh, steamLogin } from '../services/auth.js';
 import { GuestBody, RefreshBody, SteamBody, TokenResponse } from './auth.schema.js';
+
+/** /auth/refresh limits per hour: per client IP (ceiling) and per account. */
+export const REFRESH_PER_IP_HOUR = 600;
+export const REFRESH_PER_ACCOUNT_HOUR = 30;
 
 export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
   const deps = {
@@ -64,9 +69,23 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
     method: 'POST',
     url: '/v1/auth/refresh',
     auth: false,
-    rateLimit: { max: 30, windowSec: 3600, by: 'ip' },
+    // a high per-IP ceiling (shared IPs: dorms, cafes, mobile NAT) plus the real limit per
+    // account, keyed by the account the presented token belongs to
+    rateLimit: { max: REFRESH_PER_IP_HOUR, windowSec: 3600, by: 'ip' },
     body: RefreshBody,
     response: TokenResponse,
-    handler: ({ body }) => refresh(deps, body.refreshToken),
+    handler: async ({ body }) => {
+      const row = await ctx.db.refreshToken.findUnique({
+        where: { tokenHash: hashToken(body.refreshToken) },
+        select: { accountId: true },
+      });
+      if (row !== null) {
+        await ctx.rateLimiter.hit(
+          { name: 'auth.refresh.account', max: REFRESH_PER_ACCOUNT_HOUR, windowSec: 3600 },
+          row.accountId,
+        );
+      }
+      return refresh(deps, body.refreshToken);
+    },
   });
 }
