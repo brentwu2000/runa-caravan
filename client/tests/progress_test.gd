@@ -145,3 +145,40 @@ func test_journal_levels_per_member_and_merged_legendaries() -> void:
 	assert_str(JournalFormat.level_line(ml)).is_equal("3 位隊員各升 13 級（Lv 16 → 29）")
 	ml["memberLevels"] = [{"from": 16, "to": 29}, {"from": 16, "to": 16}, {"from": 15, "to": 28}]
 	assert_str(JournalFormat.level_line(ml, names, party)).is_equal("升級：劍衛 +13（Lv 16 → 29）、遊獵者 +13（Lv 15 → 28）")
+
+
+func test_outcome_note_adds_only_what_the_stage_banner_lacks() -> void:
+	var s: Dictionary = _state(15, [_m(0, "blade_guard", 15, 0, 0)], [], "", true)
+	var won: Dictionary = ProgressModel.attempt_outcome({"mvpId": "great_mochi", "killed": true, "seconds": 90.0}, names, s, false)
+	assert_str(Js.s(won, "note")).is_empty()
+	var first: Dictionary = ProgressModel.attempt_outcome({"mvpId": "great_mochi", "killed": true, "seconds": 90.0}, names, s, true)
+	assert_str(Js.s(first, "note")).is_equal("試玩目標完成，感謝遊玩！")
+	var lost: Dictionary = ProgressModel.attempt_outcome({"mvpId": "great_mochi", "killed": false, "wiped": true, "seconds": 70.0}, names, s, false)
+	assert_str(Js.s(lost, "note")).is_equal("失敗原因：隊伍全滅。建議：換上更好的裝備、轉職或多升幾級。")
+
+
+func test_bag_full_line_in_journal_and_aggregated_cards() -> void:
+	assert_str(ProgressModel.bag_full_text(59, 60)).is_empty()
+	assert_str(ProgressModel.bag_full_text(60, 60)).is_equal("背包已滿（60 / 60），之後保留的掉落會自動分解。記得整理背包。")
+	assert_str(ProgressModel.bag_full_text(60, 60, 4)).contains("這次有 4 件背包裝備被分解")
+	assert_str(ProgressModel.bag_full_text(10, 0)).is_empty()
+	var summary: Dictionary = {"dtSec": 3600.0, "kills": 10, "xp": 1, "gold": 1, "cards": ["c1", "c1", "c1", "c2"], "newCards": ["c1"]}
+	var lines: Array[String] = JournalFormat.lines(summary, null, [], {"count": 60, "capacity": 60, "destroyed": 0})
+	assert_array(lines).contains(["魂卡 ×4：c1 ×3（新）、c2"])
+	assert_str(lines[lines.size() - 1]).starts_with("背包已滿（60 / 60）")
+
+
+func test_bag_full_salvaged_count_from_the_server() -> void:
+	assert_str(ProgressModel.bag_full_text(60, 60, 0, 12)).is_equal("背包已滿，12 件掉落已自動分解。記得整理背包。")
+	assert_str(ProgressModel.bag_full_text(60, 60, 3, 12)).is_equal("背包已滿，12 件掉落已自動分解。記得整理背包。")
+	assert_str(ProgressModel.bag_full_text(60, 60, 0, 0)).starts_with("背包已滿（60 / 60）")
+	assert_str(ProgressModel.bag_full_text(30, 60, 0, 0)).is_empty()
+	var lines: Array[String] = JournalFormat.lines({"dtSec": 60.0, "kills": 1, "bagFullSalvaged": 7}, null, [], {"count": 60, "capacity": 60})
+	assert_str(lines[lines.size() - 1]).is_equal("背包已滿，7 件掉落已自動分解。記得整理背包。")
+
+
+func test_stats_lines_follow_ui_order_and_formats() -> void:
+	var d: Dictionary = {"critChance": 0.05, "atk": 41.0, "maxHp": 520.0, "aps": 1.25, "critDmg": 1.5}
+	assert_str(PanelModel.stats_line(d, names)).is_equal("生命 520　攻擊 41　攻速 1.25　暴擊率 5%　暴擊傷害 150%")
+	var item: Dictionary = {"baseId": "sword_1", "slot": "weapon", "rarity": "common", "ilvl": 1, "refine": 1, "stats": {"atk": 12.1}}
+	assert_array(PanelModel.item_details(item, names)).contains(["基礎（含精煉）：攻擊 12.1"])

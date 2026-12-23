@@ -4,7 +4,8 @@ extends Window
 
 
 ## `party`: the party after the settlement (per-member level lines), may be empty.
-func show_summary(summary: Dictionary, names: ClientData, ui_scale: float, party: Array[Dictionary] = []) -> void:
+## `bag`: {count, capacity, destroyed} after the settlement (the full-bag line), may be empty.
+func show_summary(summary: Dictionary, names: ClientData, ui_scale: float, party: Array[Dictionary] = [], bag: Dictionary = {}) -> void:
 	title = "旅團日誌"
 	theme = UiTheme.get_theme()
 	content_scale_factor = ui_scale
@@ -30,7 +31,7 @@ func show_summary(summary: Dictionary, names: ClientData, ui_scale: float, party
 	var text: RichTextLabel = RichTextLabel.new()
 	text.fit_content = false
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text.text = "\n".join(JournalFormat.lines(summary, names, party))
+	text.text = "\n".join(JournalFormat.lines(summary, names, party, bag))
 	box.add_child(text)
 	var ok: Button = Button.new()
 	ok.text = "收下"

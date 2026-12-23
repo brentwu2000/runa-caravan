@@ -521,6 +521,10 @@ describe('settle loot', () => {
     expect(r.newItems.every((it) => it.rarity !== 'common')).toBe(true);
     // the full-bag rule caps what is kept (GDD 9.7)
     expect(r.newItems.length).toBeLessThanOrEqual(data.loot.inventorySize);
+    // full-bag salvage is counted apart from the filter's salvage of commons
+    const salvaged = Object.values(r.summary.items).reduce((n, c) => n + (c?.salvaged ?? 0), 0);
+    expect(r.summary.bagFullSalvaged).toBeGreaterThan(0);
+    expect(r.summary.bagFullSalvaged).toBeLessThan(salvaged);
     expect(r.grants.materials[data.loot.materialId]).toBe(
       r.summary.materials + r.summary.salvageOre,
     );
@@ -559,6 +563,19 @@ describe('settle loot', () => {
     expect(r.newItems.length).toBe(kept);
     expect(r.state.bag.length).toBe(old.length - r.destroyed.length + r.newItems.length);
     expect(r.newItems.every((it) => it.uid === undefined)).toBe(true);
+    // no salvage rule: every salvage here is the full-bag rule (new drops + stored items)
+    const salvaged = Object.values(r.summary.items).reduce((n, c) => n + (c?.salvaged ?? 0), 0);
+    expect(r.summary.bagFullSalvaged).toBe(salvaged + r.destroyed.length);
+  });
+
+  it('a bag with room salvages nothing for space', () => {
+    const eff = fakeEff('wheatfield_1', { mochi_strawberry: { normal: 10, elite: 1 } });
+    const r = settle(data, {
+      state: state(p, 'wheatfield_1'),
+      now: 2 * HOUR,
+      efficiencyFor: effs(eff),
+    });
+    expect(r.summary.bagFullSalvaged).toBe(0);
   });
 });
 

@@ -1,9 +1,24 @@
 // Shared response shapes.
-import { Effect, Rarity, SLOTS, type ItemInstance } from '@rune/core';
+import {
+  DISPLAY_STAT_KEYS,
+  Effect,
+  Rarity,
+  SLOTS,
+  itemDisplayStats,
+  type GameData,
+  type ItemInstance,
+} from '@rune/core';
 import { z } from 'zod';
 import type { ItemRecord } from '../services/inventory.js';
 
 export const Uuid = z.uuid();
+
+export const ItemStatsDto = z.strictObject({
+  atk: z.number().optional(),
+  matk: z.number().optional(),
+  def: z.number().optional(),
+  mdef: z.number().optional(),
+});
 
 export const ItemDto = z.strictObject({
   id: Uuid,
@@ -24,10 +39,13 @@ export const ItemDto = z.strictObject({
     .optional(),
   effects: z.array(Effect).optional(),
   legendaryId: z.string().optional(),
+  /** Base stats after refine (core itemDisplayStats): non-zero keys only, 0.1 rounding.
+   *  Affix / card bonuses are not included (see affixes / effects). */
+  stats: ItemStatsDto,
 });
 export type ItemDto = z.infer<typeof ItemDto>;
 
-export function toItemDto(r: ItemRecord): ItemDto {
+export function toItemDto(data: GameData, r: ItemRecord): ItemDto {
   const it: ItemInstance = r.item;
   const identified = it.identified ?? true;
   const dto: ItemDto = {
@@ -43,6 +61,7 @@ export function toItemDto(r: ItemRecord): ItemDto {
     cards: (it.cards ?? []).map((c) => (c.gold === true ? { id: c.id, gold: true } : { id: c.id })),
     location: r.location,
     characterId: r.characterId,
+    stats: itemDisplayStats(data, it),
   };
   if (identified) {
     dto.affixes = (it.affixes ?? []).map((a) => ({ id: a.id, value: a.value, tier: a.tier }));
@@ -74,6 +93,15 @@ export const CharacterDto = z.strictObject({
   /** Unspent attribute / skill points (the client shows them, never computes them). */
   attributePoints: z.number().int(),
   skillPoints: z.number().int(),
+  /** Derived stats from core displayStats (gear, attributes, passives, card book; no
+   *  buffs): maxHp, maxMp, atk, matk, def, mdef, hit, flee integers; aps, critChance,
+   *  critDmg to 0.01. */
+  derived: z.strictObject(
+    Object.fromEntries(DISPLAY_STAT_KEYS.map((k) => [k, z.number()])) as Record<
+      (typeof DISPLAY_STAT_KEYS)[number],
+      z.ZodNumber
+    >,
+  ),
 });
 export type CharacterDto = z.infer<typeof CharacterDto>;
 

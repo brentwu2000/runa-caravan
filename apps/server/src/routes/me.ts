@@ -51,9 +51,9 @@ export function meRoutes(app: FastifyInstance, ctx: AppContext): void {
               ...characterDto(ctx.data, st.characterIds[i] ?? '', i, ch),
               equipment: st.equipped
                 .filter((e) => e.characterId === st.characterIds[i])
-                .map(toItemDto),
+                .map((r) => toItemDto(ctx.data, r)),
             })),
-            bag: st.bag.map(toItemDto),
+            bag: st.bag.map((r) => toItemDto(ctx.data, r)),
             cards: st.cards,
           };
         },

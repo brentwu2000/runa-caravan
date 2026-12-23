@@ -258,6 +258,7 @@ describe('pickup filter', () => {
       displacedIndex: 1,
       ore: salvageOre(data, bag[1] ?? epic),
       gold: 0,
+      fullBag: true,
     });
     const common = createItem(data, rng, 'body_12', 'common', 12);
     expect(pickupItem(data, keepAll, bag, 2, common)).toEqual({
@@ -265,6 +266,7 @@ describe('pickup filter', () => {
       displacedIndex: null,
       ore: 1,
       gold: 0,
+      fullBag: true,
     });
     // a tie with the lowest bag item salvages the new item
     const magic = createItem(data, rng, 'body_12', 'magic', 12);
@@ -272,7 +274,10 @@ describe('pickup filter', () => {
     // room left: just keep
     expect(pickupItem(data, keepAll, bag, 3, common).displacedIndex).toBeNull();
     // filter salvage / sell never touch the bag
-    expect(pickupItem(data, cfg.defaultFilter, bag, 2, common).action).toBe('salvage');
+    expect(pickupItem(data, cfg.defaultFilter, bag, 2, common)).toMatchObject({
+      action: 'salvage',
+      fullBag: false,
+    });
   });
 });
 

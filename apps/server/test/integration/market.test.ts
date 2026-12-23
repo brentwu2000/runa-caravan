@@ -33,7 +33,7 @@ interface Listing {
   status: string;
   escrowed: boolean;
   mine: boolean;
-  item: { id: string; location: string } | null;
+  item: { id: string; location: string; stats: Record<string, number> } | null;
 }
 
 /** A guest that meets the listing conditions (Lv 20, 10 h played). */
@@ -230,6 +230,8 @@ describe('listing', () => {
     expect(priced).toMatchObject({ price: l.price, fee: l.fee, net: l.net });
     expect((q as Record<string, unknown>)['fee']).toBeNull();
     expect(l.item?.location).toBe('market');
+    // display stats come from core (bow_20 base atk 60, unrefined)
+    expect(l.item?.stats).toEqual({ atk: 60 });
     // a listed item is refused by the quote too
     const again = await call(t, s, 'GET', `/v1/market/quote?kind=item&itemId=${item}`);
     expect(errorCode(again)).toBe('ITEM_IN_MARKET');

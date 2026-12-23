@@ -12,6 +12,8 @@ var class_box: VBoxContainer
 var slot_grid: GridContainer
 var attr_grid: GridContainer
 var points_label: Label
+## The selected member's derived stats (CharacterDto.derived: the server's numbers).
+var stats_grid: GridContainer
 var auto_build_btn: CheckButton
 ## Staged allocations (UI only until confirmed), per member: character id -> {attribute -> points}.
 var drafts: Dictionary = {}
@@ -54,6 +56,12 @@ func _build() -> void:
 	slot_grid = GridContainer.new()
 	slot_grid.columns = 5
 	mid.add_child(slot_grid)
+	var stats_title: Label = UiTheme.label("能力值（伺服器計算，不含戰鬥中增益）", 13, UiTheme.ACCENT)
+	mid.add_child(stats_title)
+	stats_grid = GridContainer.new()
+	stats_grid.columns = 8
+	stats_grid.add_theme_constant_override("h_separation", 10)
+	mid.add_child(stats_grid)
 
 	var right: VBoxContainer = UiTheme.section(h, "屬性配點")
 	right.custom_minimum_size = Vector2(300, 0)
@@ -89,7 +97,21 @@ func refresh() -> void:
 	_draw_classes(m)
 	_draw_slots(m)
 	_draw_attributes(m)
+	_draw_stats(m)
 	auto_build_btn.set_pressed_no_signal(panel.model.auto_build)
+
+
+func _draw_stats(m: Dictionary) -> void:
+	clear(stats_grid)
+	var pairs: Array[Array] = PanelModel.stat_pairs(Js.dict(m, "derived"), panel.names)
+	if pairs.is_empty():
+		stats_grid.add_child(UiTheme.label("（等待伺服器資料）", 12, UiTheme.TEXT_DIM))
+		return
+	for pair: Array in pairs:
+		stats_grid.add_child(UiTheme.label(str(pair[0]), 13, UiTheme.TEXT_DIM))
+		var v: Label = UiTheme.label(str(pair[1]), 13)
+		v.custom_minimum_size = Vector2(52, 0)
+		stats_grid.add_child(v)
 
 
 func _draw_classes(m: Dictionary) -> void:
@@ -231,11 +253,12 @@ func class_change(class_id: String) -> void:
 	var moved: int = Js.arr(r.body(), "unequippedItemIds").size()
 	var granted: int = Js.arr(r.body(), "grantedItemIds").size()
 	var notes: Array[String] = []
-	if moved > 0:
-		notes.append("%d 件裝備回到背包" % moved)
 	if granted > 0:
-		notes.append("獲得職業初始武器 ×%d（空的欄位已自動裝上，其餘在背包）" % granted)
-	panel.report(r, "轉職為%s%s" % [panel.names.name_of("classes", class_id), "" if notes.is_empty() else "（%s）" % "；".join(notes)])
+		notes.append("獲得初始武器")
+	if moved > 0:
+		notes.append("%d 件裝備回背包" % moved)
+	# short enough for the status line (the full story is on the equipment slots)
+	panel.report(r, "已轉職為%s%s" % [panel.names.name_of("classes", class_id), "" if notes.is_empty() else "：" + "、".join(notes)])
 
 
 func equip_choice(slot: String) -> void:

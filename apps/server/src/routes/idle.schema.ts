@@ -38,6 +38,9 @@ export const SettleSummaryDto = z.strictObject({
   legendaries: z.array(z.string()),
   extraLootRolls: z.number(),
   bulk: z.boolean(),
+  /** Items the full-bag rule salvaged (GDD 9.7), apart from filter salvage: new drops that
+   *  did not fit plus bag items pushed out (those ids are in state.destroyedItemIds). */
+  bagFullSalvaged: z.number().int(),
   /** The kept new items (stored with ids). */
   drops: z.array(ItemDto),
   /** Whether the requested map is clearable with the current loadout (GDD 5.5 hint). */

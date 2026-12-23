@@ -2,6 +2,7 @@
 // transaction holding the players row (FOR UPDATE); stateVersion += 1 on every write.
 import { recordGold } from './economy.js';
 import {
+  displayStats,
   levelCap,
   skillBar,
   settle,
@@ -98,6 +99,7 @@ export function characterDto(
     skillBar: skillBar(ch, data, Math.floor(data.combat.autoCast.maxSkills)),
     attributePoints: unspentAttributePoints(ch, data),
     skillPoints: unspentSkillPoints(ch, data),
+    derived: displayStats(ch, data),
   };
 }
 

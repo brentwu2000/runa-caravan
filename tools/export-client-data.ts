@@ -4,6 +4,7 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DISPLAY_STAT_KEYS, type DisplayStatKey } from '../packages/core/src/index.js';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DATA = join(ROOT, 'packages', 'core', 'data');
@@ -134,6 +135,12 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
       maxQuantity: market.maxQuantity,
     });
   }
+  // labels for the server's display values (CharacterDto.derived order, ItemDto.stats)
+  ui.push({
+    id: 'stats',
+    // a list, not an object keyed by stat (atk / def ... are forbidden keys in client data)
+    labels: DISPLAY_STAT_KEYS.map((k) => ({ key: k, name: DISPLAY_STAT_NAMES[k] })),
+  });
   if (ui.length > 0) out['ui.json'] = ui;
   return out;
 }
@@ -165,6 +172,21 @@ interface GuildConfig {
     levels: { cost: number; effects: GuildTechEffect[] }[];
   }[];
 }
+
+/** zh-TW labels of CharacterDto.derived / ItemDto.stats keys (display text only). */
+export const DISPLAY_STAT_NAMES: Readonly<Record<DisplayStatKey, string>> = {
+  maxHp: '生命',
+  maxMp: '魔力',
+  atk: '攻擊',
+  matk: '魔攻',
+  def: '防禦',
+  mdef: '魔防',
+  aps: '攻速',
+  hit: '命中',
+  flee: '迴避',
+  critChance: '暴擊率',
+  critDmg: '暴擊傷害',
+};
 
 /** zh-TW names of the stats guild techs raise (display text only). */
 export const TECH_STAT_NAMES: Readonly<Record<string, string>> = {

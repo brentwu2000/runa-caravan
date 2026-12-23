@@ -36,7 +36,7 @@ export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
     handler: async ({ req, accountId, idem }) => {
       const out = await withPlayerLocked(ctx.db, accountId, async (tx, player) => {
         const r = await settleIdle(deps, tx, accountId, player, ctx.now());
-        const created = r.created.map(toItemDto);
+        const created = r.created.map((it) => toItemDto(deps.data, it));
         const body = SettleResponse.parse({
           summary: {
             ...r.result.summary,

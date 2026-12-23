@@ -128,6 +128,13 @@ rune-caravan/
 | POST | /admin/economy/daily/run | 管理：立即（重新）計算某一天（body `{day}`；覆寫同一列，重跑結果相同） | 120 / 分 / IP |
 | PATCH | /me/name | 改名（30 天一次） | — |
 
+共用回應欄位（客戶端只顯示、不自己算，數值由 core 產生）：
+
+- 物品 `ItemDto.stats`：精煉後的基礎數值 `{atk?, matk?, def?, mdef?}`（core `itemDisplayStats`，只列非 0、取到 0.1；不含詞綴 / 魂卡，那些在 `affixes` / `effects`）。所有回物品的端點都有（/me 背包與裝備、結算 newItems、MVP 掉落、鑑定 / 精煉等 /items 回應、交易所掛單；掛單依目前資料重算）。
+- 隊員 `CharacterDto.derived`：core `displayStats`（裝備、屬性、門檻被動、收集冊 / 公會科技加成，不含戰鬥中 buff）`{maxHp, maxMp, atk, matk, def, mdef, hit, flee}` 取整、`{aps, critChance, critDmg}` 取到 0.01。出現在 /me、/party/*、結算 state.party。
+- /idle/settle `summary`：`levelUps` 為全隊合計、`levelsGained[]` 與 `memberLevels[{from,to}]` 為各隊員；`retreat {fromMapId, toMapId, reason?}` 只在 GDD 5.5 撤退時出現；`bagFullSalvaged` 為背包滿規則分解的件數（新掉落放不下 + 被擠出的背包物品，與過濾器分解分開計）。
+- /party/class-change：`unequippedItemIds`（回背包）、`grantedItemIds`（職業起始裝備，`online.json` `account.classStarterItems`）。
+
 健康檢查（不在 `/v1` 下，不需登入、不限流、不寫請求日誌）：`GET /healthz` 存活（只要行程能回應）；`GET /readyz` 就緒（PostgreSQL `SELECT 1` 與 Redis `PING` 各 1 秒內成功，關機排空中回 503）。
 
 錯誤格式統一：`{ "error": { "code": "INVENTORY_FULL", "message": "背包已滿" } }`，code 用大寫蛇形，客戶端依 code 顯示在地化訊息。

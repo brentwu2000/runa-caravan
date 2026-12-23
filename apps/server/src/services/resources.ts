@@ -76,7 +76,7 @@ export function memberDto(data: GameData, st: IdleState, index: number): MemberD
   if (ch === undefined) throw new Error(`no party member ${index}`);
   return {
     ...characterDto(data, id, index, ch),
-    equipment: st.equipped.filter((e) => e.characterId === id).map(toItemDto),
+    equipment: st.equipped.filter((e) => e.characterId === id).map((r) => toItemDto(data, r)),
   };
 }
 

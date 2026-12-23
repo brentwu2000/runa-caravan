@@ -19,6 +19,11 @@ const RARITY_RANK: Dictionary = {
 }
 ## A monster that never gets its kill event leaves after this long.
 const STALE_MS: int = 12000
+## A banner (MVP title / result) stays this long, then fades out.
+const BANNER_MS: int = 5000
+const BANNER_FADE_MS: int = 800
+## The MVP result banner appears this long after the script's last event.
+const MVP_END_DELAY_MS: int = 400
 const SCRIPT_WINDOW_MS: int = 30000
 
 var art: ArtLibrary
@@ -80,6 +85,9 @@ func enqueue_settle(response: Dictionary) -> void:
 ## Killed / seconds / drops are the server's; the swings in between are decoration.
 func play_mvp(attempt: Dictionary, title: String, result: String) -> void:
 	var now: int = Time.get_ticks_msec()
+	# an MVP fight always plays, also while the panel holds the strip: release the hold
+	# here (not on the next frame's set_held(), whose pop_due would drop the spawn)
+	process_mode = Node.PROCESS_MODE_INHERIT
 	queue.clear()
 	for i: int in range(_monsters.size() - 1, -1, -1):
 		_despawn(i, false)
@@ -95,7 +103,7 @@ func play_mvp(attempt: Dictionary, title: String, result: String) -> void:
 	if not has_spawn:
 		events.append({"tMs": 0, "kind": "spawn", "monsterId": _mvp_id})
 	events.append_array(script)
-	events.append({"tMs": last + 400, "kind": "mvpEnd"})
+	events.append({"tMs": last + MVP_END_DELAY_MS, "kind": "mvpEnd"})
 	queue.enqueue(events, last + 3000, now)
 	_exclusive_until = now + last + 3000
 	_show_boss_bar(1.0)
@@ -105,6 +113,20 @@ func play_mvp(attempt: Dictionary, title: String, result: String) -> void:
 
 func is_playing_mvp() -> bool:
 	return Time.get_ticks_msec() < _exclusive_until
+
+
+## Holds the strip still (no sprite frames, tweens or event playback) so nothing asks for
+## a redraw: while the management panel is open the whole main loop can then idle
+## instead of redrawing the large panel window for the strip's animation (CLAUDE.md 8).
+## Never holds during MVP playback. On release, events that fell due meanwhile are
+## dropped (presentation only: numbers come from the server, not from playback).
+func set_held(on: bool) -> void:
+	var hold: bool = on and not is_playing_mvp()
+	if hold == (process_mode == Node.PROCESS_MODE_DISABLED):
+		return
+	process_mode = Node.PROCESS_MODE_DISABLED if hold else Node.PROCESS_MODE_INHERIT
+	if not hold and not is_playing_mvp():
+		queue.pop_due(Time.get_ticks_msec())
 
 
 func _process(_delta: float) -> void:
@@ -164,7 +186,7 @@ func _make_actor(sprite_id: String, fps: float) -> AnimatedSprite2D:
 	s.offset = Vector2(-size.x / 2.0, -size.y)
 	s.scale = Vector2(px, px)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	s.play("idle")
+	_play_idle(s)
 	return s
 
 
@@ -268,9 +290,16 @@ func _member(i: int) -> AnimatedSprite2D:
 	return _party[i]
 
 
+## Idle loops share one clock, so all actors change frame on the same tick: an idle strip
+## then asks for a redraw a few times a second instead of once per actor per frame.
 func _play_idle(s: AnimatedSprite2D) -> void:
-	if is_instance_valid(s):
-		s.play("idle")
+	if not is_instance_valid(s):
+		return
+	s.play("idle")
+	var n: int = s.sprite_frames.get_frame_count("idle")
+	var t: float = Time.get_ticks_msec() / 1000.0 * s.sprite_frames.get_animation_speed("idle")
+	if n > 0:
+		s.set_frame_and_progress(int(t) % n, t - floorf(t))
 
 
 func _focus_pos() -> Vector2:
@@ -343,8 +372,10 @@ func _show_banner(text: String, color: Color) -> void:
 	add_child(l)
 	_banner = l
 	var tw: Tween = create_tween()
-	tw.tween_interval(5.0)
-	tw.tween_property(l, "modulate:a", 0.0, 0.8)
+	# runs even while the strip is held (panel open): a banner never freezes on screen
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_interval(BANNER_MS / 1000.0)
+	tw.tween_property(l, "modulate:a", 0.0, BANNER_FADE_MS / 1000.0)
 	tw.tween_callback(l.queue_free)
 
 

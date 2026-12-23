@@ -352,6 +352,9 @@ static func item_line(item: Dictionary, names: ClientData) -> String:
 static func item_details(item: Dictionary, names: ClientData) -> Array[String]:
 	var out: Array[String] = []
 	out.append("%s・%s・iLv %d" % [rarity_name(Js.s(item, "rarity")), slot_name(Js.s(item, "slot")), Js.i(item, "ilvl")])
+	var base_stats: String = stats_line(Js.dict(item, "stats"), names)
+	if not base_stats.is_empty():
+		out.append("基礎%s：%s" % ["（含精煉）" if Js.i(item, "refine") > 0 else "", base_stats])
 	if not Js.b(item, "identified", true):
 		out.append("（未鑑定：詞綴隱藏）")
 	for a: Dictionary in Js.dicts(Js.arr(item, "affixes")):
@@ -369,6 +372,52 @@ static func item_details(item: Dictionary, names: ClientData) -> Array[String]:
 		out.append("孔：" + "、".join(cs))
 	if Js.b(item, "bound"):
 		out.append("帳號綁定")
+	return out
+
+
+## Stat labels in display order from ui.json {id: "stats", labels: [{key, name}]}.
+static func stat_labels(names: ClientData) -> Array[Dictionary]:
+	if names == null:
+		return []
+	return Js.dicts(Js.arr(names.record("ui", "stats"), "labels"))
+
+
+## A server stat value for display: critChance / critDmg are fractions (0.05 = 5 %),
+## aps has two decimals, the rest are whole numbers (items: 0.1 rounding).
+static func stat_value_text(key: String, v: float) -> String:
+	if key == "critChance" or key == "critDmg":
+		var pct: float = v * 100.0
+		return ("%d%%" % roundi(pct)) if is_equal_approx(pct, roundf(pct)) else "%.1f%%" % pct
+	if key == "aps":
+		return "%.2f" % v
+	return str(roundi(v)) if is_equal_approx(v, roundf(v)) else "%.1f" % v
+
+
+## "攻擊 11　防禦 3" from a server stats dict (ItemDto.stats / CharacterDto.derived), keys in
+## ui.json order; unknown keys last by name. "" when empty.
+static func stats_line(stats: Dictionary, names: ClientData, sep: String = "　") -> String:
+	var parts: Array[String] = []
+	for pair: Array in stat_pairs(stats, names):
+		parts.append("%s %s" % [pair[0], pair[1]])
+	return sep.join(parts)
+
+
+## [[label, value text], ...] in display order.
+static func stat_pairs(stats: Dictionary, names: ClientData) -> Array[Array]:
+	var out: Array[Array] = []
+	var seen: Dictionary = {}
+	for l: Dictionary in stat_labels(names):
+		var k: String = Js.s(l, "key")
+		if stats.has(k):
+			seen[k] = true
+			out.append([Js.s(l, "name", k), stat_value_text(k, Js.f(stats, k))])
+	var rest: Array[String] = []
+	for k: Variant in stats.keys():
+		if not seen.has(str(k)):
+			rest.append(str(k))
+	rest.sort()
+	for k: String in rest:
+		out.append([k, stat_value_text(k, Js.f(stats, k))])
 	return out
 
 

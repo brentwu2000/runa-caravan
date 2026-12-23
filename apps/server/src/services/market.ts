@@ -21,6 +21,7 @@
 import { recordGold } from './economy.js';
 import { randomUUID } from 'node:crypto';
 import {
+  itemDisplayStats,
   itemListRefusal,
   marketFee,
   marketPriceRange,
@@ -109,6 +110,14 @@ export class MarketService {
     return this.deps.data.online.market;
   }
 
+  /** Listing snapshot as an ItemDto; stats recomputed from the current data (older
+   *  snapshots have none). */
+  private snapshotItem(snapshot: unknown): ItemDto {
+    const dto = snapshot as ItemDto;
+    const it = { baseId: dto.baseId, slot: dto.slot, refine: dto.refine };
+    return { ...dto, stats: itemDisplayStats(this.deps.data, it) };
+  }
+
   toDto(row: ListingWithSeller, viewerId: string): ListingDto {
     const price = Number(row.price);
     const fee = Number(row.fee);
@@ -117,7 +126,7 @@ export class MarketService {
       kind: row.kind,
       goodsId: row.goodsId,
       quantity: row.quantity,
-      item: row.kind === 'item' ? (row.snapshot as unknown as ItemDto) : null,
+      item: row.kind === 'item' ? this.snapshotItem(row.snapshot) : null,
       price,
       fee,
       net: price - fee,
@@ -522,7 +531,7 @@ export class MarketService {
           slot: rec.item.slot,
           rarity: rec.item.rarity ?? 'common',
           ilvl: rec.item.ilvl ?? 1,
-          snapshot: toItemDto(moved) as unknown as Prisma.InputJsonValue,
+          snapshot: toItemDto(this.deps.data, moved) as unknown as Prisma.InputJsonValue,
           priceKey: r.key,
         };
       } else {
@@ -618,7 +627,7 @@ export class MarketService {
       const res = {
         ...back.state,
         listing: this.toDto(updated, accountId),
-        item: back.item === null ? null : toItemDto(back.item),
+        item: back.item === null ? null : toItemDto(this.deps.data, back.item),
       };
       await idem?.storeInTx(tx, 200, res);
       return res;
@@ -701,7 +710,7 @@ export class MarketService {
       const res = {
         ...buyerState,
         listing: this.toDto(updated, accountId),
-        item: item === null ? null : toItemDto(item),
+        item: item === null ? null : toItemDto(this.deps.data, item),
         boughtToday: bought + 1,
       };
       await idem?.storeInTx(tx, 200, res);

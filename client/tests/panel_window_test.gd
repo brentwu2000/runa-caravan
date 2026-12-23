@@ -166,3 +166,26 @@ func _body(i: int) -> Dictionary:
 	var text: String = fake.calls[i]["body"]
 	var v: Variant = Js.parse(text)
 	return v if v is Dictionary else {}
+
+
+func test_switching_tabs_clears_an_error_but_keeps_a_success() -> void:
+	panel.select_tab("guild")
+	panel.show_status("公會名稱已被使用", false)
+	panel.select_tab("market")
+	assert_str(panel.status_text).is_empty()
+	assert_bool(panel.status_ok).is_true()
+	panel.show_status("已上架", true)
+	panel.select_tab("bag")
+	assert_str(panel.status_text).is_equal("已上架")
+
+
+func test_unspent_points_mark_the_tabs_and_the_goal_line() -> void:
+	# every fixture member has attribute and skill points; turn automatic allocation off
+	panel.model.auto_build = false
+	panel.refresh_all()
+	assert_str(panel.tabs.get_tab_title(PanelWindow.TAB_NAMES.find("equip"))).is_equal("裝備與屬性 ●")
+	assert_str(panel.tabs.get_tab_title(PanelWindow.TAB_NAMES.find("skills"))).is_equal("技能與符文 ●")
+	assert_str(panel.goal_label.text).contains("分配隊員的屬性")
+	panel.model.auto_build = true
+	panel.refresh_all()
+	assert_str(panel.tabs.get_tab_title(PanelWindow.TAB_NAMES.find("equip"))).is_equal("裝備與屬性")

@@ -99,7 +99,8 @@ static func _member_levels_line(ml: Array[Dictionary], names: ClientData, party:
 
 
 ## `names` resolves display names (may be null: ids are shown); `party`: see level_line().
-static func lines(summary: Dictionary, names: ClientData = null, party: Array[Dictionary] = []) -> Array[String]:
+## `bag`: {count, capacity, destroyed} from the settle response's state (server numbers).
+static func lines(summary: Dictionary, names: ClientData = null, party: Array[Dictionary] = [], bag: Dictionary = {}) -> Array[String]:
 	var out: Array[String] = []
 	out.append("離線 %s" % duration_text(Js.f(summary, "dtSec")))
 	var discarded: float = Js.f(summary, "discardedSec")
@@ -140,17 +141,29 @@ static func lines(summary: Dictionary, names: ClientData = null, party: Array[Di
 		out.append("%s裝備 ×%d（%s）" % [RARITY_NAMES.get(r, r), dropped, "、".join(parts)])
 	var cards: Array[String] = Js.strings(Js.arr(summary, "cards"))
 	if not cards.is_empty():
+		# one entry per card kind with its count; "（新）" once, for a first-ever card
 		var new_cards: Array[String] = Js.strings(Js.arr(summary, "newCards"))
-		var shown: Array[String] = []
+		var count: Dictionary = {}
+		var order: Array[String] = []
 		for id: String in cards:
+			if not count.has(id):
+				order.append(id)
+			count[id] = Js.i(count, id) + 1
+		var shown: Array[String] = []
+		for id: String in order:
 			var nm: String = names.name_of("cards", id) if names != null else id
-			shown.append(nm + ("（新）" if new_cards.has(id) else ""))
+			var n: int = Js.i(count, id)
+			shown.append(nm + (" ×%d" % n if n > 1 else "") + ("（新）" if new_cards.has(id) else ""))
 		out.append("魂卡 ×%d：%s" % [cards.size(), "、".join(shown)])
 	var runes: int = Js.arr(summary, "runes").size()
 	if runes > 0:
 		out.append("符文 ×%d" % runes)
 	if Js.f(summary, "materials") > 0.0:
 		out.append("精煉材料 ×%d" % Js.i(summary, "materials"))
+	var salvaged: int = Js.i(summary, "bagFullSalvaged") if summary.has("bagFullSalvaged") else -1
+	var full: String = ProgressModel.bag_full_text(Js.i(bag, "count"), Js.i(bag, "capacity"), Js.i(bag, "destroyed"), salvaged)
+	if not full.is_empty():
+		out.append(full)
 	if out.size() == 3 and Js.i(summary, "kills") == 0:
 		out.append("這段時間旅團沒有收穫。")
 	return out

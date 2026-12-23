@@ -12,6 +12,7 @@ interface Item {
   identified: boolean;
   bound: boolean;
   refine: number;
+  stats: Record<string, number>;
   sockets: number;
   cards: { id: string; gold?: boolean }[];
   affixes?: { id: string; value: number; tier: number }[];
@@ -123,6 +124,8 @@ describe('POST /v1/items/refine', () => {
     // +1 is 100 %: 1 ore, 200 × 1² × (1/10 + 1) = 220 gold
     expect(f).toMatchObject({ success: true, from: 0, to: 1, cost: { ore: 1, gold: 220 } });
     expect(f.item.refine).toBe(1);
+    // sword_1 atk 11 × (1 + 1 × weaponPerLevel 0.04) = 11.44 -> 11.4
+    expect(f.item.stats).toEqual({ atk: 11.4 });
     expect(f.gold).toBe(50_000_000 - 220);
     expect(f.materials['refine_ore']).toBe(1999);
 

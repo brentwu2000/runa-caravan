@@ -82,9 +82,18 @@ var _defeated: Array[String] = []
 var _goal_text: String = ""
 var _retreat_key: String = ""
 var _badge_label: Label
+var _bag_full_noted: bool = false
+## Strip notices wait until this local ms (an MVP playback and its result banner).
+var _toast_block_until_ms: int = 0
+var _toast_queue: Array[Array] = []
+## Stored items the last settlement's full-bag rule destroyed (journal line).
+var _last_destroyed: int = 0
 const TOAST_OK: Color = Color("8fdc6a")
 const TOAST_WARN: Color = Color("ffb35c")
 const TOAST_ERROR: Color = Color("ff7a6b")
+## The stage's MVP result banner is gone by script end + this (stage.gd timings); the
+## strip's own notes come after it, never on top of it.
+const STAGE_RESULT_MS: int = Stage.MVP_END_DELAY_MS + Stage.BANNER_MS + Stage.BANNER_FADE_MS + 100
 
 
 func _ready() -> void:
@@ -582,7 +591,24 @@ func _show_settled(response: Dictionary) -> void:
 	if not _progress.is_empty():
 		_progress = ProgressModel.merge_settle(_progress, response)
 	_note_retreat(Js.dict(response, "summary"))
+	var sm: Dictionary = Js.dict(response, "summary")
+	_note_bag(Js.arr(st, "destroyedItemIds").size(), Js.i(sm, "bagFullSalvaged", -1) if sm.has("bagFullSalvaged") else -1)
 	_refresh_progress()
+
+
+## Full bag (server's bagCount / bagCapacity, full-bag salvage in destroyedItemIds): a strip
+## notice when it becomes full or the rule destroyed stored items; the journal says it too.
+func _note_bag(destroyed: int, salvaged: int = -1) -> void:
+	_last_destroyed = destroyed
+	var text: String = ProgressModel.bag_full_text(Js.i(_progress, "bagCount"), Js.i(_progress, "bagCapacity"), destroyed, salvaged)
+	# once per full episode: until the bag is below capacity again (the journal still
+	# lists every offline settlement's line)
+	var full: bool = not text.is_empty()
+	if full and not _bag_full_noted:
+		_show_toast(text, TOAST_WARN)
+	var cap: int = Js.i(_progress, "bagCapacity")
+	var at_cap: bool = cap > 0 and Js.i(_progress, "bagCount") >= cap
+	_bag_full_noted = at_cap or (full and cap <= 0)
 
 
 ## GDD 5.5: the server moved the party back along the unlock chain. Shown once per change
@@ -620,7 +646,8 @@ func _refresh_progress() -> void:
 func _on_journal(summary: Dictionary) -> void:
 	var j: JournalWindow = JournalWindow.new()
 	add_child(j)
-	j.show_summary(summary, data, ui_scale, Js.dicts(Js.arr(_progress, "party")))
+	var bag: Dictionary = {"count": Js.i(_progress, "bagCount"), "capacity": Js.i(_progress, "bagCapacity"), "destroyed": _last_destroyed}
+	j.show_summary(summary, data, ui_scale, Js.dicts(Js.arr(_progress, "party")), bag)
 	_show_centered(j)
 
 
@@ -672,20 +699,35 @@ func _on_play_attempt(attempt: Dictionary) -> void:
 	var demo: String = Js.s(ProgressModel.demo_mvp(data), "mvpId")
 	var id: String = Js.s(attempt, "mvpId")
 	var first_clear: bool = Js.b(attempt, "killed") and id == demo and not _defeated.has(id)
+	var outcome: Dictionary = ProgressModel.attempt_outcome(attempt, data, _progress, first_clear)
+	mvp.outcomes[Js.s(attempt, "eventId")] = outcome
+	# nothing on the strip may give the result away before the playback reveals it: the
+	# defeated record (next goal) and the note wait until the stage's MVP window ends
+	# (script end + the stage's result banner)
+	var window_ms: int = _block_toasts_for(attempt)
+	get_tree().create_timer(window_ms / 1000.0).timeout.connect(_reveal_attempt.bind(attempt, outcome))
+
+
+## After the playback: record a defeat, refresh the goal, and add what the stage's
+## result banner does not say (demo complete; why the fight was lost and what to do).
+func _reveal_attempt(attempt: Dictionary, outcome: Dictionary) -> void:
+	var id: String = Js.s(attempt, "mvpId")
 	if Js.b(attempt, "killed") and not _defeated.has(id):
 		_defeated.append(id)
 		ProgressModel.save_defeated(_account_id, _defeated)
 		if _panel != null and is_instance_valid(_panel):
 			_panel.defeated_mvps = _defeated.duplicate()
-	var outcome: Dictionary = ProgressModel.attempt_outcome(attempt, data, _progress, first_clear)
-	mvp.outcomes[Js.s(attempt, "eventId")] = outcome
-	# the strip tells the result when its playback ends (the script's last event)
-	var last_ms: int = 0
-	for e: Dictionary in Js.dicts(Js.arr(attempt, "script")):
-		last_ms = maxi(last_ms, Js.i(e, "tMs"))
-	get_tree().create_timer(last_ms / 1000.0 + 0.5).timeout.connect(func() -> void:
-		_show_toast(Js.s(outcome, "text"), TOAST_OK if Js.b(outcome, "ok") else TOAST_ERROR)
-		_refresh_progress())
+			_panel.refresh_all()
+	var note: String = Js.s(outcome, "note")
+	if not note.is_empty():
+		# the result first, then whatever waited behind the banner; if another playback
+		# started meanwhile, its block stands and the note waits at the head of the queue
+		var color: Color = TOAST_OK if Js.b(outcome, "ok") else TOAST_ERROR
+		if Time.get_ticks_msec() < _toast_block_until_ms:
+			_toast_queue.push_front([note, color])
+		else:
+			_put_toast(note, color)
+	_refresh_progress()
 
 
 ## A guild boss attack plays like an MVP attempt: the boss comes from the script's spawn.
@@ -698,7 +740,23 @@ func _on_play_guild_boss(attack: Dictionary) -> void:
 			break
 	a["mvpId"] = boss
 	var title: String = "公會 Boss：「%s」%s" % [data.name_of("monsters", boss), "（強化版）" if Js.b(attack, "enhanced") else ""]
+	_block_toasts_for(attack)  # the guild boss result has no deferred reveal
 	_stage.play_mvp(a, title, GuildModel.attack_text(attack))
+
+
+## Strip notices wait until a playback's script and result banner have ended; a later
+## playback only ever extends the block. Returns the playback window in ms.
+func _block_toasts_for(playback: Dictionary) -> int:
+	var last_ms: int = 0
+	for e: Dictionary in Js.dicts(Js.arr(playback, "script")):
+		last_ms = maxi(last_ms, Js.i(e, "tMs"))
+	var window_ms: int = last_ms + STAGE_RESULT_MS
+	_toast_block_until_ms = maxi(_toast_block_until_ms, Time.get_ticks_msec() + window_ms)
+	# a notice already up would sit over the fight and its result: it waits too
+	if _toast.visible:
+		_toast.visible = false
+		_toast_queue.push_front([_toast_label.text, _toast_label.get_theme_color("font_color")])
+	return window_ms
 
 
 func _unlocked() -> Array[String]:
@@ -747,6 +805,17 @@ func _update_mvp_row() -> void:
 ## seconds (a fixed toast, not the scrolling marquee; the full text is in the tooltip and
 ## the market page).
 func _show_toast(text: String, color: Color = TOAST_OK) -> void:
+	# during an MVP playback (until its result banner is gone) notices wait their turn
+	if Time.get_ticks_msec() < _toast_block_until_ms:
+		for q: Array in _toast_queue:
+			if str(q[0]) == text:
+				return
+		_toast_queue.append([text, color])
+		return
+	_put_toast(text, color)
+
+
+func _put_toast(text: String, color: Color) -> void:
 	_toast_label.add_theme_color_override("font_color", color)
 	_toast.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.05, 0.1, 0.85), color, 1, 3))
 	_toast_label.text = text
@@ -777,10 +846,15 @@ func _process(delta: float) -> void:
 	if target != _fps:
 		_fps = target
 		Engine.max_fps = target
+	_stage.set_held(_panel != null and is_instance_valid(_panel))
 	if online != null:
 		_update_marquee()
 		if _toast.visible and Time.get_ticks_msec() >= _toast_until_ms:
 			_toast.visible = false
+		if not _toast.visible and not _toast_queue.is_empty() and Time.get_ticks_msec() >= _toast_block_until_ms:
+			var q: Array = _toast_queue.pop_front()
+			var qc: Color = q[1]
+			_put_toast(str(q[0]), qc)
 		_mvp_tick += delta
 		if _mvp_tick >= 0.5:
 			_mvp_tick = 0.0

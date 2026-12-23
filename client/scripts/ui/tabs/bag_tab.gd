@@ -22,7 +22,7 @@ func _build() -> void:
 	var h: HBoxContainer = HBoxContainer.new()
 	add_child(h)
 	var left: VBoxContainer = VBoxContainer.new()
-	left.custom_minimum_size = Vector2(360, 0)
+	left.custom_minimum_size = Vector2(300, 0)
 	h.add_child(left)
 	_count_label = UiTheme.label("", 14, UiTheme.ACCENT)
 	left.add_child(_count_label)
@@ -34,11 +34,11 @@ func _build() -> void:
 	left.add_child(list)
 
 	var mid: VBoxContainer = VBoxContainer.new()
-	mid.custom_minimum_size = Vector2(330, 0)
+	mid.custom_minimum_size = Vector2(310, 0)
 	h.add_child(mid)
 	var sec: VBoxContainer = UiTheme.section(mid, "物品資訊")
 	detail = RichTextLabel.new()
-	detail.custom_minimum_size = Vector2(300, 190)
+	detail.custom_minimum_size = Vector2(290, 190)
 	detail.fit_content = false
 	sec.add_child(detail)
 	var act: VBoxContainer = UiTheme.section(mid, "操作")
@@ -291,7 +291,9 @@ func _draw_filter() -> void:
 		filter_box.add_child(box)
 		var v: VBoxContainer = VBoxContainer.new()
 		box.add_child(v)
-		var l1: HBoxContainer = HBoxContainer.new()
+		# flow rows: the filter column is what is left of 1280 px after the list and the
+		# item column, so a rule wraps instead of widening the panel
+		var l1: HFlowContainer = HFlowContainer.new()
 		v.add_child(l1)
 		l1.add_child(UiTheme.label("%d." % (i + 1), 13, UiTheme.ACCENT))
 		l1.add_child(option(ops, op_labels, Js.s(row, "rarity_op"), func(val: String) -> void: set_rule_field(idx, "rarity_op", val)))
@@ -299,7 +301,7 @@ func _draw_filter() -> void:
 		l1.add_child(option(slots, slot_labels, Js.s(row, "slot"), func(val: String) -> void: set_rule_field(idx, "slot", val)))
 		l1.add_child(UiTheme.label("→", 13))
 		l1.add_child(option(acts, act_labels, Js.s(row, "action"), func(val: String) -> void: set_rule_field(idx, "action", val)))
-		var l2: HBoxContainer = HBoxContainer.new()
+		var l2: HFlowContainer = HFlowContainer.new()
 		v.add_child(l2)
 		l2.add_child(option(classes, class_labels, Js.s(row, "class_id"), func(val: String) -> void: set_rule_field(idx, "class_id", val)))
 		l2.add_child(UiTheme.label("孔 ≥", 12))
@@ -312,6 +314,7 @@ func _draw_filter() -> void:
 		var aff: OptionButton = option(affixes, affix_labels, Js.s(row, "affix"), func(val: String) -> void: set_rule_field(idx, "affix", val))
 		aff.custom_minimum_size = Vector2(120, 0)
 		aff.clip_text = true
+		aff.fit_to_longest_item = false
 		l2.add_child(aff)
 		l2.add_child(UiTheme.button("↑", func() -> void: move_rule(idx, -1)))
 		l2.add_child(UiTheme.button("↓", func() -> void: move_rule(idx, 1)))

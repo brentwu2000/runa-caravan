@@ -51,6 +51,22 @@ describe('export-client-data', () => {
         equipmentRarities: ['magic', 'rare'],
         maxQuantity: 999,
       },
+      {
+        id: 'stats',
+        labels: [
+          { key: 'maxHp', name: '生命' },
+          { key: 'maxMp', name: '魔力' },
+          { key: 'atk', name: '攻擊' },
+          { key: 'matk', name: '魔攻' },
+          { key: 'def', name: '防禦' },
+          { key: 'mdef', name: '魔防' },
+          { key: 'aps', name: '攻速' },
+          { key: 'hit', name: '命中' },
+          { key: 'flee', name: '迴避' },
+          { key: 'critChance', name: '暴擊率' },
+          { key: 'critDmg', name: '暴擊傷害' },
+        ],
+      },
     ]);
   });
 

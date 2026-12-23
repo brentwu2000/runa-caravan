@@ -123,6 +123,9 @@ export interface SettleSummary {
   extraLootRolls: number;
   /** True when the bulk (binomial) loot path was used. */
   bulk: boolean;
+  /** Items salvaged by the full-bag rule (GDD 9.7), not by the filter: new drops that did
+   *  not fit plus bag items / earlier drops pushed out to make room. */
+  bagFullSalvaged: number;
 }
 
 export interface SettleResult {
@@ -345,9 +348,11 @@ export function settle(data: GameData, input: SettleInput): SettleResult {
   let sellGoldTotal = 0;
   const rules = st.filterRules;
   const cap = st.bagCapacity;
+  let bagFullSalvaged = 0;
   const displace = (index: number): void => {
     const [victim] = bag.splice(index, 1);
     if (victim === undefined) return;
+    bagFullSalvaged += 1;
     if (victim.origin >= 0) destroyed.push(victim.item);
     else if (victim.outcome !== undefined) {
       const c = countOf(victim.outcome.item.rarity);
@@ -375,8 +380,10 @@ export function settle(data: GameData, input: SettleInput): SettleResult {
       if (res.displacedIndex !== null) displace(res.displacedIndex);
       bag.push({ item, origin: -1, outcome });
       c.kept += 1;
-    } else if (res.action === 'salvage') c.salvaged += 1;
-    else c.sold += 1;
+    } else if (res.action === 'salvage') {
+      c.salvaged += 1;
+      if (res.fullBag) bagFullSalvaged += 1;
+    } else c.sold += 1;
   };
   for (const { idx, drop } of rolled) if (drop.kind === 'item') pickup(drop.item, idx);
   for (const low of bulkLow) {
@@ -406,6 +413,7 @@ export function settle(data: GameData, input: SettleInput): SettleResult {
         if (victim < 0) {
           c.dropped += left;
           c.salvaged += left;
+          bagFullSalvaged += left;
           ore += left * salvageOre(data, probe);
           break;
         }
@@ -462,6 +470,7 @@ export function settle(data: GameData, input: SettleInput): SettleResult {
     legendaries,
     extraLootRolls: extraRolls,
     bulk,
+    bagFullSalvaged,
   };
 
   const kept = bag.flatMap((b) => (b.origin < 0 && b.outcome !== undefined ? [b.outcome] : []));

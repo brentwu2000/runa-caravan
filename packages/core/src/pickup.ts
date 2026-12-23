@@ -86,6 +86,9 @@ export interface PickupResult {
   /** Ore and gold to credit (from the incoming item and / or the displaced one). */
   ore: number;
   gold: number;
+  /** True when the full-bag rule salvaged an item (the incoming one or the displaced one),
+   *  as opposed to the filter's own salvage. */
+  fullBag: boolean;
 }
 
 /** Applies the filter, then the full-bag rule when the item is kept and the bag is full. */
@@ -98,17 +101,30 @@ export function pickupItem(
 ): PickupResult {
   const action = evaluateFilter(rules, item, data);
   if (action === 'salvage') {
-    return { action, displacedIndex: null, ore: salvageOre(data, item), gold: 0 };
+    return { action, displacedIndex: null, ore: salvageOre(data, item), gold: 0, fullBag: false };
   }
   if (action === 'sell')
-    return { action, displacedIndex: null, ore: 0, gold: sellGold(data, item) };
-  if (bag.length < capacity) return { action, displacedIndex: null, ore: 0, gold: 0 };
+    return { action, displacedIndex: null, ore: 0, gold: sellGold(data, item), fullBag: false };
+  if (bag.length < capacity)
+    return { action, displacedIndex: null, ore: 0, gold: 0, fullBag: false };
   const victim = fullBagVictim(data, bag, item);
   const displaced = bag[victim];
   if (displaced === undefined) {
-    return { action: 'salvage', displacedIndex: null, ore: salvageOre(data, item), gold: 0 };
+    return {
+      action: 'salvage',
+      displacedIndex: null,
+      ore: salvageOre(data, item),
+      gold: 0,
+      fullBag: true,
+    };
   }
-  return { action: 'keep', displacedIndex: victim, ore: salvageOre(data, displaced), gold: 0 };
+  return {
+    action: 'keep',
+    displacedIndex: victim,
+    ore: salvageOre(data, displaced),
+    gold: 0,
+    fullBag: true,
+  };
 }
 
 /** The class and its ancestors (advanced classes use their base class's gear). */

@@ -25,6 +25,8 @@ static func state_from_me(me: Dictionary) -> Dictionary:
 		"unlockedMaps": Js.strings(Js.arr(p, "unlockedMaps")),
 		"mapId": Js.s(p, "mapId"),
 		"autoBuild": Js.b(p, "autoBuild"),
+		"bagCount": Js.arr(me, "bag").size(),
+		"bagCapacity": Js.i(p, "bagCapacity"),
 	}
 
 
@@ -43,6 +45,8 @@ static func merge_settle(state: Dictionary, response: Dictionary) -> Dictionary:
 		out["unlockedMaps"] = Js.strings(Js.arr(st, "unlockedMaps"))
 	if st.has("mapId"):
 		out["mapId"] = Js.s(st, "mapId")
+	if st.has("bagCount"):
+		out["bagCount"] = Js.i(st, "bagCount")
 	return out
 
 
@@ -54,6 +58,8 @@ static func state_from_panel(m: PanelModel) -> Dictionary:
 		"unlockedMaps": m.unlocked_maps.duplicate(),
 		"mapId": m.map_id,
 		"autoBuild": m.auto_build,
+		"bagCount": m.bag.size(),
+		"bagCapacity": m.bag_capacity,
 	}
 
 
@@ -202,7 +208,8 @@ static func retreat_key(summary: Dictionary) -> String:
 	return "%s>%s" % [Js.s(summary, "requestedMapId"), Js.s(summary, "mapId")]
 
 
-## {"ok": killed, "text": ...} for a finished MVP attempt (the server's result).
+## {"ok": killed, "text": full line, "note": the part the stage's result banner (MvpModel
+## result_text: time, damage, drops) does not already say; "" = nothing to add}.
 ## `first_clear`: the demo MVP fell for the first time on this account.
 static func attempt_outcome(attempt: Dictionary, names: ClientData, state: Dictionary, first_clear: bool) -> Dictionary:
 	var id: String = Js.s(attempt, "mvpId")
@@ -211,12 +218,32 @@ static func attempt_outcome(attempt: Dictionary, names: ClientData, state: Dicti
 		var t: String = "擊倒 MVP「%s」！（%.1f 秒）" % [n, Js.f(attempt, "seconds")]
 		if Js.b(attempt, "firstKill"):
 			t += "　全服首殺！"
+		var note: String = ""
 		if first_clear:
-			t += "　試玩目標完成，感謝遊玩！"
-		return {"ok": true, "text": t}
+			note = "試玩目標完成，感謝遊玩！"
+			t += "　" + note
+		return {"ok": true, "text": t, "note": note}
 	var why: String = "隊伍全滅" if Js.b(attempt, "wiped") else "%.0f 秒內沒能擊倒（時間到）" % Js.f(attempt, "seconds")
 	var tip: String = "先分配屬性 / 技能點數" if needs_allocation(state) else "換上更好的裝備、轉職或多升幾級"
-	return {"ok": false, "text": "挑戰「%s」失敗：%s。建議：%s。" % [n, why, tip]}
+	return {"ok": false, "text": "挑戰「%s」失敗：%s。建議：%s。" % [n, why, tip], "note": "失敗原因：%s。建議：%s。" % [why, tip]}
+
+
+# ------------------------------------------------------------------ bag
+
+## The bag is at capacity (server numbers: bagCount, bagCapacity); "" otherwise.
+## `destroyed`: stored items the server's full-bag rule salvaged in this settlement
+## (state.destroyedItemIds; fallback only); `salvaged`: summary.bagFullSalvaged, all items
+## the full-bag rule salvaged (drops and pushed-out bag items; -1 = older server).
+static func bag_full_text(bag_count: int, capacity: int, destroyed: int = 0, salvaged: int = -1) -> String:
+	if salvaged > 0:
+		# the server's count already includes stored items the full-bag rule pushed out
+		return "背包已滿，%d 件掉落已自動分解。記得整理背包。" % salvaged
+	if capacity <= 0 or (bag_count < capacity and destroyed <= 0):
+		return ""
+	var t2: String = "背包已滿（%d / %d），之後保留的掉落會自動分解" % [bag_count, capacity]
+	if destroyed > 0:
+		t2 += "；這次有 %d 件背包裝備被分解" % destroyed
+	return t2 + "。記得整理背包。"
 
 
 # ------------------------------------------------------------------ local record

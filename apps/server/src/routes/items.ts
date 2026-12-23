@@ -58,7 +58,7 @@ export function itemRoutes(app: FastifyInstance, ctx: AppContext): void {
     materials: Record<string, number>;
   } => ({
     stateVersion: w.stateVersion,
-    item: toItemDto(w.item),
+    item: toItemDto(ctx.data, w.item),
     gold: w.gold,
     materials: w.materials,
   });

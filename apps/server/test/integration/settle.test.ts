@@ -12,7 +12,11 @@ interface MeBody {
     mapId: string;
     lastSettledAt: number;
   };
-  party: { level: number; equipment: { id: string }[] }[];
+  party: {
+    level: number;
+    derived: Record<string, number>;
+    equipment: { id: string; stats: Record<string, number> }[];
+  }[];
   bag: { id: string }[];
 }
 
@@ -26,6 +30,7 @@ interface SettleBody {
     drops: { id: string }[];
     fallback: boolean;
     retreat?: { fromMapId: string; toMapId: string; reason?: string };
+    bagFullSalvaged: number;
   };
   state: {
     stateVersion: number;
@@ -69,6 +74,13 @@ describe('POST /v1/idle/settle', () => {
     expect(before.party).toHaveLength(3);
     expect(before.party.every((c) => c.level === 1 && c.equipment.length === 1)).toBe(true);
     expect(before.bag).toHaveLength(0);
+    // display values from core: starter sword_1 atk 11; per-member derived stats
+    expect(before.party.every((c) => c.equipment[0]?.stats['atk'] === 11)).toBe(true);
+    for (const c of before.party) {
+      expect(c.derived['maxHp']).toBeGreaterThan(0);
+      expect(c.derived['atk']).toBeGreaterThanOrEqual(11);
+      expect(Object.keys(c.derived)).toContain('critChance');
+    }
     expect(before.player.stateVersion).toBe(0);
 
     const tooSoon = await call(t, s, 'POST', '/v1/idle/settle');
@@ -120,6 +132,20 @@ describe('POST /v1/idle/settle', () => {
     expect(body.summary.retreat?.toMapId).toBe(body.state.mapId);
     expect(body.state.mapId).not.toBe('mossgrove_1');
     expect(body.summary.retreat?.reason).toMatch(/^(low_damage|burst_death|resist_gap)$/);
+  });
+
+  it('counts drops salvaged because the bag was full (bagFullSalvaged)', async () => {
+    const s = await guest(t);
+    await t.db.player.update({
+      where: { accountId: s.accountId },
+      data: { filterRules: [], bagCapacity: 1 },
+    });
+    t.clock.advance(2 * 3600);
+    const res = await call(t, s, 'POST', '/v1/idle/settle');
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json<SettleBody>();
+    expect(body.state.newItems.length).toBeLessThanOrEqual(1);
+    expect(body.summary.bagFullSalvaged).toBeGreaterThan(0);
   });
 
   it('dt is capped at 12 hours (server clock)', async () => {

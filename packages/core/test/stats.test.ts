@@ -7,7 +7,10 @@ import {
   collectEffects,
   computeStats,
   createCharacter,
+  displayStats,
   gearBase,
+  itemDisplayStats,
+  itemStats,
   promote,
   scaleEffect,
   setRunes,
@@ -231,6 +234,40 @@ describe('threshold passives (GDD 2.3)', () => {
     expect(stat(computeStats(ch, data, { hpFrac: 0.3 }).stats, 'hpRegenPct')).toBe(0);
     expect(stat(computeStats(ch, data, { hpFrac: 0.5 }).stats, 'hpRegenPct')).toBe(0);
     expect(stat(computeStats(ch, data).stats, 'hpRegenPct')).toBe(0); // default hpFrac 1
+  });
+});
+
+describe('item and member display stats', () => {
+  it('itemStats = one item of gearBase; display copy drops zeros and rounds to 0.1', () => {
+    const staff = { slot: 'weapon' as const, baseId: 'staff_10', refine: 1 };
+    expect(itemStats(data, staff).matk).toBeCloseTo(35.36, 6);
+    expect(itemDisplayStats(data, staff)).toEqual({ atk: 10.4, matk: 35.4 });
+    const body = { slot: 'body' as const, def: 20, mdef: 4, refine: 1 };
+    const ch = createCharacter(data);
+    ch.equipment.body = body;
+    expect(itemStats(data, body)).toEqual(gearBase(ch, data));
+  });
+
+  it('displayStats rounds computeStats (ints; aps / crit to 0.01)', () => {
+    const ch = guard();
+    const full = computeStats(ch, data).stats;
+    const d = displayStats(ch, data);
+    expect(d.maxHp).toBe(Math.round(stat(full, 'maxHp')));
+    expect(d.atk).toBe(Math.round(stat(full, 'atk')));
+    expect(d.aps).toBe(Math.round(stat(full, 'aps') * 100) / 100);
+    expect(Object.keys(d)).toEqual([
+      'maxHp',
+      'maxMp',
+      'atk',
+      'matk',
+      'def',
+      'mdef',
+      'aps',
+      'hit',
+      'flee',
+      'critChance',
+      'critDmg',
+    ]);
   });
 });
 

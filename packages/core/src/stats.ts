@@ -101,22 +101,79 @@ function itemValue(data: GameData, item: ItemInstance, key: keyof GearBase): num
 }
 
 /**
- * Every slot's atk / matk / def / mdef is summed; the weapon's atk / matk get
- * × (1 + refine × weaponPerLevel), other slots' def × (1 + refine × armorPerLevel).
- * mdef is never refine-scaled (GDD 9.5).
+ * One item's atk / matk / def / mdef after refine (GDD 9.5): a weapon's atk / matk get
+ * × (1 + refine × weaponPerLevel), other slots' def × (1 + refine × armorPerLevel); mdef is
+ * never refine-scaled. Item level does not scale base stats (it picks affix tiers).
+ * `slot` = the slot it is (or would be) worn in, default the item's own slot.
  */
-export function gearBase(ch: Character, data: GameData): GearBase {
+export function itemStats(data: GameData, item: ItemInstance, slot: string = item.slot): GearBase {
   const { weaponPerLevel, armorPerLevel } = data.progression.refine;
+  const refine = item.refine ?? 0;
+  const isWeapon = slot === 'weapon';
+  const wmul = isWeapon ? 1 + refine * weaponPerLevel : 1;
+  const amul = isWeapon ? 1 : 1 + refine * armorPerLevel;
+  return {
+    atk: itemValue(data, item, 'atk') * wmul,
+    matk: itemValue(data, item, 'matk') * wmul,
+    def: itemValue(data, item, 'def') * amul,
+    mdef: itemValue(data, item, 'mdef'),
+  };
+}
+
+/** Every slot's itemStats summed. */
+export function gearBase(ch: Character, data: GameData): GearBase {
   const out: GearBase = { atk: 0, matk: 0, def: 0, mdef: 0 };
   for (const [slot, item] of Object.entries(ch.equipment)) {
-    const refine = item.refine ?? 0;
-    const isWeapon = slot === 'weapon';
-    const wmul = isWeapon ? 1 + refine * weaponPerLevel : 1;
-    const amul = isWeapon ? 1 : 1 + refine * armorPerLevel;
-    out.atk += itemValue(data, item, 'atk') * wmul;
-    out.matk += itemValue(data, item, 'matk') * wmul;
-    out.def += itemValue(data, item, 'def') * amul;
-    out.mdef += itemValue(data, item, 'mdef');
+    const s = itemStats(data, item, slot);
+    out.atk += s.atk;
+    out.matk += s.matk;
+    out.def += s.def;
+    out.mdef += s.mdef;
+  }
+  return out;
+}
+
+const round1 = (v: number): number => Math.round(v * 10) / 10;
+
+/** Display copy of itemStats: non-zero keys only, rounded to 0.1 (server DTOs). */
+export function itemDisplayStats(data: GameData, item: ItemInstance): Partial<GearBase> {
+  const out: Partial<GearBase> = {};
+  for (const [k, v] of Object.entries(itemStats(data, item)) as [keyof GearBase, number][]) {
+    const r = round1(v);
+    if (r !== 0) out[k] = r;
+  }
+  return out;
+}
+
+/** Derived stats the client shows per member (DISPLAY_STAT_KEYS order). */
+export const DISPLAY_STAT_KEYS = [
+  'maxHp',
+  'maxMp',
+  'atk',
+  'matk',
+  'def',
+  'mdef',
+  'aps',
+  'hit',
+  'flee',
+  'critChance',
+  'critDmg',
+] as const;
+export type DisplayStatKey = (typeof DISPLAY_STAT_KEYS)[number];
+
+/**
+ * computeStats of the member (no buffs) for display: maxHp / maxMp / atk / matk / def /
+ * mdef / hit / flee rounded to integers, aps / critChance / critDmg to 0.01.
+ */
+export function displayStats(ch: Character, data: GameData): Record<DisplayStatKey, number> {
+  const { stats } = computeStats(ch, data);
+  const out = {} as Record<DisplayStatKey, number>;
+  for (const k of DISPLAY_STAT_KEYS) {
+    const v = stats[k] ?? 0;
+    out[k] =
+      k === 'aps' || k === 'critChance' || k === 'critDmg'
+        ? Math.round(v * 100) / 100
+        : Math.round(v);
   }
   return out;
 }

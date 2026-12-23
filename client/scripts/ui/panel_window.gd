@@ -76,10 +76,15 @@ func _build() -> void:
 	top.add_child(gold_icon)
 	_header = UiTheme.label("", 14)
 	_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# the header and the status share the row; both trim (full text in the tooltip) so the
+	# "重新整理" button always stays inside 1280 px
+	_header.clip_text = true
+	_header.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_header.mouse_filter = Control.MOUSE_FILTER_PASS
 	top.add_child(_header)
 	_status = UiTheme.label("", 13, UiTheme.OK_COLOR)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_status.custom_minimum_size = Vector2(420, 0)
+	_status.custom_minimum_size = Vector2(380, 0)
 	_status.clip_text = true
 	# a long message keeps its start readable: trimmed on the right with an ellipsis,
 	# the full text in the tooltip
@@ -185,6 +190,7 @@ func refresh_all() -> void:
 		model.display_name, model.level, model.gold, ore,
 		names.name_of("maps", model.map_id), model.bag.size(), model.bag_capacity,
 	]
+	_header.tooltip_text = _header.text
 	_refresh_badges()
 	for k: String in pages.keys():
 		var p: PanelTab = pages[k]
