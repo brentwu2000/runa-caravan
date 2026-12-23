@@ -34,8 +34,10 @@ import { itemRoutes } from './routes/items.js';
 import { leaderboardRoutes } from './routes/leaderboards.js';
 import { meRoutes } from './routes/me.js';
 import { mvpRoutes } from './routes/mvp.js';
+import { nameRoutes } from './routes/name.js';
 import { warmLoadout } from './routes/warm.js';
 import { partyRoutes } from './routes/party.js';
+import { shopRoutes } from './routes/shop.js';
 import { simRoutes } from './routes/sim.js';
 import { wsRoutes } from './routes/ws.js';
 import { ChatService } from './services/chat.js';
@@ -309,6 +311,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   healthRoutes(app, ctx);
   authRoutes(app, ctx);
   meRoutes(app, ctx);
+  nameRoutes(app, ctx);
   idleRoutes(app, ctx);
   itemRoutes(app, ctx);
   partyRoutes(app, ctx);
@@ -320,6 +323,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   guildRoutes(app, ctx);
   marketRoutes(app, ctx);
   noticeRoutes(app, ctx);
+  shopRoutes(app, ctx);
   adminRoutes(app, ctx, deps.adminToken);
   wsRoutes(app, ctx);
   await app.ready();

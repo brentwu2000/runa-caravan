@@ -1,6 +1,7 @@
 import { ATTRIBUTES, SLOTS } from '@rune/core';
 import { z } from 'zod';
 import { CharacterDto, ItemDto, Uuid } from './common.schema.js';
+import { RespecDto } from './me.schema.js';
 
 const Id = z.string().min(1).max(64);
 
@@ -43,6 +44,8 @@ export const StatsResponse = z.strictObject({
   /** Gold paid for a reset (0 = the daily free one). */
   feeGold: z.number().int().min(0).optional(),
   autoBuild: z.boolean().optional(),
+  /** Respec status after the write (not on autoBuild). */
+  respec: RespecDto.optional(),
 });
 export type StatsResponse = z.infer<typeof StatsResponse>;
 
@@ -70,7 +73,10 @@ export const SkillsBody = z.discriminatedUnion('action', [
   }),
 ]);
 
-export const SkillsResponse = PartyResponse.extend({ feeGold: z.number().int().min(0) });
+export const SkillsResponse = PartyResponse.extend({
+  feeGold: z.number().int().min(0),
+  respec: RespecDto,
+});
 export type SkillsResponse = z.infer<typeof SkillsResponse>;
 
 export const ClassChangeBody = z.strictObject({ characterId: Uuid, classId: Id });
@@ -78,5 +84,8 @@ export const ClassChangeResponse = PartyResponse.extend({
   unequippedItemIds: z.array(Uuid),
   /** Class starter gear created by this change (online.account.classStarterItems). */
   grantedItemIds: z.array(Uuid),
+  /** The class change returned the member's attribute and skill points (free respec; with
+   *  auto build on they are already re-spread for the new class). */
+  pointsReset: z.boolean(),
 });
 export type ClassChangeResponse = z.infer<typeof ClassChangeResponse>;

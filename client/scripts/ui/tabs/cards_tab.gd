@@ -10,6 +10,8 @@ const CARD_SLOT_NAMES: Dictionary = {
 
 var grid: GridContainer
 var book_label: Label
+## Region pages (GDD 10): progress and completion bonus per region.
+var pages_box: VBoxContainer
 var detail: Label
 var target_box: HBoxContainer
 var gold_check: CheckBox
@@ -25,6 +27,9 @@ func _build() -> void:
 	book.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	book_label = UiTheme.label("", 13)
 	book.add_child(book_label)
+	pages_box = VBoxContainer.new()
+	pages_box.add_theme_constant_override("separation", 0)
+	book.add_child(pages_box)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -43,7 +48,10 @@ func _build() -> void:
 	sel.add_child(detail)
 	sel.add_child(UiTheme.button("合成金魂卡（3 張同名 → 1 張金卡）", func() -> void: fuse_selected()))
 	var sock: VBoxContainer = UiTheme.section(right, "插卡")
-	sock.add_child(UiTheme.label("插上後無法拔除；只能插在有空孔、部位相符的已鑑定裝備。", 11, UiTheme.TEXT_DIM))
+	var sock_note: Label = UiTheme.label("插在有空孔、部位相符的已鑑定裝備。取出需「抽魂鉗」（商店），裝備會毀掉。", 11, UiTheme.TEXT_DIM)
+	sock_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sock_note.custom_minimum_size = Vector2(200, 0)
+	sock.add_child(sock_note)
 	target_box = HBoxContainer.new()
 	sock.add_child(target_box)
 	gold_check = CheckBox.new()
@@ -80,8 +88,20 @@ func refresh() -> void:
 		b.pressed.connect(func() -> void: select_card(cid))
 		grid.add_child(b)
 	book_label.text = "已登錄 %d / %d" % [got, total]
+	_draw_pages()
 	_show_detail()
 	_draw_targets()
+
+
+## One line per region page: "麥浪平原 3 / 16　完成加成：經驗 +5%（收齊後生效）".
+func _draw_pages() -> void:
+	clear(pages_box)
+	for p: Dictionary in ProfileFormat.card_pages(panel.names, panel.model.cards):
+		var done: bool = Js.b(p, "done")
+		var l: Label = UiTheme.label(ProfileFormat.page_line(p), 12, UiTheme.ACCENT if done else UiTheme.TEXT_DIM)
+		l.tooltip_text = "收齊此區域的所有魂卡，全隊永久獲得加成"
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		pages_box.add_child(l)
 
 
 func _show_detail() -> void:

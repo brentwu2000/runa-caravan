@@ -1,10 +1,23 @@
 import { z } from 'zod';
 import { CardsDto, CharacterDto, ItemDto, Uuid } from './common.schema.js';
 
+export const RespecDto = z.strictObject({
+  freeLeft: z.number().int().min(0),
+  /** characterId -> gold of that member's next respec (0 while a free one is left). */
+  nextCost: z.record(z.string(), z.number().int().min(0)),
+});
+
 export const MeResponse = z.strictObject({
   serverTime: z.number().int(),
   dataVersion: z.string(),
-  account: z.strictObject({ id: Uuid, displayName: z.string() }),
+  account: z.strictObject({
+    id: Uuid,
+    displayName: z.string(),
+    /** Last rename (ms); null = still the auto-generated name (first rename is free). */
+    nameChangedAt: z.number().int().nullable(),
+    /** Earliest next rename via PATCH /v1/me/name (ms); 0 = allowed now. */
+    nextNameChangeAt: z.number().int(),
+  }),
   player: z.strictObject({
     level: z.number().int(),
     gold: z.number().int().min(0),
@@ -20,6 +33,8 @@ export const MeResponse = z.strictObject({
     autoBuild: z.boolean(),
     /** GDD 6.5 "go to the MVP when it appears" (POST /v1/idle/mvp-auto). */
     mvpAutoGo: z.boolean(),
+    /** GDD 2.4 respec: free resets left today and each member's next reset cost (gold). */
+    respec: RespecDto,
   }),
   party: z.array(CharacterDto.extend({ equipment: z.array(ItemDto) })),
   bag: z.array(ItemDto),

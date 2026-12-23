@@ -25,6 +25,7 @@ export type GoldSource =
   | 'market_buy'
   | 'market_sale'
   | 'market_fee'
+  | 'shop'
   | 'dev_grant';
 
 /** Gold moved between players (buyer -> seller): neither created nor destroyed. */

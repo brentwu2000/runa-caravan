@@ -71,6 +71,19 @@ export const SocketBody = z.discriminatedUnion('action', [
 export const SocketResponse = ItemWriteResponse.extend({ cards: CardsDto });
 export type SocketResponse = z.infer<typeof SocketResponse>;
 
+/** Soul pliers (GDD 10): the bag item is destroyed, its cards return to the loose pool. */
+export const ExtractCardsBody = z.strictObject({ itemId: Uuid });
+export const ExtractCardsResponse = z.strictObject({
+  stateVersion: z.number().int(),
+  destroyedItemId: Uuid,
+  /** Card ids taken out (a gold card appears once per card). */
+  extracted: z.array(z.string()),
+  /** The changed card records. */
+  cards: CardsDto,
+  materials: Materials,
+});
+export type ExtractCardsResponse = z.infer<typeof ExtractCardsResponse>;
+
 /** At most this many pickup filter rules (first match wins, GDD 9.7). */
 export const MAX_FILTER_RULES = 32;
 

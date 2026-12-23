@@ -5,6 +5,7 @@
 client
 docs
 tools
+!tools/ip_blocklist.txt
 deploy
 coverage
 **/*.tsbuildinfo

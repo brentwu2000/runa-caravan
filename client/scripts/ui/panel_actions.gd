@@ -136,6 +136,28 @@ func save_filter(rules: Array) -> ApiResponse:
 	return r
 
 
+## Soul pliers (GDD 10): the bag item is destroyed and its cards return to the pool.
+func extract_cards(item_id: String) -> ApiResponse:
+	var r: ApiResponse = await _run("POST", "/items/extract-cards", {"itemId": item_id}, false)
+	if r.is_ok():
+		model.apply_extract(r.body())
+	return r
+
+
+# ------------------------------------------------------------------ NPC shop (M13)
+
+## GET /shop: catalogue with today's remaining counts (read-only: the model does not change).
+func shop_catalogue() -> ApiResponse:
+	return await _run("GET", "/shop", null, false)
+
+
+func shop_buy(item_id: String, quantity: int) -> ApiResponse:
+	var r: ApiResponse = await _run("POST", "/shop/buy", {"itemId": item_id, "quantity": quantity}, false)
+	if r.is_ok():
+		model.apply_shop_buy(r.body())
+	return r
+
+
 func fuse(card_id: String) -> ApiResponse:
 	var r: ApiResponse = await _run("POST", "/cards/fuse", {"cardId": card_id})
 	if r.is_ok():
@@ -165,11 +187,20 @@ func change_map(map_id: String) -> ApiResponse:
 	return r
 
 
+## GDD 15.1 rename (no settle needed).
+func change_name(display_name: String) -> ApiResponse:
+	var r: ApiResponse = await _run("PATCH", "/me/name", {"displayName": display_name}, false)
+	if r.is_ok():
+		model.apply_display_name(r.body())
+	return r
+
+
 # ------------------------------------------------------------------ plumbing
 
 func _stats(body: Dictionary) -> ApiResponse:
 	var r: ApiResponse = await _run("POST", "/party/stats", body)
 	if r.is_ok():
+		model.apply_respec(r.body())
 		model.apply_stats(r.body())
 		confirmed.emit("stats", body)
 	return r
@@ -178,6 +209,7 @@ func _stats(body: Dictionary) -> ApiResponse:
 func _skills(body: Dictionary) -> ApiResponse:
 	var r: ApiResponse = await _run("POST", "/party/skills", body)
 	if r.is_ok():
+		model.apply_respec(r.body())
 		model.apply_party(r.body())
 	return r
 

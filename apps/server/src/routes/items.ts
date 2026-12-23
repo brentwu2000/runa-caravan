@@ -1,4 +1,4 @@
-// POST /v1/items/identify | refine | reforge | socket | salvage, PUT /v1/items/filter
+// POST /v1/items/identify | refine | reforge | socket | extract-cards | salvage, PUT /v1/items/filter
 // (ARCHITECTURE 3). Each write locks the players row, changes items only through
 // services/inventory.ts and bumps stateVersion; changing an equipped item needs a recent
 // settlement and re-warms the efficiency cache.
@@ -7,6 +7,7 @@ import type { AppContext } from '../context.js';
 import { withPlayerLocked, type LockedTx, type PlayerRow } from '../db/tx.js';
 import { route } from '../http.js';
 import {
+  extractItemCards,
   identify,
   refine,
   reforge,
@@ -14,9 +15,13 @@ import {
   setFilter,
   socket,
   type ItemWrite,
+  type RefineWrite,
 } from '../services/items.js';
+import { announceRefine, refineAnnounced } from '../services/announce.js';
 import { toItemDto } from './common.schema.js';
 import {
+  ExtractCardsBody,
+  ExtractCardsResponse,
   FilterBody,
   FilterResponse,
   IdentifyBody,
@@ -86,11 +91,12 @@ export function itemRoutes(app: FastifyInstance, ctx: AppContext): void {
     rateLimit: { max: 60, windowSec: 60 },
     body: RefineBody,
     response: RefineResponse,
-    handler: ({ accountId, body, idem }) =>
-      itemWrite(
+    handler: async ({ req, accountId, body, idem }) => {
+      let done: RefineWrite | undefined;
+      const res = await itemWrite(
         accountId,
         idem,
-        (tx, p) => refine(ctx.data, tx, accountId, p, body, ctx.now()),
+        async (tx, p) => (done = await refine(ctx.data, tx, accountId, p, body, ctx.now())),
         (w) =>
           RefineResponse.parse({
             ...base(w),
@@ -100,7 +106,14 @@ export function itemRoutes(app: FastifyInstance, ctx: AppContext): void {
             guardUsed: w.guardUsed,
             cost: w.cost,
           }),
-      ),
+      );
+      // committed: announce a +10 success on the system channel (GDD 15.5)
+      if (done !== undefined && refineAnnounced(ctx.data, done.from, done.to, done.success)) {
+        const deps = { db: ctx.db, data: ctx.data, chat: ctx.chat, log: req.log };
+        await announceRefine(deps, accountId, done.item.item, done.to);
+      }
+      return res;
+    },
   });
 
   route(app, ctx, {
@@ -133,6 +146,23 @@ export function itemRoutes(app: FastifyInstance, ctx: AppContext): void {
         (tx, p) => socket(ctx.data, tx, accountId, p, body, ctx.now()),
         (w) => SocketResponse.parse({ ...base(w), cards: w.cards }),
       ),
+  });
+
+  route(app, ctx, {
+    method: 'POST',
+    url: '/v1/items/extract-cards',
+    auth: true,
+    rateLimit: { max: 30, windowSec: 60 },
+    body: ExtractCardsBody,
+    response: ExtractCardsResponse,
+    handler: ({ accountId, body, idem }) =>
+      withPlayerLocked(ctx.db, accountId, async (tx, player) => {
+        const res = ExtractCardsResponse.parse(
+          await extractItemCards(ctx.data, tx, accountId, player, body.itemId),
+        );
+        await idem?.storeInTx(tx, 200, res);
+        return res;
+      }),
   });
 
   route(app, ctx, {

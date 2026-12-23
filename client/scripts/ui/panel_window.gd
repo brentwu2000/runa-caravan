@@ -1,13 +1,13 @@
 class_name PanelWindow
 extends Window
 ## Management panel (GDD 12: 1280x720, its own OS window). Tabs: bag, equipment & stats
-## (with class change), skills & runes, soul cards, smithy, maps, MVP, leaderboards, guild,
+## (with class change), skills & runes, soul cards, smithy, NPC shop, maps, MVP, leaderboards, guild,
 ## guild boss, market, chat (the last six use `online`, the main scene's Online node). Every change goes through
 ## PanelActions (the API); the pages redraw from PanelModel, so a failed action shows the
 ## localized error and the page returns to the server's state.
 
-const TAB_NAMES: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "maps", "mvp", "ranks", "guild", "gboss", "market", "chat"]
-const TAB_TITLES: Array[String] = ["背包", "裝備與屬性", "技能與符文", "魂卡", "鍛冶", "地圖", "MVP", "排行榜", "公會", "公會 Boss", "交易所", "聊天"]
+const TAB_NAMES: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "shop", "maps", "mvp", "ranks", "guild", "gboss", "market", "chat"]
+const TAB_TITLES: Array[String] = ["背包", "裝備與屬性", "技能與符文", "魂卡", "鍛冶", "商店", "地圖", "MVP", "排行榜", "公會", "公會 Boss", "交易所", "聊天"]
 
 var model: PanelModel
 var actions: PanelActions
@@ -29,6 +29,9 @@ var _header: Label
 var goal_label: Label
 var _busy_veil: ColorRect
 var _refresh_queued: bool = false
+## "改名" (GDD 15.1) and its dialog (built on first use).
+var rename_button: Button
+var name_dialog: NameDialog = null
 
 
 func setup(api: ApiClient, me: Dictionary, client_data: ClientData, library: ArtLibrary, ui_scale: float) -> void:
@@ -91,6 +94,8 @@ func _build() -> void:
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status.mouse_filter = Control.MOUSE_FILTER_PASS
 	top.add_child(_status)
+	rename_button = UiTheme.button("改名", func() -> void: open_rename())
+	top.add_child(rename_button)
 	top.add_child(UiTheme.button("重新整理", func() -> void: _load_me()))
 	goal_label = UiTheme.label("", 13, UiTheme.ACCENT)
 	goal_label.clip_text = true
@@ -101,7 +106,7 @@ func _build() -> void:
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(tabs)
 	var scripts: Array[PanelTab] = [
-		BagTab.new(), EquipTab.new(), SkillsTab.new(), CardsTab.new(), SmithyTab.new(), MapsTab.new(),
+		BagTab.new(), EquipTab.new(), SkillsTab.new(), CardsTab.new(), SmithyTab.new(), ShopTab.new(), MapsTab.new(),
 		MvpTab.new(), LeaderboardTab.new(), GuildTab.new(), GuildBossTab.new(), MarketTab.new(), ChatTab.new(),
 	]
 	for i: int in scripts.size():
@@ -189,10 +194,25 @@ func refresh_all() -> void:
 		names.name_of("maps", model.map_id), model.bag.size(), model.bag_capacity,
 	]
 	_header.tooltip_text = _header.text
+	rename_button.text = "改名" if model.name_chosen or not model.loaded else "改名（首次免費）"
+	rename_button.tooltip_text = "設定你的顯示名稱（2–12 字，每 30 天可改一次）"
 	_refresh_badges()
 	for k: String in pages.keys():
 		var p: PanelTab = pages[k]
 		p.refresh()
+
+
+## Opens the rename dialog (the first rename away from the automatic name is free).
+func open_rename() -> void:
+	if name_dialog == null:
+		name_dialog = NameDialog.new()
+		if online != null:
+			name_dialog.server_ms = func() -> int: return online.server_ms()
+		add_child(name_dialog)
+		name_dialog.setup(actions, names)
+		name_dialog.name_changed.connect(func(n: String) -> void: show_status("已改名為「%s」" % n, true))
+	name_dialog.refresh()
+	name_dialog.popup_centered()
 
 
 ## Unspent points (automatic allocation off): a mark on the two tabs and the goal line.

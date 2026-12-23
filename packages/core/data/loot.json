@@ -87,6 +87,9 @@
   "guardCost": {
     "guardStone": 1
   },
+  "extractCost": {
+    "cardTongs": 1
+  },
   "inventorySize": 60,
   "defaultFilter": [
     {

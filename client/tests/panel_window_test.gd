@@ -17,7 +17,7 @@ func before_test() -> void:
 
 
 func test_all_pages_build() -> void:
-	assert_int(panel.pages.size()).is_equal(12)
+	assert_int(panel.pages.size()).is_equal(13)
 	var market: MarketTab = panel.page("market")
 	assert_bool(market.results != null and market.view == "search").is_true()
 	# M10 pages build without a network (online == null) and say so

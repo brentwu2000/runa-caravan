@@ -847,6 +847,8 @@ export const LootConfig = z.strictObject({
   identifyScrollCost: z.record(z.string(), int.min(0)),
   /** Material id -> count spent when a guard stone saves a refine failure (GDD 9.5). */
   guardCost: z.record(z.string(), int.min(0)),
+  /** Material id -> count spent by soul-card extraction (抽魂鉗; GDD 10: destroys the item). */
+  extractCost: z.record(z.string(), int.min(0)),
   inventorySize: int.min(1),
   defaultFilter: z.array(FilterRule),
   maxDropsQueued: int.min(1),
@@ -996,7 +998,20 @@ export const OnlineConfig = z.strictObject({
     adminMuteMinutes: z.record(str, int.min(1)),
     /** Sensitive words: case-insensitive substring matches are replaced with '*'. */
     blocklist: z.array(z.string().min(1)),
+    /** System-channel announcement of a successful refine to at least this level (GDD 15.5). */
+    refineAnnounceLevel: int.min(1).optional(),
   }),
+  /**
+   * Player display names (GDD 15.1): length in code points; a change after the first one
+   * (the auto-generated name is replaced for free) waits changeCooldownDays.
+   */
+  displayName: z
+    .strictObject({
+      minLength: int.min(1),
+      maxLength: int.min(1),
+      changeCooldownDays: nonNeg,
+    })
+    .default({ minLength: 2, maxLength: 12, changeCooldownDays: 30 }),
   /** Marketplace (GDD 15.4): gold only; listings escrow the goods until sold / cancelled. */
   market: z.strictObject({
     /** Fee burned on every sale (gold sink), percent of the price, rounded up. */
@@ -1039,6 +1054,11 @@ export const OnlineConfig = z.strictObject({
     expiryCheckIntervalSec: z.number().positive(),
     expiryBatchSize: int.min(1),
     expiryRetrySec: z.number().positive(),
+  }),
+  /** NPC shop (旅團雜貨商, M13): materials sold for gold (a gold sink), each with a per-account
+   *  limit per Asia/Taipei day. Ids are players.materials keys (validated in data.ts). */
+  shop: z.strictObject({
+    items: z.array(z.strictObject({ id: str, price: int.min(1), dailyLimit: int.min(1) })),
   }),
   /** New account setup (server): party size, starting map, starter gear equipped on everyone. */
   account: z.strictObject({

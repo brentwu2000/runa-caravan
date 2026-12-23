@@ -396,10 +396,21 @@ export function checkReferences(
       ...Object.keys(loot.socketCost),
       ...Object.keys(loot.identifyScrollCost),
       ...Object.keys(loot.guardCost),
+      ...Object.keys(loot.extractCost),
       ...(gb?.weeklyRewards.flatMap((w) => Object.keys(w.materials)) ?? []),
     ]);
     for (const id of Object.keys(market.materials)) {
       if (!known.has(id)) err(`market.materials.${id}`, `unknown material '${id}' (online)`);
+    }
+    // the NPC shop sells known materials, each once, never the guild currency
+    const seen = new Set<string>();
+    for (const { id } of configs.online?.shop.items ?? []) {
+      if (!known.has(id)) err(`shop.items.${id}`, `unknown material '${id}' (online)`);
+      if (seen.has(id)) err(`shop.items.${id}`, 'listed twice (online)');
+      if (guild !== undefined && id === guild.coinMaterialId) {
+        err(`shop.items.${id}`, `guild currency ${id} is not sold (online)`);
+      }
+      seen.add(id);
     }
   }
   const acct = configs.online?.account;

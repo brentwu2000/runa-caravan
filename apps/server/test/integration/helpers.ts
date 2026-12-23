@@ -100,7 +100,7 @@ export async function guest(t: TestApp): Promise<Session> {
 export async function call(
   t: TestApp,
   s: Session,
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
   url: string,
   payload?: unknown,
   key: string | null = randomUUID(),

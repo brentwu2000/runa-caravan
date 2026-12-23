@@ -167,7 +167,22 @@ export class ChatService {
       if (guildId === undefined) return [];
     }
     const raw = await this.redis.lrange(this.recentKey(channel, guildId), 0, -1);
-    return raw.map((r) => JSON.parse(r) as ChatMessageDto).reverse();
+    const msgs = raw.map((r) => JSON.parse(r) as ChatMessageDto).reverse();
+    // senders are shown by their current name (renames, GDD 15.1); a deleted account keeps
+    // the name stored with the message
+    const ids = [...new Set(msgs.flatMap((m) => (m.senderId === null ? [] : [m.senderId])))];
+    if (ids.length === 0) return msgs;
+    const names = new Map(
+      (
+        await this.db.account.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, displayName: true },
+        })
+      ).map((a) => [a.id, a.displayName]),
+    );
+    return msgs.map((m) =>
+      m.senderId === null ? m : { ...m, senderName: names.get(m.senderId) ?? m.senderName },
+    );
   }
 
   /**

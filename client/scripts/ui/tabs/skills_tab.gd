@@ -10,6 +10,8 @@ var tree_box: VBoxContainer
 var rune_box: VBoxContainer
 var order_box: VBoxContainer
 var points_label: Label
+## GDD 2.4: today's free respec or this member's gold cost (the server's numbers).
+var respec_label: Label
 
 
 func _build() -> void:
@@ -31,6 +33,8 @@ func _build() -> void:
 	top.add_child(points_label)
 	top.add_child(UiTheme.button("自動學習", func() -> void: auto_learn()))
 	top.add_child(UiTheme.button("洗技能點", func() -> void: reset_skills()))
+	respec_label = UiTheme.label("", 11, UiTheme.TEXT_DIM)
+	tree_sec.add_child(respec_label)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -51,6 +55,7 @@ func refresh() -> void:
 	var m: Dictionary = selected()
 	var names: ClientData = panel.names
 	points_label.text = "可用技能點 %d" % Js.i(m, "skillPoints")
+	respec_label.text = panel.model.respec_hint(panel.selected_member)
 	clear(tree_box)
 	var learned: Dictionary = Js.dict(m, "skills")
 	var runes_of: Dictionary = Js.dict(m, "skillRunes")
@@ -169,9 +174,22 @@ func auto_learn() -> void:
 	panel.report(await panel.actions.auto_skills(panel.selected_member), "已自動學習技能")
 
 
+## Free while today's free respec lasts; a paid one asks first with the server's price.
 func reset_skills() -> void:
-	var r: ApiResponse = await panel.actions.reset_skills(panel.selected_member)
-	panel.report(r, "技能點已重置（花費 %d 金幣）" % Js.i(r.body(), "feeGold"))
+	var cid: String = panel.selected_member
+	var cost: int = panel.model.respec_cost(cid)
+	if cost > 0:
+		var m: Dictionary = selected()
+		var who: String = "%s Lv %d" % [panel.names.name_of("classes", Js.s(m, "classId")), Js.i(m, "level")]
+		ask_confirm(ConfirmText.paid_respec(who, "技能點", cost), func() -> void: _reset_skills(cid))
+		return
+	await _reset_skills(cid)
+
+
+func _reset_skills(cid: String) -> void:
+	var r: ApiResponse = await panel.actions.reset_skills(cid)
+	var fee: int = Js.i(r.body(), "feeGold")
+	panel.report(r, "技能點已重置（使用今日免費次數）" if fee == 0 else "技能點已重置（花費 %s 金幣）" % GuildModel.num(fee))
 
 
 func _on_drop(skill_id: String, index: int, rune_id: String, slot: RuneSlot) -> void:

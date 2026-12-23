@@ -3,11 +3,22 @@ import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context.js';
 import { AppError } from '../errors.js';
 import { route } from '../http.js';
+import { nameState } from '../services/displayName.js';
 import { characterDto } from '../services/idle.js';
 import { pendingNotices } from '../services/notices.js';
+import { respecStatus } from '../services/party.js';
 import { jsonCounts, jsonStrings, loadIdleState } from '../services/player.js';
 import { toItemDto } from './common.schema.js';
 import { MeResponse } from './me.schema.js';
+
+function nameFields(
+  data: AppContext['data'],
+  displayName: string,
+  changedAt: Date | null,
+): { nameChangedAt: number | null; nextNameChangeAt: number } {
+  const st = nameState(data, displayName, changedAt);
+  return { nameChangedAt: st.nameChangedAt, nextNameChangeAt: st.nextChangeAt };
+}
 
 export function meRoutes(app: FastifyInstance, ctx: AppContext): void {
   route(app, ctx, {
@@ -32,7 +43,11 @@ export function meRoutes(app: FastifyInstance, ctx: AppContext): void {
           return {
             serverTime: ctx.now(),
             dataVersion: ctx.dataVersion,
-            account: { id: account.id, displayName: account.displayName },
+            account: {
+              id: account.id,
+              displayName: account.displayName,
+              ...nameFields(ctx.data, account.displayName, account.nameChangedAt),
+            },
             player: {
               level: p.level,
               gold: Number(p.gold),
@@ -47,6 +62,12 @@ export function meRoutes(app: FastifyInstance, ctx: AppContext): void {
               runes: jsonCounts(p.runes),
               autoBuild: p.autoBuild,
               mvpAutoGo: p.mvpAutoGo,
+              respec: respecStatus(
+                ctx.data,
+                p,
+                st.party.map((c, i) => ({ id: st.characterIds[i] ?? '', level: c.level })),
+                ctx.now(),
+              ),
             },
             party: st.party.map((ch, i) => ({
               ...characterDto(ctx.data, st.characterIds[i] ?? '', i, ch),

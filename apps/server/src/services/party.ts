@@ -82,6 +82,34 @@ export function respecFee(
   return { gold: cfg.goldPerLevel * level, respecDay: day, freeRespecsUsed: used };
 }
 
+/**
+ * What the next respec costs (GDD 2.4), for the panel to show before the player confirms:
+ * free resets left today (shared by attributes and skills, per account) and, per party member,
+ * the gold the next reset of that member would cost (0 while a free one is left).
+ */
+export interface RespecStatus {
+  freeLeft: number;
+  /** characterId -> gold of that member's next respec. */
+  nextCost: Record<string, number>;
+}
+
+export function respecStatus(
+  data: GameData,
+  player: Pick<PlayerRow, 'respecDay' | 'freeRespecsUsed'>,
+  members: readonly { id: string; level: number }[],
+  now: number,
+): RespecStatus {
+  const cfg = data.progression.respec;
+  const used = player.respecDay === taipeiDay(now) ? player.freeRespecsUsed : 0;
+  const freeLeft = Math.max(0, cfg.freePerDay - used);
+  return {
+    freeLeft,
+    nextCost: Object.fromEntries(
+      members.map((m) => [m.id, freeLeft > 0 ? 0 : cfg.goldPerLevel * m.level]),
+    ),
+  };
+}
+
 async function saveCharacter(tx: LockedTx, id: string, ch: Character): Promise<void> {
   await tx.character.update({
     where: { id },
@@ -204,7 +232,7 @@ export async function changeStats(
   player: PlayerRow,
   input: StatsInput,
   now: number,
-): Promise<PartyWrite & { feeGold: number }> {
+): Promise<PartyWrite & { feeGold: number; respec: RespecStatus }> {
   assertRecentlySettled(player, now);
   const { st, index, ch } = await member(data, tx, accountId, input.characterId);
   let gold = player.gold;
@@ -232,7 +260,11 @@ export async function changeStats(
   }
   await saveCharacter(tx, st.characterIds[index] ?? '', ch);
   const stateVersion = await bump(tx, accountId, player, extra);
-  return { ...(await finish(data, tx, accountId, index, stateVersion, gold)), feeGold };
+  return {
+    ...(await finish(data, tx, accountId, index, stateVersion, gold)),
+    feeGold,
+    respec: respecAfter(data, player, extra, st, now),
+  };
 }
 
 export async function setAutoBuild(
@@ -279,7 +311,7 @@ export async function changeSkills(
   player: PlayerRow,
   input: SkillsInput,
   now: number,
-): Promise<PartyWrite & { feeGold: number }> {
+): Promise<PartyWrite & { feeGold: number; respec: RespecStatus }> {
   assertRecentlySettled(player, now);
   const { st, index, ch } = await member(data, tx, accountId, input.characterId);
   let gold = player.gold;
@@ -321,7 +353,26 @@ export async function changeSkills(
   }
   await saveCharacter(tx, st.characterIds[index] ?? '', ch);
   const stateVersion = await bump(tx, accountId, player, extra);
-  return { ...(await finish(data, tx, accountId, index, stateVersion, gold)), feeGold };
+  return {
+    ...(await finish(data, tx, accountId, index, stateVersion, gold)),
+    feeGold,
+    respec: respecAfter(data, player, extra, st, now),
+  };
+}
+
+/** Respec status after a party write (`extra` holds the new respec day / count, if any). */
+function respecAfter(
+  data: GameData,
+  player: PlayerRow,
+  extra: Prisma.PlayerUpdateInput,
+  st: IdleState,
+  now: number,
+): RespecStatus {
+  const day = typeof extra.respecDay === 'string' ? extra.respecDay : player.respecDay;
+  const used =
+    typeof extra.freeRespecsUsed === 'number' ? extra.freeRespecsUsed : player.freeRespecsUsed;
+  const members = st.party.map((c, i) => ({ id: st.characterIds[i] ?? '', level: c.level }));
+  return respecStatus(data, { respecDay: day, freeRespecsUsed: used }, members, now);
 }
 
 // ------------------------------------------------------------------ class change
@@ -333,11 +384,24 @@ export async function changeClass(
   player: PlayerRow,
   input: { characterId: string; classId: string },
   now: number,
-): Promise<PartyWrite & { unequippedItemIds: string[]; grantedItemIds: string[] }> {
+): Promise<
+  PartyWrite & { unequippedItemIds: string[]; grantedItemIds: string[]; pointsReset: boolean }
+> {
   assertRecentlySettled(player, now);
   const { st, index, ch } = await member(data, tx, accountId, input.characterId);
   const e = promote(ch, data, input.classId);
   if (e !== null) throw characterError(e);
+  // a class change comes with one free respec of this member (DECISIONS): the recruit-era
+  // attribute points and skills return unspent; with auto build on they are re-spread for the
+  // new class right away. promote only moves down the class tree, so this happens at most once
+  // per tier and does not touch the daily free respec.
+  const pointsReset = attributePointsSpent(ch) > 0 || skillPointsSpent(ch) > 0;
+  resetAttributes(ch);
+  resetSkills(ch);
+  if (player.autoBuild) {
+    autoAllocateAttributes(ch, data);
+    autoLearnSkills(ch, data);
+  }
   // gear the new class cannot use goes back to the bag
   const unusable = st.equipped.filter(
     (r) => r.characterId === input.characterId && !canEquip(data, ch, r.item),
@@ -381,5 +445,6 @@ export async function changeClass(
     ...(await finish(data, tx, accountId, index, stateVersion, player.gold)),
     unequippedItemIds: unusable.map((r) => r.id),
     grantedItemIds: granted.map((r) => r.id),
+    pointsReset,
   };
 }

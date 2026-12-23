@@ -22,6 +22,7 @@ const ATTRIBUTE_NAMES: Dictionary = {
 const MATERIAL_NAMES: Dictionary = {
 	"refine_ore": "精煉礦", "soulCrystal": "魂晶", "diamondChisel": "鑽石鑿",
 	"identifyScroll": "鑑定卷軸", "guardStone": "守護石", "guildCoin": "公會幣",
+	"cardTongs": "抽魂鉗",
 }
 const STUCK_TEXT: Dictionary = {
 	"low_damage": ["隊伍火力不足：王戰超過 120 秒還打不倒", "先檢查每位隊員都有裝武器，再精煉或更換武器、把點數配在主要攻擊屬性、學習傷害技能"],
@@ -32,6 +33,12 @@ const STUCK_TEXT: Dictionary = {
 var loaded: bool = false
 var account_id: String = ""
 var display_name: String = ""
+## Display-name rename state (GDD 15.1): the auto-generated name is renamed for free;
+## after that the next rename waits until next_name_change_at (server ms, 0 = now).
+var name_chosen: bool = false
+var next_name_change_at: int = 0
+## GDD 9.2 step 6: kills since the last legendary (the server's counter).
+var legendary_pity: int = 0
 var level: int = 0
 var gold: int = 0
 var map_id: String = ""
@@ -41,6 +48,8 @@ var bag_capacity: int = 0
 var auto_build: bool = false
 ## GDD 6.5 "go to the MVP when it appears" (the server challenges for this account).
 var mvp_auto_go: bool = false
+## GDD 2.4 respec status from the server {freeLeft, nextCost: {characterId: gold}}.
+var respec: Dictionary = {}
 var filter_rules: Array = []
 var materials: Dictionary = {}
 var runes: Dictionary = {}
@@ -64,7 +73,10 @@ func load_me(me: Dictionary) -> void:
 	var acc: Dictionary = Js.dict(me, "account")
 	account_id = Js.s(acc, "id")
 	display_name = Js.s(acc, "displayName")
+	name_chosen = acc.get("nameChangedAt", null) != null
+	next_name_change_at = Js.i(acc, "nextNameChangeAt")
 	var p: Dictionary = Js.dict(me, "player")
+	legendary_pity = Js.i(p, "legendaryPity")
 	level = Js.i(p, "level")
 	gold = Js.i(p, "gold")
 	map_id = Js.s(p, "mapId")
@@ -73,6 +85,7 @@ func load_me(me: Dictionary) -> void:
 	bag_capacity = Js.i(p, "bagCapacity")
 	auto_build = Js.b(p, "autoBuild")
 	mvp_auto_go = Js.b(p, "mvpAutoGo")
+	respec = Js.dict(p, "respec").duplicate(true)
 	filter_rules = Js.arr(p, "filterRules").duplicate(true)
 	materials = Js.dict(p, "materials").duplicate()
 	runes = Js.dict(p, "runes").duplicate()
@@ -188,6 +201,50 @@ func apply_stats(body: Dictionary) -> void:
 	apply_party(body)
 
 
+## Respec status of a stats / skills write (both carry it after the M13 change).
+func apply_respec(body: Dictionary) -> void:
+	if body.has("respec"):
+		respec = Js.dict(body, "respec").duplicate(true)
+
+
+## Gold the next respec of this member costs (0 = today's free one; -1 = unknown).
+func respec_cost(character_id: String) -> int:
+	if respec.is_empty():
+		return -1
+	if Js.i(respec, "freeLeft") > 0:
+		return 0
+	return Js.i(Js.dict(respec, "nextCost"), character_id, -1)
+
+
+## The line next to the respec buttons (GDD 2.4).
+func respec_hint(character_id: String) -> String:
+	var cost: int = respec_cost(character_id)
+	if cost == 0:
+		return "洗點：今日免費 %d 次（屬性與技能共用）" % Js.i(respec, "freeLeft")
+	if cost > 0:
+		return "今日免費洗點已用完；這位隊員洗點需 %s 金幣" % GuildModel.num(cost)
+	return "洗點每日免費一次，之後收費（伺服器計算）。"
+
+
+## POST /items/extract-cards: the item is gone, its cards are loose again, tongs spent.
+func apply_extract(body: Dictionary) -> void:
+	_remove_from_bag(Js.s(body, "destroyedItemId"))
+	_merge_cards(Js.dict(body, "cards"))
+	if body.has("materials"):
+		materials = Js.dict(body, "materials").duplicate()
+	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	changed.emit()
+
+
+## POST /shop/buy: gold and materials after the purchase.
+func apply_shop_buy(body: Dictionary) -> void:
+	gold = Js.i(body, "gold", gold)
+	if body.has("materials"):
+		materials = Js.dict(body, "materials").duplicate()
+	state_version = maxi(state_version, Js.i(body, "stateVersion"))
+	changed.emit()
+
+
 ## ItemWriteResponse (identify / refine / reforge / socket): the new item, gold, materials;
 ## socket also returns the changed card records.
 func apply_item(body: Dictionary) -> void:
@@ -284,6 +341,7 @@ func apply_settle(body: Dictionary) -> void:
 	level = Js.i(st, "level", level)
 	gold = Js.i(st, "gold", gold)
 	map_id = Js.s(st, "mapId", map_id)
+	legendary_pity = Js.i(st, "legendaryPity", legendary_pity)
 	unlocked_maps = Js.strings(Js.arr(st, "unlockedMaps"))
 	materials = Js.dict(st, "materials").duplicate()
 	runes = Js.dict(st, "runes").duplicate()
@@ -306,6 +364,14 @@ func apply_settle(body: Dictionary) -> void:
 	var rt: Dictionary = Js.dict(last_summary, "retreat")
 	if not rt.is_empty():
 		last_retreat = rt.duplicate(true)
+	changed.emit()
+
+
+## PATCH /me/name response {displayName, nameChangedAt, nextChangeAt}.
+func apply_display_name(body: Dictionary) -> void:
+	display_name = Js.s(body, "displayName", display_name)
+	name_chosen = body.get("nameChangedAt", null) != null
+	next_name_change_at = Js.i(body, "nextChangeAt")
 	changed.emit()
 
 

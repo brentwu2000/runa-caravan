@@ -5,6 +5,9 @@ extends MarginContainer
 ## action reverts the page).
 
 var panel: PanelWindow
+## Shared "are you sure?" dialog (ask_confirm), created on first use.
+var _ask_dialog: ConfirmationDialog = null
+var _ask_run: Callable = Callable()
 
 
 func setup(p: PanelWindow) -> void:
@@ -68,3 +71,33 @@ static func clear(node: Node) -> void:
 	for c: Node in node.get_children():
 		node.remove_child(c)
 		c.queue_free()
+
+
+## Shows `text` with 確定 / 取消; `run` is called only on 確定 (paid or irreversible actions).
+func ask_confirm(text: String, run: Callable) -> void:
+	if _ask_dialog == null:
+		_ask_dialog = ConfirmationDialog.new()
+		_ask_dialog.title = "確認"
+		_ask_dialog.ok_button_text = "確定"
+		_ask_dialog.cancel_button_text = "取消"
+		_ask_dialog.confirmed.connect(func() -> void:
+			var c: Callable = _ask_run
+			_ask_run = Callable()
+			if c.is_valid():
+				c.call())
+		add_child(_ask_dialog)
+	_ask_run = run
+	_ask_dialog.dialog_text = text
+	_ask_dialog.popup_centered(Vector2i(480, 180))
+
+
+## The dialog of ask_confirm while it is open (tests and acceptance runs press it).
+func pending_confirm_text() -> String:
+	return _ask_dialog.dialog_text if _ask_dialog != null and _ask_dialog.visible else ""
+
+
+## Presses 確定 on the open dialog (tests / acceptance runs).
+func accept_confirm() -> void:
+	if _ask_dialog != null and _ask_dialog.visible:
+		_ask_dialog.hide()
+		_ask_dialog.confirmed.emit()

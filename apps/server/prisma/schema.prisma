@@ -19,6 +19,11 @@ model Account {
   /// Guest login id (non-production, load tests, or demo guests).
   guestId        String?   @unique @map("guest_id")
   displayName    String    @map("display_name")
+  /// Uniqueness key of a player-chosen name (NFKC + lower case, no whitespace); null while
+  /// the account still has its auto-generated name (those are not unique).
+  nameKey        String?   @unique @map("name_key")
+  /// Last player rename (null = never: the first rename is free and immediate).
+  nameChangedAt  DateTime? @map("name_changed_at") @db.Timestamptz(3)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   bannedUntil    DateTime? @map("banned_until") @db.Timestamptz(3)
   chatMutedUntil DateTime? @map("chat_muted_until") @db.Timestamptz(3)
@@ -92,6 +97,7 @@ model Player {
   cards           CardCollection[]
   marketListings MarketListing[]
   notices        Notice[]
+  shopPurchases  ShopPurchase[]
 
   @@map("players")
 }
@@ -632,4 +638,21 @@ model EconomyDaily {
   computedAt     DateTime @map("computed_at") @db.Timestamptz(3)
 
   @@map("economy_daily")
+}
+
+/// NPC shop purchases (M13), one row per (Asia/Taipei day, player, item): the per-account daily
+/// limit is checked and bumped under the players row lock (services/shop.ts).
+model ShopPurchase {
+  day      DateTime @db.Date
+  playerId String   @map("player_id") @db.Uuid
+  itemId   String   @map("item_id")
+  count    Int      @default(0)
+  /// Gold paid for these units (economy reports; also in economy_gold_ledger source 'shop').
+  gold     BigInt   @default(0)
+
+  player Player @relation(fields: [playerId], references: [accountId], onDelete: Cascade)
+
+  @@id([day, playerId, itemId])
+  @@index([playerId, day])
+  @@map("shop_purchases")
 }

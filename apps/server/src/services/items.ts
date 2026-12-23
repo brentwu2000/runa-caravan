@@ -7,6 +7,7 @@ import { recordGold } from './economy.js';
 import {
   addSocket,
   attemptRefine,
+  extractCards,
   fnv1a32,
   fuseGoldCard,
   identifyCost,
@@ -350,6 +351,54 @@ export async function fuseCard(
   const stateVersion = player.stateVersion + 1;
   await tx.player.update({ where: { accountId }, data: { stateVersion } });
   return { cards: { [cardId]: card }, stateVersion };
+}
+
+/**
+ * Soul pliers (抽魂鉗, GDD 10): every card socketed in a bag item goes back to the loose card
+ * pool (gold cards stay gold) and the item is destroyed (item_audit destroy, reason
+ * 'extract_cards'); loot.extractCost is spent. Equipped items must be unequipped first.
+ */
+export async function extractItemCards(
+  data: GameData,
+  tx: LockedTx,
+  accountId: string,
+  player: PlayerRow,
+  itemId: string,
+): Promise<{
+  stateVersion: number;
+  destroyedItemId: string;
+  extracted: string[];
+  cards: CardCollection;
+  materials: Record<string, number>;
+}> {
+  const [rec] = await getOwnedItems(tx, accountId, [itemId]);
+  if (rec === undefined) throw new AppError(404, 'ITEM_NOT_FOUND', 'item not found');
+  if (rec.location !== 'inventory') {
+    throw new AppError(409, 'ITEM_NOT_IN_INVENTORY', 'unequip the item first');
+  }
+  if ((rec.item.cards ?? []).length === 0) {
+    throw new AppError(409, 'NO_CARDS_SOCKETED', 'the item has no socketed cards');
+  }
+  const materials = spendMaterials(jsonCounts(player.materials), data.loot.extractCost);
+  const col = await loadCards(tx, accountId);
+  const r = extractCards(col, rec.item);
+  const changed: CardCollection = {};
+  for (const id of new Set(r.cards)) {
+    const card = r.collection[id] ?? { count: 0, gold: 0 };
+    changed[id] = card;
+    await tx.cardCollection.upsert({
+      where: { playerId_cardId: { playerId: accountId, cardId: id } },
+      create: { playerId: accountId, cardId: id, count: card.count, gold: card.gold },
+      update: { count: card.count, gold: card.gold },
+    });
+  }
+  await destroyItems(tx, accountId, [rec.id], 'extract_cards');
+  const stateVersion = player.stateVersion + 1;
+  await tx.player.update({
+    where: { accountId },
+    data: { materials: materials as Prisma.InputJsonValue, stateVersion },
+  });
+  return { stateVersion, destroyedItemId: rec.id, extracted: r.cards, cards: changed, materials };
 }
 
 // ------------------------------------------------------------------ pickup filter

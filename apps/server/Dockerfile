@@ -33,6 +33,8 @@ RUN pnpm install --frozen-lockfile --filter @rune/server...
 FROM deps AS runtime
 COPY packages/core/src packages/core/src
 COPY packages/core/data packages/core/data
+# display names may not contain IP-blocklist terms (services/displayName.ts reads it)
+COPY tools/ip_blocklist.txt tools/ip_blocklist.txt
 COPY apps/server/src apps/server/src
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \

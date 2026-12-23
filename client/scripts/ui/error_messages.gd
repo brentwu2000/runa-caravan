@@ -71,6 +71,11 @@ const TABLE: Dictionary = {
 	"ALREADY_IDENTIFIED": "這件物品已經鑑定過了",
 	"INVENTORY_FULL": "背包已滿",
 	"NOT_ENOUGH_MATERIALS": "材料不足",
+	"NO_CARDS_SOCKETED": "這件裝備沒有插卡",
+	# shop
+	"UNKNOWN_SHOP_ITEM": "商店沒有賣這個",
+	"INVALID_QUANTITY": "購買數量不正確",
+	"SHOP_DAILY_LIMIT": "今天的購買數量已達上限",
 	"REFINE_MAX_LEVEL": "已達精煉上限",
 	"BAD_AFFIX_INDEX": "沒有這條詞綴",
 	"BAD_INDEX": "沒有這條詞綴",
@@ -106,6 +111,9 @@ const TABLE: Dictionary = {
 	"CHAT_REPORT_LEVEL_TOO_LOW": "旅團等級 10 以上才能檢舉",
 	# guilds and the guild boss (GDD 15.3)
 	"GUILD_NOT_FOUND": "找不到這個公會（可能已解散）",
+	"NAME_INVALID": "名稱需為 2–12 字，只能用中日韓文字、英文字母、數字、空白與底線、連字號、點，且不能含有不當字詞",
+	"NAME_TAKEN": "這個名稱已經有人使用",
+	"NAME_COOLDOWN": "名稱每 30 天只能改一次",
 	"GUILD_NAME_INVALID": "公會名稱需為 2–10 字，且不能含有不當字詞",
 	"GUILD_NAME_TAKEN": "這個公會名稱已經有人使用",
 	"GUILD_LEVEL_TOO_LOW": "旅團等級 20 以上才能建立公會",

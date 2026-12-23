@@ -84,12 +84,27 @@ export const DISPLAY_FIELDS: Readonly<Record<string, readonly string[]>> = {
 /** Nested display data taken from config files (field path -> picked keys). */
 export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  const loot = files['loot.json'] as { rarities?: { id: string }[] } | undefined;
+  const loot = files['loot.json'] as
+    { rarities?: { id: string }[]; legendaryPity?: number } | undefined;
   if (loot?.rarities !== undefined) {
     out['rarities.json'] = loot.rarities.map((r) => ({ id: r.id }));
   }
+  // GDD 10: card book region pages (cards + completion bonus text)
+  const regions = files['regions.json'] as
+    { id: string; cardPage?: { cards: string[]; bonus?: GuildTechEffect[] } }[] | undefined;
+  if (Array.isArray(regions)) {
+    out['card_pages.json'] = regions
+      .filter((r) => r.cardPage !== undefined)
+      .map((r) => ({
+        id: r.id,
+        cards: r.cardPage?.cards ?? [],
+        bonusText: techText(r.cardPage?.bonus ?? []),
+      }));
+  }
   // UI limits the panel lays out (not rules: the server validates them again)
   const ui: Record<string, unknown>[] = [];
+  // GDD 9.2 step 6: the panel shows "傳說保底 x / y"
+  if (loot?.legendaryPity !== undefined) ui.push({ id: 'loot', legendaryPity: loot.legendaryPity });
   const combat = files['combat.json'] as { autoCast?: { maxSkills?: number } } | undefined;
   if (combat?.autoCast?.maxSkills !== undefined) {
     ui.push({ id: 'autoCast', maxSkills: Math.floor(combat.autoCast.maxSkills) });
@@ -100,6 +115,7 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
         guildBoss?: { monsterId: string; attemptsPerDay: number };
         market?: MarketConfig;
         chat?: { worldMinLevel: number; reportMinLevel: number };
+        displayName?: { minLength: number; maxLength: number; changeCooldownDays: number };
       }
     | undefined;
   const guild = online?.guild;
@@ -143,6 +159,16 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
   if (chat !== undefined) {
     // level gates the chat page disables its world send / report buttons with
     ui.push({ id: 'chat', worldMinLevel: chat.worldMinLevel, reportMinLevel: chat.reportMinLevel });
+  }
+  // rename hints (GDD 15.1)
+  const dn = online?.displayName;
+  if (dn !== undefined) {
+    ui.push({
+      id: 'displayName',
+      minLength: dn.minLength,
+      maxLength: dn.maxLength,
+      changeCooldownDays: dn.changeCooldownDays,
+    });
   }
   // labels for the server's display values (CharacterDto.derived order, ItemDto.stats)
   ui.push({

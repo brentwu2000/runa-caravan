@@ -15,6 +15,8 @@ var points_label: Label
 ## The selected member's derived stats (CharacterDto.derived: the server's numbers).
 var stats_grid: GridContainer
 var auto_build_btn: CheckButton
+## GDD 2.4: today's free respec or this member's gold cost (the server's numbers).
+var respec_label: Label
 ## Staged allocations (UI only until confirmed), per member: character id -> {attribute -> points}.
 var drafts: Dictionary = {}
 ## The selected member's draft (switching members never carries points over).
@@ -78,7 +80,9 @@ func _build() -> void:
 	right.add_child(r2)
 	r2.add_child(UiTheme.button("自動配點", func() -> void: auto_allocate()))
 	r2.add_child(UiTheme.button("洗點", func() -> void: reset_attributes()))
-	right.add_child(UiTheme.label("洗點每日免費一次，之後收費（伺服器計算）。", 11, UiTheme.TEXT_DIM))
+	respec_label = UiTheme.label("", 11, UiTheme.TEXT_DIM)
+	respec_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(respec_label)
 	auto_build_btn = CheckButton.new()
 	auto_build_btn.text = "升級時自動配點與學技能"
 	auto_build_btn.toggled.connect(func(on: bool) -> void: set_auto_build(on))
@@ -94,6 +98,7 @@ func refresh() -> void:
 	info.text = "%s　Lv %d\n經驗 %d / %d" % [names.name_of("classes", cls), Js.i(m, "level"), Js.i(m, "xp"), Js.i(m, "xpToNext")]
 	xp_bar.max_value = maxi(1, Js.i(m, "xpToNext"))
 	xp_bar.value = Js.i(m, "xp")
+	respec_label.text = panel.model.respec_hint(panel.selected_member)
 	_draw_classes(m)
 	_draw_slots(m)
 	_draw_attributes(m)
@@ -238,10 +243,26 @@ func auto_allocate() -> void:
 	panel.report(await panel.actions.auto_stats(panel.selected_member), "已自動配點")
 
 
+## Free while today's free respec lasts; a paid one asks first with the server's price.
 func reset_attributes() -> void:
-	staged.clear()
-	var r: ApiResponse = await panel.actions.reset_stats(panel.selected_member)
-	panel.report(r, "洗點完成（花費 %d 金幣）" % Js.i(r.body(), "feeGold"))
+	var cid: String = panel.selected_member
+	var cost: int = panel.model.respec_cost(cid)
+	if cost > 0:
+		ask_confirm(ConfirmText.paid_respec(member_text(selected()), "屬性點", cost), func() -> void: _reset_attributes(cid))
+		return
+	await _reset_attributes(cid)
+
+
+func _reset_attributes(cid: String) -> void:
+	drafts.erase(cid)
+	var r: ApiResponse = await panel.actions.reset_stats(cid)
+	var fee: int = Js.i(r.body(), "feeGold")
+	panel.report(r, "洗點完成（使用今日免費次數）" if fee == 0 else "洗點完成（花費 %s 金幣）" % GuildModel.num(fee))
+
+
+## "秘術師 Lv 12" for dialogs.
+func member_text(m: Dictionary) -> String:
+	return "%s Lv %d" % [panel.names.name_of("classes", Js.s(m, "classId")), Js.i(m, "level")]
 
 
 func set_auto_build(on: bool) -> void:
@@ -262,6 +283,9 @@ func class_change(class_id: String) -> ApiResponse:
 		notes.append("獲得初始武器")
 	if moved > 0:
 		notes.append("%d 件裝備回背包" % moved)
+	if Js.b(r.body(), "pointsReset"):
+		# the class change comes with a free respec of this member (server side)
+		notes.append("屬性與技能點已重置" + ("並依新職業自動分配" if panel.model.auto_build else "，請重新分配"))
 	# short enough for the status line (the full story is on the equipment slots)
 	panel.report(r, "已轉職為%s%s" % [panel.names.name_of("classes", class_id), "" if notes.is_empty() else "：" + "、".join(notes)])
 	return r

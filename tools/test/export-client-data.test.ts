@@ -34,6 +34,7 @@ describe('export-client-data', () => {
     // the auto-cast slot count (skills page layout), the guild page's input hints, the
     // market page's pickers and gates (ids, no prices) and the chat level gates
     expect(out['ui.json']).toEqual([
+      { id: 'loot', legendaryPity: 3000 },
       { id: 'autoCast', maxSkills: 4 },
       {
         id: 'guild',
@@ -47,13 +48,21 @@ describe('export-client-data', () => {
       },
       {
         id: 'market',
-        materials: ['refine_ore', 'guardStone', 'soulCrystal', 'diamondChisel', 'identifyScroll'],
+        materials: [
+          'refine_ore',
+          'guardStone',
+          'soulCrystal',
+          'diamondChisel',
+          'identifyScroll',
+          'cardTongs',
+        ],
         equipmentRarities: ['magic', 'rare'],
         maxQuantity: 999,
         listMinLevel: 20,
         listMinPlayHours: 10,
       },
       { id: 'chat', worldMinLevel: 10, reportMinLevel: 10 },
+      { id: 'displayName', minLength: 2, maxLength: 12, changeCooldownDays: 30 },
       {
         id: 'stats',
         labels: [
@@ -70,6 +79,14 @@ describe('export-client-data', () => {
           { key: 'critDmg', name: '暴擊傷害' },
         ],
       },
+    ]);
+  });
+
+  it('exports card book region pages as card ids and bonus text', () => {
+    const pages = out['card_pages.json'] as { id: string; cards: string[]; bonusText: string }[];
+    expect(pages.map((p) => [p.id, p.cards.length, p.bonusText])).toEqual([
+      ['wheatfield', 16, '經驗 +5%'],
+      ['mossgrove', 15, '最大生命 +5%'],
     ]);
   });
 

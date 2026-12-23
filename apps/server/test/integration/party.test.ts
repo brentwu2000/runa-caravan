@@ -39,6 +39,13 @@ beforeAll(async () => {
   for (let i = 0; i < 8 && (await me(vet)).party.some((c) => c.level < 10); i++) {
     await settle(vet, 12 * 3600);
   }
+  // manual build from here: the class change returns the points unspent (no auto re-spread),
+  // so the skill tests below learn them by hand
+  const manual = await call(t, vet, 'POST', '/v1/party/stats', {
+    action: 'autoBuild',
+    enabled: false,
+  });
+  expect(manual.statusCode, manual.body).toBe(200);
 }, 120_000);
 afterAll(async () => {
   await t.close();

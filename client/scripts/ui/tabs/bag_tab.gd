@@ -16,6 +16,8 @@ var _count_label: Label
 var _selected_ids: Array[String] = []
 ## member|item of the result in compare_label ("" = none); another selection clears it.
 var _compare_key: String = ""
+## Soul pliers (GDD 10): shown only for a bag item with socketed cards.
+var extract_button: Button
 
 
 func _build() -> void:
@@ -55,6 +57,9 @@ func _build() -> void:
 	row2.add_child(UiTheme.button("鑑定（卷軸）", func() -> void: identify_selected("scroll")))
 	act.add_child(UiTheme.button("分解所選物品", func() -> void: salvage_selected()))
 	act.add_child(UiTheme.button("上架到交易所", func() -> void: list_selected()))
+	extract_button = UiTheme.button("用抽魂鉗取出魂卡（毀掉裝備）", func() -> void: extract_selected())
+	extract_button.visible = false
+	act.add_child(extract_button)
 	compare_label = UiTheme.label("", 13)
 	compare_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	act.add_child(compare_label)
@@ -81,7 +86,9 @@ func _build() -> void:
 
 func refresh() -> void:
 	var m: PanelModel = panel.model
-	_count_label.text = "背包 %d / %d" % [m.bag.size(), m.bag_capacity]
+	_count_label.text = "背包 %d / %d　%s" % [m.bag.size(), m.bag_capacity, ProfileFormat.pity_text(m.legendary_pity, panel.names)]
+	_count_label.tooltip_text = "每擊殺 1 隻怪 +1，掉出傳說歸零；達到上限時下一件史詩自動升為傳說"
+	_count_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	list.clear()
 	item_ids.clear()
 	for it: Dictionary in m.bag:
@@ -124,6 +131,7 @@ func _first() -> String:
 
 func _show_detail() -> void:
 	var it: Dictionary = panel.model.find_item(_first())
+	extract_button.visible = not it.is_empty() and not Js.arr(it, "cards").is_empty()
 	if it.is_empty():
 		detail.text = "選擇一件物品。"
 		return
@@ -185,6 +193,25 @@ func salvage_selected() -> void:
 		return
 	var r: ApiResponse = await panel.actions.salvage(_selected_ids)
 	if panel.report(r, "分解完成：精煉礦 +%d" % Js.i(r.body(), "ore")):
+		_selected_ids.clear()
+		refresh()
+
+
+## Soul pliers (GDD 10): asks first (the item is destroyed), then POST /items/extract-cards.
+func extract_selected() -> void:
+	var it: Dictionary = panel.model.find_item(_first())
+	if it.is_empty() or Js.arr(it, "cards").is_empty():
+		panel.show_status(ErrorMessages.text("NO_SELECTION"), false)
+		return
+	var cards_out: Array[String] = ConfirmText.card_names(it, panel.names)
+	var text: String = ConfirmText.extract(PanelModel.item_title(it, panel.names), cards_out, panel.model.material("cardTongs"))
+	var id: String = Js.s(it, "id")
+	ask_confirm(text, func() -> void: _extract(id, cards_out))
+
+
+func _extract(item_id: String, cards_out: Array[String]) -> void:
+	var r: ApiResponse = await panel.actions.extract_cards(item_id)
+	if panel.report(r, "已取出魂卡：%s（裝備已毀掉）" % "、".join(cards_out)):
 		_selected_ids.clear()
 		refresh()
 

@@ -194,7 +194,13 @@
       "hour": 60,
       "day": 1440
     },
-    "blocklist": ["badword", "scamlink", "代練", "外掛", "賣金幣"]
+    "blocklist": ["badword", "scamlink", "代練", "外掛", "賣金幣"],
+    "refineAnnounceLevel": 10
+  },
+  "displayName": {
+    "minLength": 2,
+    "maxLength": 12,
+    "changeCooldownDays": 30
   },
   "market": {
     "feePct": 5,
@@ -217,7 +223,8 @@
       "guardStone": 200,
       "soulCrystal": 150,
       "diamondChisel": 300,
-      "identifyScroll": 100
+      "identifyScroll": 100,
+      "cardTongs": 500
     },
     "runeFloor": 500,
     "maxQuantity": 999,
@@ -225,6 +232,15 @@
     "expiryCheckIntervalSec": 300,
     "expiryBatchSize": 200,
     "expiryRetrySec": 900
+  },
+  "shop": {
+    "items": [
+      { "id": "identifyScroll", "price": 1500, "dailyLimit": 10 },
+      { "id": "soulCrystal", "price": 15000, "dailyLimit": 5 },
+      { "id": "diamondChisel", "price": 60000, "dailyLimit": 2 },
+      { "id": "guardStone", "price": 80000, "dailyLimit": 2 },
+      { "id": "cardTongs", "price": 120000, "dailyLimit": 1 }
+    ]
   },
   "account": {
     "partySize": 3,
