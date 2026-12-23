@@ -201,6 +201,27 @@ describe('reference checks', () => {
       "online.json: market.materials.moon_dust -> unknown material 'moon_dust' (online)",
     );
   });
+
+  it('class starter items must name a known class and gear that class can equip', () => {
+    const files = loadFiles();
+    const acct = (
+      files['online.json'] as {
+        account: {
+          classStarterItems: Record<string, { baseId: string; rarity?: string; ilvl?: number }[]>;
+        };
+      }
+    ).account;
+    expect(acct.classStarterItems['arcanist']?.[0]?.baseId).toBe('staff_1');
+    acct.classStarterItems['ranger'] = [{ baseId: 'staff_1', rarity: 'common', ilvl: 1 }];
+    acct.classStarterItems['ghost'] = [];
+    const errors = parseGameData(files).errors;
+    expect(errors).toContain(
+      "online.json: account.classStarterItems.ranger[0].baseId -> class 'ranger' cannot equip 'staff_1' (online)",
+    );
+    expect(errors).toContain(
+      "online.json: account.classStarterItems.ghost -> unknown class 'ghost' (online)",
+    );
+  });
 });
 
 describe('record shapes', () => {

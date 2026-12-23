@@ -44,6 +44,18 @@ export const SettleSummaryDto = z.strictObject({
   canClear: z.boolean(),
   /** Why it is not (last stuck cause of the efficiency run). */
   stuckReason: z.enum(['low_damage', 'burst_death', 'resist_gap']).optional(),
+  /** Per member (party order): level before and after this settlement. levelUps is the
+   *  party total (sum of levelsGained). */
+  memberLevels: z.array(z.strictObject({ from: z.number().int(), to: z.number().int() })),
+  /** Present when the server retreated from the requested map (GDD 5.5): the player's map is
+   *  now toMapId (state.mapId). reason = the requested map's stuck cause, when known. */
+  retreat: z
+    .strictObject({
+      fromMapId: z.string(),
+      toMapId: z.string(),
+      reason: z.enum(['low_damage', 'burst_death', 'resist_gap']).optional(),
+    })
+    .optional(),
 });
 
 export const ScriptEventDto = z.strictObject({

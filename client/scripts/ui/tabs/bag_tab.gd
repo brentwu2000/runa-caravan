@@ -139,6 +139,11 @@ func compare_selected() -> void:
 		return
 	var key: String = _compare_key_now()
 	var r: ApiResponse = await panel.actions.preview(panel.selected_member, id)
+	if r.error_code == "RATE_LIMITED":
+		# /sim/preview allows one comparison every few seconds: say when to try again
+		panel.report(r, "")
+		panel.show_status("比較太頻繁：請 %d 秒後再按「一鍵比較」" % maxi(1, r.retry_after_sec), false)
+		return
 	# the selection may have changed while waiting: then the result is not shown
 	if panel.report(r, "比較完成") and key == _compare_key_now():
 		_compare_key = key

@@ -2,7 +2,7 @@
 //
 // A progression run models realistic idle play from a fresh account: Lv 1 starter-class
 // members holding the account's starter items (online.json account.starterItems, white),
-// promotion to the planned class at its unlock level, auto allocation and auto skills on
+// promotion to the planned class at its unlock level (plus account.classStarterItems), auto allocation and auto skills on
 // level-up (Combat autoBuild), and gear only from drops: every item that drops is kept
 // (identified for free) and each member wears, per slot, the best item it may equip
 // (same rule as the server's canEquip) by a simple score (main stat of the class's damage
@@ -244,6 +244,10 @@ export function runProgress(data: GameData, opts: ProgressOptions): ProgressResu
         classes[i] = ch.classId;
         promotedAtSec[i] = sec;
         regear = true;
+        // the server grants the class starter kit on class change (classStarterItems)
+        for (const s of data.online.account.classStarterItems[ch.classId] ?? []) {
+          stash.push(createItem(data, starterRng, s.baseId, s.rarity, s.ilvl));
+        }
       }
       if (ch.level !== levels[i]) {
         levels[i] = ch.level;

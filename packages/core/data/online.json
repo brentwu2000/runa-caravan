@@ -235,6 +235,22 @@
         "rarity": "common",
         "ilvl": 1
       }
-    ]
+    ],
+    "classStarterItems": {
+      "arcanist": [
+        {
+          "baseId": "staff_1",
+          "rarity": "common",
+          "ilvl": 1
+        }
+      ],
+      "ranger": [
+        {
+          "baseId": "bow_1",
+          "rarity": "common",
+          "ilvl": 1
+        }
+      ]
+    }
   }
 }

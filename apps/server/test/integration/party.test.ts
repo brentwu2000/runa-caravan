@@ -31,6 +31,11 @@ let vet: Session;
 beforeAll(async () => {
   t = await createTestApp({ mergeMs: 100 });
   vet = await guest(t);
+  // keep the veteran's bag small while levelling (the default filter keeps magic and up)
+  const f = await call(t, vet, 'PUT', '/v1/items/filter', {
+    rules: [{ when: { maxRarity: 'rare' }, action: 'salvage' }],
+  });
+  expect(f.statusCode, f.body).toBe(200);
   for (let i = 0; i < 8 && (await me(vet)).party.some((c) => c.level < 10); i++) {
     await settle(vet, 12 * 3600);
   }
@@ -292,9 +297,14 @@ describe('POST /v1/party/class-change', () => {
       classId: 'blade_guard',
     });
     expect(guard.statusCode, guard.body).toBe(200);
-    const g = guard.json<{ character: Member; unequippedItemIds: string[] }>();
+    const g = guard.json<{
+      character: Member;
+      unequippedItemIds: string[];
+      grantedItemIds: string[];
+    }>();
     expect(g.character.classId).toBe('blade_guard');
     expect(g.unequippedItemIds).toEqual([]);
+    expect(g.grantedItemIds).toEqual([]);
     expect(g.character.equipment).toHaveLength(1);
 
     const mage = await call(t, vet, 'POST', '/v1/party/class-change', {
@@ -302,10 +312,41 @@ describe('POST /v1/party/class-change', () => {
       classId: 'arcanist',
     });
     expect(mage.statusCode).toBe(200);
-    const m = mage.json<{ character: Member; unequippedItemIds: string[] }>();
+    const m = mage.json<{
+      character: Member;
+      unequippedItemIds: string[];
+      grantedItemIds: string[];
+    }>();
     expect(m.unequippedItemIds).toEqual([party[1]?.equipment[0]?.id]);
-    expect(m.character.equipment).toEqual([]);
+    // the class starter staff is created (audited) and equipped in the freed weapon slot
+    expect(m.grantedItemIds).toHaveLength(1);
+    expect(m.character.equipment.map((e) => [e.id, e.slot, e.baseId])).toEqual([
+      [m.grantedItemIds[0], 'weapon', 'staff_1'],
+    ]);
     expect((await me(vet)).bag.map((b) => b.id)).toContain(party[1]?.equipment[0]?.id);
+    const audit = await t.db.itemAudit.findMany({ where: { itemId: m.grantedItemIds[0] ?? '' } });
+    expect(audit.map((a) => [a.action, a.reason])).toEqual([['create', 'class_starter']]);
+
+    // ranger: a bow already in the weapon slot keeps it; the starter bow goes to the bag
+    const [bow] = await grant(t, vet.accountId, {
+      items: [{ baseId: 'bow_5', rarity: 'rare', ilvl: 5 }],
+    });
+    await settle(vet);
+    const eq = await call(t, vet, 'POST', '/v1/party/equip', {
+      characterId: party[2]?.id,
+      slot: 'weapon',
+      itemId: bow,
+    });
+    expect(eq.statusCode, eq.body).toBe(200);
+    const ranger = await call(t, vet, 'POST', '/v1/party/class-change', {
+      characterId: party[2]?.id,
+      classId: 'ranger',
+    });
+    expect(ranger.statusCode, ranger.body).toBe(200);
+    const r = ranger.json<{ character: Member; grantedItemIds: string[] }>();
+    expect(r.character.equipment.map((e) => e.id)).toEqual([bow]);
+    expect(r.grantedItemIds).toHaveLength(1);
+    expect((await me(vet)).bag.find((b) => b.id === r.grantedItemIds[0])?.baseId).toBe('bow_1');
 
     const twice = await call(t, vet, 'POST', '/v1/party/class-change', {
       characterId: party[0]?.id,

@@ -179,7 +179,11 @@ func _highlight() -> void:
 			controls = [eq.auto_build_btn, eq.attr_grid]
 		OnboardingModel.Step.MAP_OR_CLASS:
 			var maps: MapsTab = panel.page("maps")
-			var eq5: EquipTab = panel.page("equip")
-			controls = [maps.rows_box, eq5.class_box]
-			tabs.append(PanelWindow.TAB_NAMES.find("equip"))
+			controls = [maps.rows_box]
+			# the class-change box only when someone can change class (one framed tab
+			# otherwise: a second frame left on "裝備與屬性" read as step 4 still open)
+			if ProgressModel.class_change_ready(ProgressModel.state_from_panel(panel.model), panel.names):
+				var eq5: EquipTab = panel.page("equip")
+				controls.append(eq5.class_box)
+				tabs.append(PanelWindow.TAB_NAMES.find("equip"))
 	_panel_highlight.set_targets(controls, panel.tabs, tabs)

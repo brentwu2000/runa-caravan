@@ -9,6 +9,7 @@ import {
   autoLearnSkills,
   attributePointsSpent,
   classChain,
+  createItem,
   learnSkill,
   promote,
   resetAttributes,
@@ -27,9 +28,17 @@ import type { Prisma } from '../db/client.js';
 import type { LockedTx, PlayerRow } from '../db/tx.js';
 import { AppError } from '../errors.js';
 import { assertRecentlySettled } from './idle.js';
-import { getOwnedItems, modifyItem } from './inventory.js';
+import { createItems, getOwnedItems, modifyItem } from './inventory.js';
 import { jsonCounts, loadIdleState, type IdleState } from './player.js';
-import { characterError, memberDto, memberIndex, spendGold, type MemberDto } from './resources.js';
+import {
+  characterError,
+  memberDto,
+  memberIndex,
+  playerRng,
+  rngColumn,
+  spendGold,
+  type MemberDto,
+} from './resources.js';
 
 export interface PartyWrite {
   stateVersion: number;
@@ -324,7 +333,7 @@ export async function changeClass(
   player: PlayerRow,
   input: { characterId: string; classId: string },
   now: number,
-): Promise<PartyWrite & { unequippedItemIds: string[] }> {
+): Promise<PartyWrite & { unequippedItemIds: string[]; grantedItemIds: string[] }> {
   assertRecentlySettled(player, now);
   const { st, index, ch } = await member(data, tx, accountId, input.characterId);
   const e = promote(ch, data, input.classId);
@@ -333,16 +342,44 @@ export async function changeClass(
   const unusable = st.equipped.filter(
     (r) => r.characterId === input.characterId && !canEquip(data, ch, r.item),
   );
-  if (st.bag.length + unusable.length > player.bagCapacity) {
-    throw new AppError(409, 'INVENTORY_FULL', 'no bag room for the unusable equipment');
+  // class starter gear (online.account.classStarterItems): promote only moves down the class
+  // tree, so each member gets a class's kit at most once; equipped into a free slot, else bagged
+  const occupied = new Set(
+    st.equipped
+      .filter((r) => r.characterId === input.characterId && !unusable.includes(r))
+      .map((r) => r.equipSlot),
+  );
+  const rng = playerRng(player);
+  const kit = (data.online.account.classStarterItems[input.classId] ?? []).map((s) => {
+    const item = createItem(data, rng, s.baseId, s.rarity, s.ilvl) as ItemInstance;
+    const free = !occupied.has(item.slot);
+    occupied.add(item.slot);
+    return free
+      ? { item, location: 'equipped' as const, characterId: input.characterId }
+      : { item, location: 'inventory' as const };
+  });
+  const toBag = unusable.length + kit.filter((k) => k.location === 'inventory').length;
+  if (st.bag.length + toBag > player.bagCapacity) {
+    throw new AppError(
+      409,
+      'INVENTORY_FULL',
+      'no bag room for the unusable equipment and class starter items',
+    );
   }
   for (const r of unusable) {
     await modifyItem(tx, accountId, r.id, { location: 'inventory' }, 'unequip_class_change');
   }
+  const granted = await createItems(tx, accountId, kit, 'class_starter');
   await saveCharacter(tx, st.characterIds[index] ?? '', ch);
-  const stateVersion = await bump(tx, accountId, player);
+  const stateVersion = await bump(
+    tx,
+    accountId,
+    player,
+    kit.length > 0 ? { rngState: rngColumn(rng) } : {},
+  );
   return {
     ...(await finish(data, tx, accountId, index, stateVersion, player.gold)),
     unequippedItemIds: unusable.map((r) => r.id),
+    grantedItemIds: granted.map((r) => r.id),
   };
 }

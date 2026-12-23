@@ -5,7 +5,8 @@ extends RefCounted
 enum Mode { STRIP, MINI }
 
 const STRIP_HEIGHT: int = 96
-const HANDLE_WIDTH: int = 132
+## Wide enough for the HUD's longest fixed lines (MVP countdown + button, level + badge).
+const HANDLE_WIDTH: int = 160
 const MINI_SIZE: Vector2i = Vector2i(320, 180)
 const MINI_BAR: int = 22
 const PANEL_SIZE: Vector2i = Vector2i(1280, 720)

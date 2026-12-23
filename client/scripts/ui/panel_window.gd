@@ -19,11 +19,14 @@ var selected_member: String = ""
 ## Last status shown (tests and the acceptance run read it).
 var status_text: String = ""
 var status_ok: bool = true
+## MVPs this account defeated (main scene's local record): feeds the "下一個目標" line.
+var defeated_mvps: Array[String] = []
 
 var tabs: TabContainer
 var pages: Dictionary = {}
 var _status: Label
 var _header: Label
+var goal_label: Label
 var _busy_veil: ColorRect
 var _refresh_queued: bool = false
 
@@ -84,6 +87,10 @@ func _build() -> void:
 	_status.mouse_filter = Control.MOUSE_FILTER_PASS
 	top.add_child(_status)
 	top.add_child(UiTheme.button("重新整理", func() -> void: _load_me()))
+	goal_label = UiTheme.label("", 13, UiTheme.ACCENT)
+	goal_label.clip_text = true
+	goal_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	root.add_child(goal_label)
 
 	tabs = TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -98,6 +105,10 @@ func _build() -> void:
 		tabs.add_child(page)
 		page.setup(self)
 		pages[TAB_NAMES[i]] = page
+	# an error belongs to the page that produced it: switching pages clears it
+	tabs.tab_changed.connect(func(_i: int) -> void:
+		if not status_ok:
+			show_status("", true))
 
 	_busy_veil = ColorRect.new()
 	_busy_veil.color = Color(0, 0, 0, 0.25)
@@ -143,6 +154,12 @@ func show_status(text: String, ok: bool) -> void:
 	_status.add_theme_color_override("font_color", UiTheme.OK_COLOR if ok else UiTheme.ERROR_COLOR)
 
 
+## GET /me again (opening the panel: the strip's settlements may be newer than the /me
+## the panel was built from).
+func reload() -> void:
+	await _load_me()
+
+
 ## A marketplace notice (own listing sold / expired) while the panel is open: shown in
 ## the status line; the market page keeps the list.
 func _on_market_notice(text: String) -> void:
@@ -168,9 +185,23 @@ func refresh_all() -> void:
 		model.display_name, model.level, model.gold, ore,
 		names.name_of("maps", model.map_id), model.bag.size(), model.bag_capacity,
 	]
+	_refresh_badges()
 	for k: String in pages.keys():
 		var p: PanelTab = pages[k]
 		p.refresh()
+
+
+## Unspent points (automatic allocation off): a mark on the two tabs and the goal line.
+func _refresh_badges() -> void:
+	var st: Dictionary = ProgressModel.state_from_panel(model)
+	var marks: Dictionary = {"equip": ProgressModel.attr_pending(st), "skills": ProgressModel.skill_pending(st)}
+	for k: String in marks.keys():
+		var i: int = TAB_NAMES.find(k)
+		var on: bool = marks[k]
+		tabs.set_tab_title(i, TAB_TITLES[i] + (" ●" if on else ""))
+		tabs.set_tab_tooltip(i, "還有未分配的點數" if on else "")
+	goal_label.text = ProgressModel.next_goal(st, names, defeated_mvps) if model.loaded else ""
+	goal_label.tooltip_text = goal_label.text
 
 
 func _queue_refresh() -> void:

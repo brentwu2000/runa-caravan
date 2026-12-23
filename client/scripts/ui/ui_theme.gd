@@ -5,9 +5,17 @@ extends RefCounted
 ## dusk-purple / parchment-gold palette, and a SystemFont with CJK fallbacks (CLAUDE.md 5:
 ## no font files are bundled or downloaded). Built once in code and shared.
 
+## Godot reads the whole font file into memory, so the order prefers small CJK fonts:
+## Hiragino Sans TC (17 MB) before PingFang TC (78 MB) on macOS (DECISIONS 2026-12-23).
 const FONT_NAMES: PackedStringArray = [
-	"Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Heiti TC",
+	"Microsoft JhengHei UI", "Microsoft JhengHei", "Hiragino Sans TC", "PingFang TC", "Heiti TC",
 	"Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC", "sans-serif",
+]
+## Small fonts with the symbols the UI uses (✓ ✕ ▶ − ≤ ≥ ・) that the CJK fonts lack, so
+## the OS fallback lookup (which loads another full CJK font) is rarely reached.
+const SYMBOL_FALLBACKS: Array[Array] = [
+	["Segoe UI Symbol", "Menlo", "DejaVu Sans"],
+	["Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP"],
 ]
 
 const BG: Color = Color("1d1a2b")
@@ -34,6 +42,18 @@ static func get_theme() -> Theme:
 	f.font_names = FONT_NAMES
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 	f.hinting = TextServer.HINTING_NORMAL
+	var fallbacks: Array[Font] = []
+	for names: Array in SYMBOL_FALLBACKS:
+		var fb: SystemFont = SystemFont.new()
+		fb.font_names = PackedStringArray(names)
+		fb.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+		fallbacks.append(fb)
+	f.fallbacks = fallbacks
+	# Controls outside a themed Control/Window (labels under the Node2D stage, popups)
+	# use the engine default theme: give it the same font, or Chinese text there makes
+	# the OS fallback load a second copy of the CJK font (~75 MB on macOS).
+	ThemeDB.fallback_font = f
+	ThemeDB.get_default_theme().default_font = f
 	var t: Theme = Theme.new()
 	t.default_font = f
 	t.default_font_size = 13

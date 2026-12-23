@@ -16,6 +16,9 @@ var next_spawns: Array[Dictionary] = []
 var announcements: Array[String] = []
 ## The last mvp.end (first kill and top damage of the window that just closed).
 var last_end: Dictionary = {}
+## eventId -> ProgressModel.attempt_outcome() of the own attempt (set by the main scene,
+## which knows whether it completed the demo goal).
+var outcomes: Dictionary = {}
 var names: ClientData = null
 
 
@@ -97,9 +100,57 @@ func open_events(server_ms: int) -> Array[Dictionary]:
 	return out
 
 
-func active(server_ms: int) -> Dictionary:
+## Display rank of an open event: 0 the player can challenge it, 1 already attempted,
+## 2 reachable as far as the client knows (`unlocked` empty = unknown), 3 its map is locked.
+## canChallenge is the server's; `unlocked` (GET /me / settle unlockedMaps) only orders.
+static func rank(event: Dictionary, unlocked: Array[String] = []) -> int:
+	if Js.b(event, "canChallenge"):
+		return 0
+	if not Js.dict(event, "myAttempt").is_empty():
+		return 1
+	if unlocked.is_empty() or unlocked.has(Js.s(event, "mapId")):
+		return 2
+	return 3
+
+
+## Open windows ordered for display: challengeable first, then by closing time.
+func ranked_events(server_ms: int, unlocked: Array[String] = []) -> Array[Dictionary]:
 	var open: Array[Dictionary] = open_events(server_ms)
-	return {} if open.is_empty() else open[0]
+	var keyed: Array[Dictionary] = []
+	for i: int in open.size():
+		keyed.append({"r": rank(open[i], unlocked), "i": i, "e": open[i]})
+	keyed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return Js.i(a, "r") < Js.i(b, "r") or (Js.i(a, "r") == Js.i(b, "r") and Js.i(a, "i") < Js.i(b, "i")))
+	var out: Array[Dictionary] = []
+	for k: Dictionary in keyed:
+		out.append(Js.dict(k, "e"))
+	return out
+
+
+## The event the strip shows and its "挑戰" button targets: one the player can challenge
+## (or has attempted) before one on a locked map, which the strip never shows.
+func active(server_ms: int, unlocked: Array[String] = []) -> Dictionary:
+	var ranked: Array[Dictionary] = ranked_events(server_ms, unlocked)
+	if ranked.is_empty() or rank(ranked[0], unlocked) >= 3:
+		return {}
+	return ranked[0]
+
+
+## Why an open event cannot be challenged ("" when it can).
+func lock_reason(event: Dictionary, unlocked: Array[String]) -> String:
+	if Js.b(event, "canChallenge"):
+		return ""
+	if not Js.dict(event, "myAttempt").is_empty():
+		return "已挑戰（每次出現限 1 次）"
+	var map_id: String = Js.s(event, "mapId")
+	if not unlocked.is_empty() and not unlocked.has(map_id):
+		var need: String = ""
+		if names != null:
+			var lr: Array = Js.arr(names.record("maps", map_id), "levelRange")
+			if lr.size() > 0:
+				need = "，旅團 Lv %d 起" % roundi(str(lr[0]).to_float())
+		return "地圖「%s」未解鎖%s" % [map_name(map_id), need]
+	return "目前無法挑戰（重新整理後再試）"
 
 
 static func seconds_left(event: Dictionary, server_ms: int) -> float:

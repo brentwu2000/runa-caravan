@@ -74,6 +74,17 @@ var _mvp_tick: float = 0.0
 ## A failed MVP challenge's message stays on the MVP line until this local monotonic ms.
 var _mvp_error_until_ms: int = 0
 const MVP_ERROR_SHOW_MS: int = 5000
+## Playtest fixes (2026-12-23): progress state from /me + settlements + the open panel
+## (ProgressModel), the unspent-points badge, the next-goal hint, retreat notices.
+var _progress: Dictionary = {}
+var _account_id: String = ""
+var _defeated: Array[String] = []
+var _goal_text: String = ""
+var _retreat_key: String = ""
+var _badge_label: Label
+const TOAST_OK: Color = Color("8fdc6a")
+const TOAST_WARN: Color = Color("ffb35c")
+const TOAST_ERROR: Color = Color("ff7a6b")
 
 
 func _ready() -> void:
@@ -184,12 +195,13 @@ func _build() -> void:
 
 	_toast = PanelContainer.new()
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.05, 0.1, 0.85), Color("8fdc6a"), 1, 3))
+	_toast.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.05, 0.1, 0.85), TOAST_OK, 1, 3))
 	_toast.visible = false
 	add_child(_toast)
 	_toast_label = _small_label("")
 	_toast_label.clip_text = true
-	_toast_label.add_theme_color_override("font_color", Color("8fdc6a"))
+	_toast_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_toast_label.add_theme_color_override("font_color", TOAST_OK)
 	_toast.add_child(_toast_label)
 
 	_hud = PanelContainer.new()
@@ -214,8 +226,22 @@ func _build() -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(col)
+	var lv_row: HBoxContainer = HBoxContainer.new()
+	lv_row.add_theme_constant_override("separation", 3)
+	col.add_child(lv_row)
 	_level_label = _small_label("Lv —")
-	col.add_child(_level_label)
+	_level_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_level_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	lv_row.add_child(_level_label)
+	_badge_label = _small_label("")
+	_badge_label.clip_text = false
+	_badge_label.add_theme_color_override("font_color", Color("1a1420"))
+	_badge_label.add_theme_stylebox_override("normal", UiTheme.box(TOAST_WARN, TOAST_WARN, 0, 1))
+	_badge_label.add_theme_constant_override("outline_size", 0)
+	_badge_label.add_theme_font_size_override("font_size", 10)
+	_badge_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	_badge_label.visible = false
+	lv_row.add_child(_badge_label)
 	_gold_label = _small_label("金幣 —")
 	col.add_child(_gold_label)
 	var net: HBoxContainer = HBoxContainer.new()
@@ -225,7 +251,8 @@ func _build() -> void:
 	_net_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	net.add_child(_net_icon)
 	_net_label = _small_label("")
-	_net_label.clip_text = false
+	_net_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_net_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	net.add_child(_net_label)
 	_mvp_row = HBoxContainer.new()
 	_mvp_row.add_theme_constant_override("separation", 2)
@@ -234,7 +261,10 @@ func _build() -> void:
 	_mvp_label = _small_label("")
 	_mvp_label.add_theme_color_override("font_color", Color("ffd24a"))
 	_mvp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_mvp_label.clip_text = false
+	# long texts (a challenge error) trim with an ellipsis; the full text is the tooltip,
+	# so the button never leaves the HUD
+	_mvp_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_mvp_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	_mvp_row.add_child(_mvp_label)
 	_mvp_btn = Button.new()
 	_mvp_btn.text = "挑戰"
@@ -277,6 +307,7 @@ func _small_label(t: String) -> Label:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override("outline_size", 3)
 	l.clip_text = true
+	l.custom_minimum_size = Vector2(0, 0)
 	return l
 
 
@@ -454,12 +485,25 @@ func _open_panel() -> PanelWindow:
 	_panel = PanelWindow.new()
 	_panel.online = online
 	add_child(_panel)
+	_panel.defeated_mvps = _defeated.duplicate()
 	_panel.setup(Api.client, _me, data, art, ui_scale)
 	_panel.actions.settled.connect(_on_panel_settled)
+	_panel.model.changed.connect(_on_panel_model_changed)
 	_show_centered(_panel)
 	if onboarding != null:
 		onboarding.on_panel_opened(_panel)
+	# the startup /me is older than the strip's settlements: always reload on open
+	if _panel.model.loaded:
+		_panel.reload()
 	return _panel
+
+
+## The panel's model is the newest server state while it is open (writes, settlements).
+func _on_panel_model_changed() -> void:
+	if _panel == null or not is_instance_valid(_panel) or not _panel.model.loaded:
+		return
+	_progress = ProgressModel.state_from_panel(_panel.model)
+	_refresh_progress()
 
 
 func open_panel() -> PanelWindow:
@@ -503,10 +547,16 @@ func _on_state(s: SessionMachine.State) -> void:
 
 func _on_me(me: Dictionary) -> void:
 	_me = me
-	online.set_account(Js.s(Js.dict(me, "account"), "id"))
+	var acc: String = Js.s(Js.dict(me, "account"), "id")
+	online.set_account(acc)
+	if acc != _account_id:
+		_account_id = acc
+		_defeated = ProgressModel.load_defeated(acc)
 	var player: Dictionary = Js.dict(me, "player")
 	_show_numbers(Js.i(player, "level"), Js.i(player, "gold"))
 	_set_party(Js.arr(me, "party"))
+	_progress = ProgressModel.state_from_me(me)
+	_refresh_progress()
 	if onboarding != null:
 		onboarding.on_me(me)
 	if _panel != null and is_instance_valid(_panel):
@@ -529,12 +579,48 @@ func _show_settled(response: Dictionary) -> void:
 	if not party.is_empty():
 		_set_party(party)
 	_stage.enqueue_settle(response)
+	if not _progress.is_empty():
+		_progress = ProgressModel.merge_settle(_progress, response)
+	_note_retreat(Js.dict(response, "summary"))
+	_refresh_progress()
 
+
+## GDD 5.5: the server moved the party back along the unlock chain. Shown once per change
+## (each 30 s settlement repeats the fallback while it lasts).
+func _note_retreat(summary: Dictionary) -> void:
+	if summary.is_empty():
+		return
+	var key: String = ProgressModel.retreat_key(summary)
+	var explicit: bool = not Js.dict(summary, "retreat").is_empty()
+	if not explicit and key == _retreat_key:
+		return
+	_retreat_key = key
+	var text: String = ProgressModel.retreat_text(summary, data)
+	if not text.is_empty():
+		print("retreat: %s" % key)
+		_show_toast(text, TOAST_WARN)
+
+
+## Badge (unspent points, automatic allocation off) and next goal from _progress.
+func _refresh_progress() -> void:
+	if _progress.is_empty():
+		return
+	var badge: String = ProgressModel.badge_text(_progress)
+	_badge_label.visible = not badge.is_empty()
+	_badge_label.text = badge
+	_badge_label.tooltip_text = ProgressModel.badge_tooltip(_progress, data) if not badge.is_empty() else ""
+	var goal: String = ProgressModel.next_goal(_progress, data, _defeated)
+	_level_label.tooltip_text = goal
+	if goal != _goal_text:
+		# a new goal is announced once on the strip (also right after login)
+		_goal_text = goal
+		if not goal.is_empty() and _capture_path.is_empty():
+			_show_toast(goal, TOAST_OK)
 
 func _on_journal(summary: Dictionary) -> void:
 	var j: JournalWindow = JournalWindow.new()
 	add_child(j)
-	j.show_summary(summary, data, ui_scale)
+	j.show_summary(summary, data, ui_scale, Js.dicts(Js.arr(_progress, "party")))
 	_show_centered(j)
 
 
@@ -583,6 +669,23 @@ func _on_play_attempt(attempt: Dictionary) -> void:
 	var title: String = "MVP 挑戰：「%s」%s" % [mvp.monster(Js.s(attempt, "mvpId")), "（自動前往）" if Js.b(attempt, "auto") else ""]
 	_stage.play_mvp(attempt, title, mvp.result_text(attempt))
 	_update_mvp_row()
+	var demo: String = Js.s(ProgressModel.demo_mvp(data), "mvpId")
+	var id: String = Js.s(attempt, "mvpId")
+	var first_clear: bool = Js.b(attempt, "killed") and id == demo and not _defeated.has(id)
+	if Js.b(attempt, "killed") and not _defeated.has(id):
+		_defeated.append(id)
+		ProgressModel.save_defeated(_account_id, _defeated)
+		if _panel != null and is_instance_valid(_panel):
+			_panel.defeated_mvps = _defeated.duplicate()
+	var outcome: Dictionary = ProgressModel.attempt_outcome(attempt, data, _progress, first_clear)
+	mvp.outcomes[Js.s(attempt, "eventId")] = outcome
+	# the strip tells the result when its playback ends (the script's last event)
+	var last_ms: int = 0
+	for e: Dictionary in Js.dicts(Js.arr(attempt, "script")):
+		last_ms = maxi(last_ms, Js.i(e, "tMs"))
+	get_tree().create_timer(last_ms / 1000.0 + 0.5).timeout.connect(func() -> void:
+		_show_toast(Js.s(outcome, "text"), TOAST_OK if Js.b(outcome, "ok") else TOAST_ERROR)
+		_refresh_progress())
 
 
 ## A guild boss attack plays like an MVP attempt: the boss comes from the script's spawn.
@@ -598,8 +701,12 @@ func _on_play_guild_boss(attack: Dictionary) -> void:
 	_stage.play_mvp(a, title, GuildModel.attack_text(attack))
 
 
+func _unlocked() -> Array[String]:
+	return Js.strings(Js.arr(_progress, "unlockedMaps"))
+
+
 func _on_mvp_button() -> void:
-	var ev: Dictionary = online.mvp.active(online.server_ms())
+	var ev: Dictionary = online.mvp.active(online.server_ms(), _unlocked())
 	if ev.is_empty():
 		return
 	_mvp_btn.disabled = true
@@ -608,6 +715,7 @@ func _on_mvp_button() -> void:
 		_mvp_error_until_ms = Time.get_ticks_msec() + MVP_ERROR_SHOW_MS
 		_mvp_label.text = ErrorMessages.text(r.error_code)
 		_mvp_label.tooltip_text = _mvp_label.text
+		_mvp_label.add_theme_color_override("font_color", TOAST_ERROR)
 	else:
 		_mvp_error_until_ms = 0
 	_update_mvp_row()
@@ -617,7 +725,8 @@ func _on_mvp_button() -> void:
 func _update_mvp_row() -> void:
 	if online == null:
 		return
-	var ev: Dictionary = online.mvp.active(online.server_ms())
+	# an MVP on a locked map is not shown on the strip (the MVP page lists it, with why)
+	var ev: Dictionary = online.mvp.active(online.server_ms(), _unlocked())
 	_mvp_row.visible = not ev.is_empty()
 	if ev.is_empty():
 		return
@@ -627,6 +736,7 @@ func _update_mvp_row() -> void:
 		# keep the challenge error readable; the button may be pressed again
 		_mvp_btn.disabled = not Js.b(ev, "canChallenge")
 		return
+	_mvp_label.add_theme_color_override("font_color", Color("ffd24a"))
 	_mvp_label.text = "MVP %s%s" % [MvpModel.countdown(ev, online.server_ms()), " 已挑戰" if done else ""]
 	_mvp_label.tooltip_text = "「%s」出現在「%s」" % [online.mvp.monster(Js.s(ev, "mvpId")), online.mvp.map_name(Js.s(ev, "mapId"))]
 	_mvp_btn.visible = not done
@@ -636,7 +746,9 @@ func _update_mvp_row() -> void:
 ## M12: a marketplace notice (own listing sold / expired) shows on the strip for a few
 ## seconds (a fixed toast, not the scrolling marquee; the full text is in the tooltip and
 ## the market page).
-func _show_toast(text: String) -> void:
+func _show_toast(text: String, color: Color = TOAST_OK) -> void:
+	_toast_label.add_theme_color_override("font_color", color)
+	_toast.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.05, 0.1, 0.85), color, 1, 3))
 	_toast_label.text = text
 	_toast.tooltip_text = text
 	_toast.visible = true

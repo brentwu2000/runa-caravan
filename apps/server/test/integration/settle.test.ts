@@ -17,8 +17,24 @@ interface MeBody {
 }
 
 interface SettleBody {
-  summary: { kills: number; levelUps: number; dtSec: number; drops: { id: string }[] };
-  state: { stateVersion: number; newItems: { id: string }[]; level: number; gold: number };
+  summary: {
+    kills: number;
+    levelUps: number;
+    levelsGained: number[];
+    memberLevels: { from: number; to: number }[];
+    dtSec: number;
+    drops: { id: string }[];
+    fallback: boolean;
+    retreat?: { fromMapId: string; toMapId: string; reason?: string };
+  };
+  state: {
+    stateVersion: number;
+    newItems: { id: string }[];
+    level: number;
+    gold: number;
+    mapId: string;
+    party: { level: number }[];
+  };
   script: unknown[];
 }
 
@@ -70,6 +86,14 @@ describe('POST /v1/idle/settle', () => {
     expect(body.summary.dtSec).toBe(7200);
     expect(body.state.newItems.length).toBeGreaterThan(0);
     expect(body.state.stateVersion).toBe(1);
+    // per-member level range; levelUps stays the party total (playtest #11)
+    expect(body.summary.memberLevels).toEqual(
+      body.state.party.map((c) => ({ from: 1, to: c.level })),
+    );
+    expect(body.summary.levelUps).toBe(
+      body.summary.memberLevels.reduce((n, m) => n + m.to - m.from, 0),
+    );
+    expect(body.summary.retreat).toBeUndefined();
 
     const after = await me(s);
     expect(after.player.level).toBeGreaterThan(1);
@@ -79,6 +103,23 @@ describe('POST /v1/idle/settle', () => {
     expect(after.player.gold).toBeGreaterThan(0);
     expect(after.player.stateVersion).toBe(1);
     expect(after.player.lastSettledAt).toBe(t.clock.t);
+  });
+
+  it('a map the party cannot clear retreats along unlockAfter and reports it', async () => {
+    const s = await guest(t);
+    await t.db.player.update({
+      where: { accountId: s.accountId },
+      data: { mapId: 'mossgrove_1' },
+    });
+    t.clock.advance(600);
+    const res = await call(t, s, 'POST', '/v1/idle/settle');
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json<SettleBody>();
+    expect(body.summary.fallback).toBe(true);
+    expect(body.summary.retreat?.fromMapId).toBe('mossgrove_1');
+    expect(body.summary.retreat?.toMapId).toBe(body.state.mapId);
+    expect(body.state.mapId).not.toBe('mossgrove_1');
+    expect(body.summary.retreat?.reason).toMatch(/^(low_damage|burst_death|resist_gap)$/);
   });
 
   it('dt is capped at 12 hours (server clock)', async () => {

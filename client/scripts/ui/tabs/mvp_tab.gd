@@ -68,7 +68,7 @@ func refresh() -> void:
 		return
 	var mvp: MvpModel = panel.online.mvp
 	var now: int = _server_ms()
-	var open: Array[Dictionary] = mvp.open_events(now)
+	var open: Array[Dictionary] = mvp.ranked_events(now, panel.model.unlocked_maps)
 	if open.is_empty():
 		var none: Label = UiTheme.label("目前沒有開放中的 MVP。出現時工作列會閃燈並顯示倒數。", 13, UiTheme.TEXT_DIM)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -76,7 +76,7 @@ func refresh() -> void:
 	for e: Dictionary in open:
 		_event_card(e, now)
 	_fill(news_box, mvp.announcements, "還沒有公告。")
-	_fill(next_box, mvp.next_lines(now), "伺服器尚未排定。")
+	_fill(next_box, mvp.next_lines(now), "目前開放中的 MVP 結束後才會排定下一次出現時間。")
 
 
 func _event_card(e: Dictionary, now: int) -> void:
@@ -108,11 +108,19 @@ func _event_card(e: Dictionary, now: int) -> void:
 	var btn: Button = UiTheme.button("挑戰！", func() -> void: challenge(id))
 	btn.custom_minimum_size = Vector2(110, 40)
 	btn.disabled = not Js.b(e, "canChallenge") or not attempt.is_empty()
-	btn.tooltip_text = "每次出現限挑戰 1 次；伺服器模擬整場戰鬥（上限 180 秒）" if not btn.disabled else ("已挑戰" if not attempt.is_empty() else "地圖未解鎖或已無法挑戰")
+	var reason: String = mvp.lock_reason(e, panel.model.unlocked_maps)
+	btn.tooltip_text = "每次出現限挑戰 1 次；伺服器模擬整場戰鬥（上限 180 秒）" if not btn.disabled else reason
 	top.add_child(btn)
 	if attempt.is_empty():
+		if btn.disabled and not reason.is_empty():
+			info.add_child(UiTheme.label("無法挑戰：%s" % reason, 13, UiTheme.ERROR_COLOR))
 		return
-	v.add_child(UiTheme.label(mvp.result_text(attempt), 14, UiTheme.OK_COLOR if Js.b(attempt, "killed") else UiTheme.TEXT))
+	var outcome: Dictionary = outcome_of(attempt)
+	var killed: bool = Js.b(attempt, "killed")
+	v.add_child(UiTheme.label(mvp.result_text(attempt), 14, UiTheme.OK_COLOR if killed else UiTheme.ERROR_COLOR))
+	var advice: Label = UiTheme.label(Js.s(outcome, "text"), 13, UiTheme.ACCENT if killed else UiTheme.ERROR_COLOR)
+	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(advice)
 	var items: Array[Dictionary] = Js.dicts(Js.arr(attempt, "drops"))
 	var bonus: Array[Dictionary] = Js.dicts(Js.arr(attempt, "bonusDrops"))
 	for it: Dictionary in items:
@@ -127,12 +135,23 @@ func _event_card(e: Dictionary, now: int) -> void:
 
 func challenge(event_id: String) -> ApiResponse:
 	var r: ApiResponse = await panel.online.challenge(event_id)
-	var ok: String = ""
 	if r.is_ok():
-		ok = panel.online.mvp.result_text(r.body())
-	panel.report(r, ok)
+		# a lost fight is a valid answer but not a success: error colour with the reason
+		var outcome: Dictionary = outcome_of(r.body())
+		panel.report(r, "")
+		panel.show_status(Js.s(outcome, "text"), Js.b(outcome, "ok"))
+	else:
+		panel.report(r, "")
 	refresh()
 	return r
+
+
+## The main scene's outcome for this attempt (knows the demo goal), else computed here.
+func outcome_of(attempt: Dictionary) -> Dictionary:
+	var known: Dictionary = Js.dict(panel.online.mvp.outcomes, Js.s(attempt, "eventId"))
+	if not known.is_empty():
+		return known
+	return ProgressModel.attempt_outcome(attempt, panel.names, ProgressModel.state_from_panel(panel.model), false)
 
 
 func _fill(box: VBoxContainer, lines: Array[String], empty_text: String) -> void:

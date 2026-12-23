@@ -408,6 +408,21 @@ export function checkReferences(
     acct.starterItems.forEach((it, i) => {
       ref(items, it.baseId, 'item', `account.starterItems[${i}].baseId`, '(online)');
     });
+    for (const [classId, list] of Object.entries(acct.classStarterItems)) {
+      ref(classes, classId, 'class', `account.classStarterItems.${classId}`, '(online)');
+      list.forEach((it, i) => {
+        const path = `account.classStarterItems.${classId}[${i}].baseId`;
+        if (!ref(items, it.baseId, 'item', path, '(online)')) return;
+        const cls = classes.get(classId);
+        const base = items.get(it.baseId);
+        if (cls === undefined || base === undefined) return;
+        const types = base.slot === 'weapon' ? cls.weaponTypes : (cls.offhandTypes ?? []);
+        const usable =
+          base.classIds?.includes(classId) === true ||
+          (base.weaponType !== undefined && types.includes(base.weaponType));
+        if (!usable) err(path, `class '${classId}' cannot equip '${it.baseId}' (online)`);
+      });
+    }
   }
 
   file = 'progression.json';

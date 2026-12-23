@@ -3,11 +3,12 @@ extends Window
 ## Offline "旅團日誌" (GDD 11.3) in its own OS window.
 
 
-func show_summary(summary: Dictionary, names: ClientData, ui_scale: float) -> void:
+## `party`: the party after the settlement (per-member level lines), may be empty.
+func show_summary(summary: Dictionary, names: ClientData, ui_scale: float, party: Array[Dictionary] = []) -> void:
 	title = "旅團日誌"
 	theme = UiTheme.get_theme()
 	content_scale_factor = ui_scale
-	size = Vector2i(roundi(380 * ui_scale), roundi(260 * ui_scale))
+	size = Vector2i(roundi(440 * ui_scale), roundi(280 * ui_scale))
 	always_on_top = true
 	transient = false
 	wrap_controls = false
@@ -29,7 +30,7 @@ func show_summary(summary: Dictionary, names: ClientData, ui_scale: float) -> vo
 	var text: RichTextLabel = RichTextLabel.new()
 	text.fit_content = false
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text.text = "\n".join(JournalFormat.lines(summary, names))
+	text.text = "\n".join(JournalFormat.lines(summary, names, party))
 	box.add_child(text)
 	var ok: Button = Button.new()
 	ok.text = "收下"

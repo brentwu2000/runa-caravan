@@ -12,7 +12,10 @@ extends RefCounted
 ## 2 OPEN_PANEL    the management panel is open and its /me loaded
 ## 3 EQUIP         an accepted POST /party/equip that puts an item on (re-equipping the
 ##                 same item counts)
-## 4 ATTRIBUTES    an accepted POST /party/stats: allocate, auto or autoBuild
+## 4 ATTRIBUTES    an accepted POST /party/stats: allocate, auto, or autoBuild turned on;
+##                 or "保持自動配點" while the server says autoBuild is on (automatic
+##                 allocation is the default, easy path: turning it off never completes
+##                 the step, so nobody leaves the guide with points silently piling up)
 ## 5 MAP_OR_CLASS  an accepted POST /idle/map or POST /party/class-change
 ##
 ## An action counts only while its step is current. skip_step() ("略過此步") passes the
@@ -31,14 +34,14 @@ const TITLES: Dictionary = {
 	Step.WELCOME: "歡迎來到符文旅團",
 	Step.OPEN_PANEL: "打開管理面板",
 	Step.EQUIP: "換上掉落的裝備",
-	Step.ATTRIBUTES: "分配屬性點數",
+	Step.ATTRIBUTES: "屬性與技能點數",
 	Step.MAP_OR_CLASS: "換地圖或轉職",
 }
 const BODIES: Dictionary = {
 	Step.WELCOME: "工作列上的小隊會自己打怪。右邊的框顯示旅團等級、金幣與連線狀態；伺服器每 30 秒結算一次收穫，關掉遊戲也照算。",
 	Step.OPEN_PANEL: "點右邊框裡的選單按鈕，選「開啟面板」。背包、裝備、技能、地圖都在面板裡。",
 	Step.EQUIP: "到「背包」頁選一件裝備，按「一鍵比較」看 DPS 變化，再按「裝備」換上。",
-	Step.ATTRIBUTES: "到「裝備與屬性」頁：自動配點預設開啟。關掉它就能用 + / − 暫配點數，再按確認送出。",
+	Step.ATTRIBUTES: "「升級時自動配點與學技能」預設開啟：隊員升級時伺服器自動配點、學技能，最省事。按「保持自動配點」完成這一步；想自己配就關掉它，用 + / − 配點再按「確認配點」。",
 	Step.MAP_OR_CLASS: "到「地圖」頁換到已解鎖的下一張地圖；隊員 Lv 10 起也可以在「裝備與屬性」頁轉職。",
 }
 ## Which panel tab each step points at ("" = the strip).
@@ -155,18 +158,29 @@ func action_confirmed(kind: String, request: Dictionary) -> void:
 		Step.EQUIP:
 			counts = kind == "equip" and request.get("itemId", null) is String and not Js.s(request, "itemId").is_empty()
 		Step.ATTRIBUTES:
-			counts = kind == "stats" and Js.s(request, "action") in ["allocate", "auto", "autoBuild"]
+			var action: String = Js.s(request, "action")
+			counts = kind == "stats" and (action in ["allocate", "auto"] or (action == "autoBuild" and Js.b(request, "enabled")))
 		Step.MAP_OR_CLASS:
 			counts = kind == "map" or kind == "class"
 	if counts:
 		_next()
 
 
-## The welcome's "下一步".
+## The welcome's "下一步"; on step 4 "保持自動配點" (only while the server state says
+## automatic allocation is on).
 func acknowledge() -> void:
-	if active() and step == Step.WELCOME:
+	if not active():
+		return
+	if step == Step.WELCOME:
 		_go(Step.OPEN_PANEL)
 		_advance()
+	elif step == Step.ATTRIBUTES and can_keep_auto():
+		_next()
+
+
+## Step 4 can be confirmed with automatic allocation as it is.
+func can_keep_auto() -> bool:
+	return step == Step.ATTRIBUTES and not _last.is_empty() and Js.b(_last, "autoBuild")
 
 
 ## The panel opened (`loaded`: its /me arrived) or closed.
@@ -234,7 +248,16 @@ func _hint() -> String:
 			if Js.i(gear, "identified") == 0:
 				return "背包裡還沒有裝備：等下一次結算的掉落。"
 		Step.ATTRIBUTES:
-			return "自動配點：%s" % ("開" if Js.b(_last, "autoBuild") else "關")
+			if _last.is_empty():
+				return ""
+			if Js.b(_last, "autoBuild"):
+				return "自動配點：開（建議）"
+			var pts: int = 0
+			for c: Dictionary in Js.dicts(Js.arr(_last, "party")):
+				pts += Js.i(c, "attributePoints") + Js.i(c, "skillPoints")
+			if pts > 0:
+				return "自動配點：關。還有 %d 點沒配：配完按「確認配點」，或重新打開自動配點。" % pts
+			return "自動配點：關。之後有未配點數時，工作列會顯示「未配點」。"
 		Step.MAP_OR_CLASS:
 			if max_level(_last) >= 10:
 				return "已有隊員達到 Lv 10，可以轉職了。"

@@ -2,14 +2,15 @@ class_name OnboardingWindow
 extends Window
 ## The new-player guide's card (M13) in its own small OS window, like the journal: it
 ## never blocks the strip, the panel or the idle loop. Shows OnboardingModel's title and
-## body (plain-text Labels); "下一步" only on the welcome step, "跳過引導" always. Closing
+## body (plain-text Labels); "下一步" on the welcome step ("保持自動配點" on step 4 while
+## automatic allocation is on), "跳過引導" always. Closing
 ## the window skips too (the menu's "新手引導" brings it back); "略過此步" on steps 2-5.
 
 signal next_pressed
 signal skip_pressed
 signal skip_step_pressed
 
-const SIZE: Vector2i = Vector2i(360, 190)
+const SIZE: Vector2i = Vector2i(360, 210)
 
 var title_label: Label
 var body_label: Label
@@ -57,7 +58,8 @@ func setup(ui_scale: float) -> void:
 func show_step(model: OnboardingModel) -> void:
 	title_label.text = model.title()
 	body_label.text = model.body()
-	next_button.visible = model.step == OnboardingModel.Step.WELCOME
+	next_button.visible = model.step == OnboardingModel.Step.WELCOME or model.can_keep_auto()
+	next_button.text = "保持自動配點" if model.step == OnboardingModel.Step.ATTRIBUTES else "下一步"
 	skip_step_button.visible = model.step != OnboardingModel.Step.WELCOME
 
 

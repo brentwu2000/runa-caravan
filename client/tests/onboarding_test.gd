@@ -68,7 +68,7 @@ func _to_step(s: int) -> OnboardingModel:
 	if s >= OnboardingModel.Step.ATTRIBUTES:
 		g.action_confirmed("equip", _equip_req(PanelFixture.BOOTS))
 	if s >= OnboardingModel.Step.MAP_OR_CLASS:
-		g.action_confirmed("stats", {"action": "autoBuild", "enabled": false})
+		g.action_confirmed("stats", {"action": "autoBuild", "enabled": true})
 	return g
 
 
@@ -148,6 +148,37 @@ func test_attributes_advance_on_stats_writes_not_on_auto_allocation() -> void:
 	assert_int(g.step).is_equal(OnboardingModel.Step.ATTRIBUTES)
 	g.action_confirmed("stats", {"action": "allocate", "characterId": PanelFixture.C0, "points": {"str": 1}})
 	assert_int(g.step).is_equal(OnboardingModel.Step.MAP_OR_CLASS)
+
+
+func test_turning_auto_allocation_off_does_not_finish_step_4() -> void:
+	var g: OnboardingModel = _to_step(OnboardingModel.Step.ATTRIBUTES)
+	g.action_confirmed("stats", {"action": "autoBuild", "enabled": false})
+	assert_int(g.step).is_equal(OnboardingModel.Step.ATTRIBUTES)
+	# with auto off and points left, the hint says so
+	var me: Dictionary = _fresh_me()
+	_set_player(me, "autoBuild", false)
+	_member(me, 0)["attributePoints"] = 3
+	_member(me, 0)["skillPoints"] = 0
+	_member(me, 1)["attributePoints"] = 0
+	_member(me, 1)["skillPoints"] = 2
+	g.observe(_snap(me))
+	assert_bool(g.can_keep_auto()).is_false()
+	g.acknowledge()
+	assert_int(g.step).is_equal(OnboardingModel.Step.ATTRIBUTES)
+	assert_str(g.body()).contains("還有 5 點沒配")
+	# turning it back on counts
+	g.action_confirmed("stats", {"action": "autoBuild", "enabled": true})
+	assert_int(g.step).is_equal(OnboardingModel.Step.MAP_OR_CLASS)
+
+
+func test_keep_auto_allocation_confirms_step_4() -> void:
+	var g: OnboardingModel = _to_step(OnboardingModel.Step.ATTRIBUTES)
+	g.observe(_snap(_fresh_me()))
+	assert_bool(g.can_keep_auto()).is_true()
+	assert_str(g.body()).contains("自動配點：開（建議）")
+	g.acknowledge()
+	assert_int(g.step).is_equal(OnboardingModel.Step.MAP_OR_CLASS)
+	assert_bool(g.can_keep_auto()).is_false()
 
 
 func test_settlement_retreat_does_not_finish_step_5() -> void:

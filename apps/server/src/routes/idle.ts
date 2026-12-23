@@ -43,6 +43,19 @@ export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
             drops: created,
             canClear: r.canClear,
             ...(r.stuckReason === undefined ? {} : { stuckReason: r.stuckReason }),
+            memberLevels: r.party.map((c, i) => ({
+              from: c.level - (r.result.summary.levelsGained[i] ?? 0),
+              to: c.level,
+            })),
+            ...(r.result.summary.fallback
+              ? {
+                  retreat: {
+                    fromMapId: r.result.summary.requestedMapId,
+                    toMapId: r.result.summary.mapId,
+                    ...(r.stuckReason === undefined ? {} : { reason: r.stuckReason }),
+                  },
+                }
+              : {}),
           },
           // kept drops carry the stored item's uuid (itemUid); itemId stays the display id
           script: r.result.script.map(({ newItemIndex, ...ev }) => {

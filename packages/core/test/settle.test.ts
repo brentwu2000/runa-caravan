@@ -505,7 +505,10 @@ describe('settle loot', () => {
   it('> 20,000 kills use the bulk path; the default filter only creates kept items', () => {
     const eff = fakeEff('wheatfield_1', { mochi_strawberry: { normal: 100, elite: 2 } });
     const r = settle(data, {
-      state: state(p, 'wheatfield_1', { filterRules: [...data.loot.defaultFilter] }),
+      state: state(p, 'wheatfield_1', {
+        filterRules: [...data.loot.defaultFilter],
+        bagCapacity: data.loot.inventorySize,
+      }),
       now: 12 * HOUR,
       efficiencyFor: effs(eff),
     });
@@ -515,7 +518,9 @@ describe('settle loot', () => {
     const common = r.summary.items.common;
     expect(common?.dropped).toBeGreaterThan(5000);
     expect(common?.kept).toBe(0);
-    expect(r.newItems.every((it) => it.rarity !== 'common' && it.rarity !== 'magic')).toBe(true);
+    expect(r.newItems.every((it) => it.rarity !== 'common')).toBe(true);
+    // the full-bag rule caps what is kept (GDD 9.7)
+    expect(r.newItems.length).toBeLessThanOrEqual(data.loot.inventorySize);
     expect(r.grants.materials[data.loot.materialId]).toBe(
       r.summary.materials + r.summary.salvageOre,
     );

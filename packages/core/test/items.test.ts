@@ -196,13 +196,17 @@ describe('refine', () => {
 });
 
 describe('pickup filter', () => {
-  it('default filter: rare and below salvaged unless socketed', () => {
+  it('default filter: only common salvaged unless socketed (new players keep early drops)', () => {
     const rng = new Rng(2);
     const rules = cfg.defaultFilter;
+    const common = createItem(data, rng, 'ring_15', 'common', 20);
+    const magic = createItem(data, rng, 'ring_15', 'magic', 20);
     const rare = createItem(data, rng, 'ring_15', 'rare', 20);
     const epic = createItem(data, rng, 'ring_15', 'epic', 20);
-    const socketed = { ...createItem(data, rng, 'ring_15', 'magic', 20), sockets: 1 };
-    expect(evaluateFilter(rules, rare, data)).toBe('salvage');
+    const socketed = { ...common, sockets: 1 };
+    expect(evaluateFilter(rules, common, data)).toBe('salvage');
+    expect(evaluateFilter(rules, magic, data)).toBe('keep');
+    expect(evaluateFilter(rules, rare, data)).toBe('keep');
     expect(evaluateFilter(rules, epic, data)).toBe('keep');
     expect(evaluateFilter(rules, socketed, data)).toBe('keep');
     expect(salvageOre(data, rare)).toBe(2);

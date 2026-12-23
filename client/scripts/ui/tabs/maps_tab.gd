@@ -66,7 +66,17 @@ func refresh() -> void:
 		var boss_l: Label = UiTheme.label("王：%s" % names.name_of("monsters", boss) if not boss.is_empty() else "", 12, UiTheme.TEXT_DIM)
 		boss_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boss_l.clip_text = true
+		boss_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		line.add_child(boss_l)
+		# the map's MVP (the demo's goal lives in the cellar): a visible tag, not just a tooltip
+		var mvp_id: String = Js.s(mp, "mvpId")
+		var mvp_l: Label = UiTheme.label("★ MVP：%s" % names.name_of("monsters", mvp_id) if not mvp_id.is_empty() else "", 12, UiTheme.ACCENT)
+		mvp_l.custom_minimum_size = Vector2(190 if not mvp_id.is_empty() else 0, 0)
+		mvp_l.clip_text = true
+		mvp_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		mvp_l.mouse_filter = Control.MOUSE_FILTER_PASS
+		mvp_l.tooltip_text = "MVP 定時出現在這張地圖；地圖解鎖後可在「MVP」頁或工作列挑戰" if not mvp_id.is_empty() else ""
+		line.add_child(mvp_l)
 		var state: String = "目前所在" if current else ("已解鎖" if unlocked else "未解鎖")
 		line.add_child(UiTheme.label(state, 13, UiTheme.ACCENT if current else (UiTheme.OK_COLOR if unlocked else UiTheme.TEXT_DIM)))
 		var mid: String = id

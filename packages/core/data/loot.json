@@ -97,7 +97,7 @@
     },
     {
       "when": {
-        "maxRarity": "rare"
+        "maxRarity": "common"
       },
       "action": "salvage"
     }

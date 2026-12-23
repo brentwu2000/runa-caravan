@@ -74,5 +74,9 @@ export const SkillsResponse = PartyResponse.extend({ feeGold: z.number().int().m
 export type SkillsResponse = z.infer<typeof SkillsResponse>;
 
 export const ClassChangeBody = z.strictObject({ characterId: Uuid, classId: Id });
-export const ClassChangeResponse = PartyResponse.extend({ unequippedItemIds: z.array(Uuid) });
+export const ClassChangeResponse = PartyResponse.extend({
+  unequippedItemIds: z.array(Uuid),
+  /** Class starter gear created by this change (online.account.classStarterItems). */
+  grantedItemIds: z.array(Uuid),
+});
 export type ClassChangeResponse = z.infer<typeof ClassChangeResponse>;

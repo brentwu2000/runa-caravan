@@ -81,6 +81,8 @@ mpRegen/s  = 1 + int*0.05
 
 MVP 只做三個基礎職業：`blade_guard`、`arcanist`、`ranger`，其他職業在 classes.json 留空殼（`enabled: false`）。
 
+轉職時新職業不能用的裝備回到背包；若該職業在 `online.json` `account.classStarterItems` 有起始裝備（秘術師樹枝杖、遊獵者竹弓），伺服器建立一件：該欄位空著就直接裝上，否則放進背包。每位隊員每個職業只會拿到一次（轉職只能往職業樹下一層）。
+
 ### 3.2 職業基礎值
 
 | 職業 | hpMod | mpMod | baseAps | 主屬性 | 傷害類型 | 預設站位 |
@@ -526,7 +528,7 @@ type AffixDef = {
 
 ### 9.7 拾取過濾器
 
-規則清單，由上而下第一條符合者生效，動作為 `keep | salvage | sell`。條件可組合：rarity、slot、classId 可用、sockets、affix 包含。內建預設：「稀有以下自動分解，除非有孔」。背包滿時依過濾器處理新物品，仍放不下則自動分解最低稀有度。
+規則清單，由上而下第一條符合者生效，動作為 `keep | salvage | sell`。條件可組合：rarity、slot、classId 可用、sockets、affix 包含。內建預設：「普通（白）自動分解，除非有孔；魔法以上保留」（新玩家前期掉落要看得到，2026-12-23 試玩調整）。既有帳號已存的過濾器不改寫。背包滿時依過濾器處理新物品，仍放不下則自動分解最低稀有度。
 
 ---
 

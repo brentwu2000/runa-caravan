@@ -103,9 +103,13 @@ func _draw_classes(m: Dictionary) -> void:
 	for c: Dictionary in next:
 		var id: String = Js.s(c, "id")
 		var b: Button = UiTheme.button("轉職：%s（Lv %d）" % [Js.s(c, "name"), Js.i(c, "unlockLevel")], func() -> void: class_change(id))
-		b.disabled = not Js.b(c, "enabled", true)
-		if b.disabled:
+		var need: int = Js.i(c, "unlockLevel")
+		b.disabled = not Js.b(c, "enabled", true) or Js.i(m, "level") < need
+		if not Js.b(c, "enabled", true):
 			b.text += " 未開放"
+		elif b.disabled:
+			# display only: the server still checks the level on the request
+			b.tooltip_text = "隊員 Lv %d 才能轉職（目前 Lv %d）" % [need, Js.i(m, "level")]
 		class_box.add_child(b)
 
 
@@ -225,7 +229,13 @@ func set_auto_build(on: bool) -> void:
 func class_change(class_id: String) -> void:
 	var r: ApiResponse = await panel.actions.class_change(panel.selected_member, class_id)
 	var moved: int = Js.arr(r.body(), "unequippedItemIds").size()
-	panel.report(r, "轉職為%s%s" % [panel.names.name_of("classes", class_id), "" if moved == 0 else "（%d 件裝備回到背包）" % moved])
+	var granted: int = Js.arr(r.body(), "grantedItemIds").size()
+	var notes: Array[String] = []
+	if moved > 0:
+		notes.append("%d 件裝備回到背包" % moved)
+	if granted > 0:
+		notes.append("獲得職業初始武器 ×%d（空的欄位已自動裝上，其餘在背包）" % granted)
+	panel.report(r, "轉職為%s%s" % [panel.names.name_of("classes", class_id), "" if notes.is_empty() else "（%s）" % "；".join(notes)])
 
 
 func equip_choice(slot: String) -> void:

@@ -1044,6 +1044,11 @@ export const OnlineConfig = z.strictObject({
     partySize: int.min(1).max(4),
     startMapId: str,
     starterItems: z.array(z.strictObject({ baseId: str, rarity: Rarity, ilvl: int.min(1) })),
+    /** Granted once on class change (the only way into a class), keyed by the new class id:
+     *  equipped when the slot is free after unusable gear is unequipped, otherwise to the bag. */
+    classStarterItems: z
+      .record(str, z.array(z.strictObject({ baseId: str, rarity: Rarity, ilvl: int.min(1) })))
+      .default({}),
   }),
 });
 export type OnlineConfig = z.infer<typeof OnlineConfig>;

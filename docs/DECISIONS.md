@@ -202,3 +202,8 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-23 | 部署套件放 `deploy/`：Caddy 自動 TLS、PG / Redis 在 internal network 不對外；Redis AOF + noeviction（maxmemory 256mb、容器 512M 留 fork 空間）並納入每日備份；排水 7 s > Caddy 健康檢查間隔；壓測用獨立 overlay（RUNE_LOADTEST=1）開 guest，正式 compose 不帶 ALLOW_GUEST_LOGIN | 方案 A 單機最簡單；只有 Caddy 對外 |
 | 2026-12-23 | 試玩版登入：使用者選擇新增 `DEMO_GUEST_LOGIN=1`（預設關），每 IP 限頻、訪客帳號總數上限、標記為試玩帳號可清除 | 正式環境原本不開 guest、Steam 延後，否則無法登入 |
 | 2026-12-23 | 試玩登入細節：每 IP 名額以原子保留、未建立帳號即退還（DEMO_FULL 不耗額度）；IPv6 以 /64 計；總數上限在 advisory lock 內計數；客戶端 DEMO_FULL 為獨立狀態、遵守 Retry-After（≥ 10 s）並沿用同一 guestId；清除（admin、預設 dry-run）保留公會成員與交易所參與者、物品經 inventory.ts 銷毀寫 item_audit、移出所有排行榜；被刪帳號在檢舉 / 帳本等稽核表的 id 保留 | 驗證後修正 |
+| 2026-12-23 | 轉職發職業起始武器：`online.account.classStarterItems`（arcanist staff_1、ranger bow_1），欄位空就裝上否則進背包，audit `class_starter`，每位隊員每職業一次（轉職只能往下一階） | 試玩 #2：兩名隊員空手 |
+| 2026-12-23 | 預設拾取過濾改為「只分解無孔的普通」，已存的過濾設定不遷移（目前無真實玩家） | 試玩 #3：背包一直空、引導第 3 步卡住 |
+| 2026-12-23 | 結算摘要新增 `memberLevels` 與 `retreat`，舊欄位保留；客戶端顯示每人升級與撤退原因 | 試玩 #9、#11 |
+| 2026-12-23 | 「已擊敗的 MVP」只存本機 `user://progress.cfg`（依帳號），只用於顯示試玩完成與下一個目標；試玩終點 = 資料順序第一張有 MVP 的地圖（great_mochi）；工作列把手 132 → 160 | 之後可改伺服器旗標 |
+| 2026-12-23 | 客戶端字型優先用較小的系統 CJK 字型（macOS 冬青黑體、Windows 微軟正黑體），補符號後備字型，引擎預設主題字型也設為同一個 | Godot 整檔載入字型；macOS 省約 112 MB |
