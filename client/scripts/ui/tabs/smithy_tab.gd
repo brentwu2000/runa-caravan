@@ -82,8 +82,8 @@ func refresh() -> void:
 		if Js.s(it, "id") == selected_item:
 			list.select(idx)
 	var m: PanelModel = panel.model
-	mats.text = "持有：精煉礦 %d　魂晶 %d　鑽石鑿 %d　守護石 %d　金幣 %d" % [
-		m.material("refine_ore"), m.material("soulCrystal"), m.material("diamondChisel"), m.material("guardStone"), m.gold,
+	mats.text = "持有：精煉礦 %s　魂晶 %d　鑽石鑿 %d　守護石 %d　金幣 %s" % [
+		GuildModel.num(m.material("refine_ore")), m.material("soulCrystal"), m.material("diamondChisel"), m.material("guardStone"), GuildModel.num(m.gold),
 	]
 	guard_check.text = "使用守護石（持有 %d）" % m.material("guardStone")
 	var it2: Dictionary = m.find_item(selected_item)
@@ -129,7 +129,7 @@ func refine_selected() -> void:
 	var b: Dictionary = r.body()
 	last_success = Js.b(b, "success")
 	var cost: Dictionary = Js.dict(b, "cost")
-	var spent: String = "花費 精煉礦 %d、金幣 %d" % [Js.i(cost, "ore"), Js.i(cost, "gold")]
+	var spent: String = "花費 精煉礦 %s、金幣 %s" % [GuildModel.num(Js.i(cost, "ore")), GuildModel.num(Js.i(cost, "gold"))]
 	if Js.b(b, "guardUsed"):
 		spent += "、守護石 1"
 	if last_success:

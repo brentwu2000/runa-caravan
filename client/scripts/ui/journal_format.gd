@@ -107,7 +107,7 @@ static func lines(summary: Dictionary, names: ClientData = null, party: Array[Di
 	if discarded > 0.0:
 		out.append("（離線超過上限，%s未計入）" % duration_text(discarded))
 	var xp_note: String = "（全隊合計）" if Js.arr(summary, "xpByMember").size() > 1 else ""
-	out.append("擊殺 %d　經驗 +%d%s　金幣 +%d" % [Js.i(summary, "kills"), Js.i(summary, "xp"), xp_note, Js.i(summary, "gold")])
+	out.append("擊殺 %s　經驗 +%s%s　金幣 +%s" % [GuildModel.num(Js.i(summary, "kills")), GuildModel.num(Js.i(summary, "xp")), xp_note, GuildModel.num(Js.i(summary, "gold"))])
 	var bonus: String = guild_bonus_line(summary, names)
 	if not bonus.is_empty():
 		out.append(bonus)

@@ -62,7 +62,7 @@ func submit() -> bool:
 	error_label.text = ""
 	var r: ApiResponse = await actions.change_name(text)
 	if not r.is_ok():
-		error_label.text = ProfileFormat.rename_error(r)
+		error_label.text = ProfileFormat.rename_error(r, names)
 		return false
 	name_changed.emit(actions.model.display_name)
 	hide()

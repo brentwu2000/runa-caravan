@@ -88,7 +88,12 @@ func test_change_name_applies_only_the_server_answer() -> void:
 
 func test_cooldown_error_names_the_next_time() -> void:
 	var r: ApiResponse = ApiResponse.from_http(409, JSON.stringify({"error": {"code": "NAME_COOLDOWN", "message": "x", "details": {"nextChangeAt": 1801353600000}}}))
-	assert_str(ProfileFormat.rename_error(r)).is_equal("名稱每 30 天只能改一次，下次可改：2027/1/31 08:00")
+	var data: ClientData = ClientData.load_default()
+	assert_str(ProfileFormat.rename_error(r, data)).is_equal("名稱每 30 天只能改一次，下次可改：2027/1/31 08:00")
+	# the length reason uses the exported limits
+	var too_long: ApiResponse = ApiResponse.from_http(400, JSON.stringify({"error": {"code": "NAME_INVALID", "message": "x", "details": {"reason": "length"}}}))
+	var ui: Dictionary = data.record("ui", "displayName")
+	assert_str(ProfileFormat.rename_error(too_long, data)).is_equal("名稱長度需為 %d–%d 字" % [Js.i(ui, "minLength"), Js.i(ui, "maxLength")])
 	assert_str(ProfileFormat.rename_error(FakeTransport.err(400, "NAME_INVALID"))).contains("2–12 字")
 
 

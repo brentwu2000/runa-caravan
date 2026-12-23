@@ -35,13 +35,37 @@ static func date_text(at_ms: int, utc_offset_hours: int = 8) -> String:
 	return "%d/%d/%d %02d:%02d" % [Js.i(d, "year"), Js.i(d, "month"), Js.i(d, "day"), Js.i(d, "hour"), Js.i(d, "minute")]
 
 
-## Error text of a failed rename: NAME_COOLDOWN names the time from error.details.
-static func rename_error(r: ApiResponse, utc_offset_hours: int = 8) -> String:
+## Error text of a failed rename: NAME_COOLDOWN names the time from error.details;
+## NAME_INVALID says why (details.reason). Limits from the exported ui "displayName".
+static func rename_error(r: ApiResponse, names: ClientData = null, utc_offset_hours: int = 8) -> String:
+	var ui: Dictionary = names.record("ui", "displayName") if names != null else {}
 	if r.error_code == "NAME_COOLDOWN":
 		var at: int = Js.i(r.error_details, "nextChangeAt")
 		if at > 0:
-			return "名稱每 30 天只能改一次，下次可改：%s" % date_text(at, utc_offset_hours)
+			var days: int = Js.i(ui, "changeCooldownDays")
+			var every: String = "名稱每 %d 天只能改一次" % days if days > 0 else "名稱改過後要等一段時間才能再改"
+			return "%s，下次可改：%s" % [every, date_text(at, utc_offset_hours)]
+	if r.error_code == "NAME_INVALID":
+		var reason: String = Js.s(r.error_details, "reason")
+		if reason == "length":
+			var lo: int = Js.i(ui, "minLength")
+			var hi: int = Js.i(ui, "maxLength")
+			if lo > 0 and hi > 0:
+				return "名稱長度需為 %d–%d 字" % [lo, hi]
+		var why: String = str(RENAME_REASONS.get(reason, ""))
+		if not why.is_empty():
+			return why
 	return ErrorMessages.text(r.error_code)
+
+
+## NAME_INVALID details.reason -> the specific message (services/displayName.ts; the
+## length one is built from the exported limits, this is its fallback).
+const RENAME_REASONS: Dictionary = {
+	"reserved": "這是系統預設名稱格式，請換一個",
+	"blocked": "名稱含有不當字詞，請換一個",
+	"chars": "名稱只能用中日韓文字、英文字母、數字、空白與底線、連字號、點",
+	"length": "名稱長度不符合規定",
+}
 
 
 ## "傳說保底：1234 / 3000" (threshold from the exported ui "loot" record).

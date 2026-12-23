@@ -259,9 +259,16 @@ static func reward_text(r: Dictionary, names: ClientData) -> String:
 	var mats: Dictionary = Js.dict(r, "materials")
 	for k: String in mats.keys():
 		parts.append("%s ×%d" % [str(PanelModel.MATERIAL_NAMES.get(k, k)), Js.i(mats, k)])
-	var runes: Array[String] = Js.strings(Js.arr(r, "runes"))
-	for rid: String in runes:
-		parts.append("符文：%s" % (names.name_of("runes", rid) if names != null else rid))
+	# one entry per rune kind ("符文：連發 ×2"), in first-seen order
+	var rune_count: Dictionary = {}
+	var rune_order: Array[String] = []
+	for rid: String in Js.strings(Js.arr(r, "runes")):
+		if not rune_count.has(rid):
+			rune_order.append(rid)
+		rune_count[rid] = Js.i(rune_count, rid) + 1
+	for rid: String in rune_order:
+		var n: int = Js.i(rune_count, rid)
+		parts.append("符文：%s%s" % [names.name_of("runes", rid) if names != null else rid, " ×%d" % n if n > 1 else ""])
 	return "%s：擊倒 %d 次、個人傷害 %s → %s" % [week_text(Js.s(r, "week")), Js.i(r, "defeats"), num(Js.i(r, "damage")), "、".join(parts) if not parts.is_empty() else "（無）"]
 
 

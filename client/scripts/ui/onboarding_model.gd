@@ -18,6 +18,13 @@ extends RefCounted
 ##                 the step, so nobody leaves the guide with points silently piling up)
 ## 5 MAP_OR_CLASS  an accepted POST /idle/map or POST /party/class-change
 ##
+## Step 3 deferral: when the bag has gear but none of it fits any current member (early
+## drops such as a shield or quiver are class gear; display check only, see
+## PanelModel.class_can_use), the guide moves on to steps 4-5 and comes back to step 3
+## after step 5 (typically a class change); a second time there it waits with a hint (the
+## player may skip). The snapshot's "equippable" count drives it (-1 = unknown: no
+## deferral).
+##
 ## An action counts only while its step is current. skip_step() ("略過此步") passes the
 ## current step; skip() ends the guide. Progress is kept per account in a ConfigFile under
 ## user:// (a server flag could replace it later); finishing or skipping marks the
@@ -28,6 +35,8 @@ signal changed
 enum Step { WELCOME = 1, OPEN_PANEL = 2, EQUIP = 3, ATTRIBUTES = 4, MAP_OR_CLASS = 5, DONE = 6 }
 
 const STEP_COUNT: int = 5
+const DEFERRED_NOTE: String = "（第 3 步「換上掉落的裝備」先略過：目前的掉落要轉職後才能裝備，完成第 5 步後會回到第 3 步。）"
+const DEFERRED_HINT: String = "目前的掉落要轉職後才能裝備，可先略過此步，轉職後再回來。"
 const DEFAULT_PATH: String = "user://onboarding.cfg"
 
 const TITLES: Dictionary = {
@@ -56,6 +65,10 @@ var skipped: bool = false
 var panel_open: bool = false
 var path: String = DEFAULT_PATH
 var _last: Dictionary = {}
+## Step 3 was put off for lack of usable gear; `back_to_equip`: steps 4-5 are done and
+## the guide returned to step 3 (it ends after it).
+var equip_deferred: bool = false
+var back_to_equip: bool = false
 
 
 func _init(file_path: String = DEFAULT_PATH) -> void:
@@ -64,33 +77,37 @@ func _init(file_path: String = DEFAULT_PATH) -> void:
 
 # ------------------------------------------------------------------ snapshots
 
-## The fields the guide watches, from a GET /me body.
-static func snapshot_from_me(me: Dictionary) -> Dictionary:
+## The fields the guide watches, from a GET /me body (`names`: exported data for the
+## "equippable" display count; null = unknown).
+static func snapshot_from_me(me: Dictionary, names: ClientData = null) -> Dictionary:
 	var p: Dictionary = Js.dict(me, "player")
+	var party: Array = Js.arr(me, "party")
 	return {
-		"party": Js.arr(me, "party").duplicate(true),
+		"party": party.duplicate(true),
 		"mapId": Js.s(p, "mapId"),
 		"autoBuild": Js.b(p, "autoBuild"),
 		"bagCount": Js.arr(me, "bag").size(),
-		"gear": _gear_counts(Js.dicts(Js.arr(me, "bag"))),
+		"gear": _gear_counts(Js.dicts(Js.arr(me, "bag")), party, names),
 	}
 
 
 ## The same fields from the panel's mirror of the server state.
-static func snapshot_from_panel(m: PanelModel) -> Dictionary:
+static func snapshot_from_panel(m: PanelModel, names: ClientData = null) -> Dictionary:
 	return {
 		"party": m.party.duplicate(true),
 		"mapId": m.map_id,
 		"autoBuild": m.auto_build,
 		"bagCount": m.bag.size(),
-		"gear": _gear_counts(m.bag),
+		"gear": _gear_counts(m.bag, m.party, names),
 	}
 
 
-## Bag gear: {"identified": n, "unidentified": n}.
-static func _gear_counts(bag: Array[Dictionary]) -> Dictionary:
+## Bag gear: {"identified": n, "unidentified": n, "equippable": n (some member could wear
+## it; -1 without names)}.
+static func _gear_counts(bag: Array[Dictionary], party: Array = [], names: ClientData = null) -> Dictionary:
 	var known: int = 0
 	var hidden: int = 0
+	var usable: int = 0
 	for it: Dictionary in bag:
 		if not PanelModel.SLOTS.has(Js.s(it, "slot")):
 			continue
@@ -98,7 +115,15 @@ static func _gear_counts(bag: Array[Dictionary]) -> Dictionary:
 			known += 1
 		else:
 			hidden += 1
-	return {"identified": known, "unidentified": hidden}
+		if names != null and PanelModel.party_can_use(names, party, it):
+			usable += 1
+	return {"identified": known, "unidentified": hidden, "equippable": usable if names != null else -1}
+
+
+## The bag has gear and none of it fits the current party (known only with names).
+static func nothing_equippable(snap: Dictionary) -> bool:
+	var gear: Dictionary = Js.dict(snap, "gear")
+	return Js.i(gear, "equippable", -1) == 0 and Js.i(gear, "identified") + Js.i(gear, "unidentified") > 0
 
 
 # ------------------------------------------------------------------ persistence
@@ -109,6 +134,8 @@ func load_account(id: String) -> void:
 	step = Step.WELCOME
 	done = false
 	skipped = false
+	equip_deferred = false
+	back_to_equip = false
 	_last = {}
 	var cfg: ConfigFile = ConfigFile.new()
 	if not id.is_empty() and cfg.load(path) == OK and cfg.has_section(id):
@@ -118,6 +145,10 @@ func load_account(id: String) -> void:
 		step = clampi(saved_step, Step.WELCOME, Step.DONE)
 		done = saved_done
 		skipped = saved_skipped
+		var saved_deferred: bool = cfg.get_value(id, "equip_deferred", false)
+		var saved_back: bool = cfg.get_value(id, "back_to_equip", false)
+		equip_deferred = saved_deferred
+		back_to_equip = saved_back
 	if done:
 		step = Step.DONE
 	changed.emit()
@@ -131,6 +162,8 @@ func save() -> void:
 	cfg.set_value(account_id, "step", step)
 	cfg.set_value(account_id, "done", done)
 	cfg.set_value(account_id, "skipped", skipped)
+	cfg.set_value(account_id, "equip_deferred", equip_deferred)
+	cfg.set_value(account_id, "back_to_equip", back_to_equip)
 	cfg.save(path)
 
 
@@ -140,10 +173,15 @@ func active() -> bool:
 	return not account_id.is_empty() and not done
 
 
-## A server-confirmed state (snapshot_from_me / snapshot_from_panel): hints only.
+## A server-confirmed state (snapshot_from_me / snapshot_from_panel): hints, and the
+## step 3 deferral (it reorders the steps; it never completes one).
 func observe(snap: Dictionary) -> void:
 	var hint_before: String = _hint()
 	_last = snap
+	if active() and step == Step.EQUIP and not back_to_equip and nothing_equippable(snap):
+		equip_deferred = true
+		_go(Step.ATTRIBUTES)
+		return
 	if _hint() != hint_before:
 		changed.emit()
 
@@ -211,6 +249,8 @@ func restart() -> void:
 		return
 	done = false
 	skipped = false
+	equip_deferred = false
+	back_to_equip = false
 	_go(Step.WELCOME)
 
 
@@ -226,6 +266,8 @@ func body() -> String:
 	if done:
 		return ""
 	var text: String = str(BODIES.get(step, ""))
+	if equip_deferred and not back_to_equip and (step == Step.ATTRIBUTES or step == Step.MAP_OR_CLASS):
+		text += "\n" + DEFERRED_NOTE
 	var hint: String = _hint()
 	return text if hint.is_empty() else "%s\n%s" % [text, hint]
 
@@ -243,6 +285,8 @@ func _hint() -> String:
 				return ""
 			if Js.i(_last, "bagCount") == 0:
 				return "背包還是空的：等下一次結算的掉落。"
+			if nothing_equippable(_last):
+				return DEFERRED_HINT
 			if Js.i(gear, "identified") == 0 and Js.i(gear, "unidentified") > 0:
 				return "背包裡的裝備都還沒鑑定：先選一件按「鑑定（金幣）」，鑑定後才能裝備。"
 			if Js.i(gear, "identified") == 0:
@@ -280,7 +324,12 @@ func _advance() -> void:
 
 
 func _next() -> void:
-	if step >= Step.MAP_OR_CLASS:
+	if step == Step.MAP_OR_CLASS and equip_deferred and not back_to_equip:
+		# steps 4-5 done: back to the put-off equip step (it ends the guide)
+		back_to_equip = true
+		_go(Step.EQUIP)
+		return
+	if step >= Step.MAP_OR_CLASS or (step == Step.EQUIP and back_to_equip):
 		done = true
 		step = Step.DONE
 		save()

@@ -284,3 +284,79 @@ func test_highlight_redraws_only_on_pulse_or_move() -> void:
 	assert_bool(h.needs_redraw(0.01)).is_true()
 	h.clear()
 	assert_bool(h.visible).is_false()
+
+
+# ------------------------------------------------------------------ step 3 deferral
+
+func _class_gear_me() -> Dictionary:
+	# a recruit party whose bag only has class gear (a shield and a quiver)
+	var me: Dictionary = _fresh_me()
+	me["bag"] = [
+		PanelFixture.item("00000000-0000-4000-8000-00000000b001", "shield_1", "offhand", "magic", "inventory", null),
+		PanelFixture.item("00000000-0000-4000-8000-00000000b002", "quiver_1", "offhand", "magic", "inventory", null),
+	]
+	return me
+
+
+func test_class_gear_is_unusable_for_recruits_and_usable_after_class_change() -> void:
+	var names: ClientData = ClientData.load_default()
+	var shield: Dictionary = {"baseId": "shield_1", "slot": "offhand"}
+	assert_bool(PanelModel.class_can_use(names, "recruit", shield)).is_false()
+	assert_bool(PanelModel.class_can_use(names, "blade_guard", shield)).is_true()
+	assert_bool(PanelModel.class_can_use(names, "recruit", {"baseId": "boots_1", "slot": "boots"})).is_true()
+	assert_bool(PanelModel.class_can_use(names, "recruit", {"baseId": "sword_1", "slot": "weapon"})).is_true()
+	var snap: Dictionary = OnboardingModel.snapshot_from_me(_class_gear_me(), names)
+	assert_int(Js.i(Js.dict(snap, "gear"), "equippable")).is_equal(0)
+	assert_bool(OnboardingModel.nothing_equippable(snap)).is_true()
+	# without names the count is unknown: never a deferral
+	assert_bool(OnboardingModel.nothing_equippable(OnboardingModel.snapshot_from_me(_class_gear_me()))).is_false()
+
+
+func test_equip_step_defers_until_after_step_5_then_returns() -> void:
+	var names: ClientData = ClientData.load_default()
+	var g: OnboardingModel = _model()
+	g.acknowledge()
+	g.set_panel_open(true, true)
+	assert_int(g.step).is_equal(OnboardingModel.Step.EQUIP)
+	g.observe(OnboardingModel.snapshot_from_me(_class_gear_me(), names))
+	assert_int(g.step).is_equal(OnboardingModel.Step.ATTRIBUTES)
+	assert_bool(g.equip_deferred).is_true()
+	assert_str(g.body()).contains("先略過")
+	# the deferral is remembered
+	var g2: OnboardingModel = OnboardingModel.new(PATH)
+	g2.load_account(ACC)
+	assert_bool(g2.equip_deferred).is_true()
+	g.action_confirmed("stats", {"action": "auto"})
+	assert_int(g.step).is_equal(OnboardingModel.Step.MAP_OR_CLASS)
+	g.action_confirmed("class", {"classId": "blade_guard"})
+	# back to step 3 (not done yet); an unusable bag now only shows the hint there
+	assert_int(g.step).is_equal(OnboardingModel.Step.EQUIP)
+	assert_bool(g.done).is_false()
+	g.observe(OnboardingModel.snapshot_from_me(_class_gear_me(), names))
+	assert_int(g.step).is_equal(OnboardingModel.Step.EQUIP)
+	assert_str(g.body()).contains(OnboardingModel.DEFERRED_HINT)
+	# equipping finishes the guide
+	g.action_confirmed("equip", _equip_req(PanelFixture.BOOTS))
+	assert_bool(g.done).is_true()
+
+
+func test_equip_step_waits_while_some_gear_fits() -> void:
+	var names: ClientData = ClientData.load_default()
+	var g: OnboardingModel = _model()
+	g.acknowledge()
+	g.set_panel_open(true, true)
+	var me: Dictionary = _class_gear_me()
+	var bag: Array = me["bag"]
+	bag.append(PanelFixture.item("00000000-0000-4000-8000-00000000b003", "boots_1", "boots", "magic", "inventory", null))
+	g.observe(OnboardingModel.snapshot_from_me(me, names))
+	assert_int(g.step).is_equal(OnboardingModel.Step.EQUIP)
+	assert_bool(g.equip_deferred).is_false()
+	# an empty bag waits too
+	me["bag"] = []
+	g.observe(OnboardingModel.snapshot_from_me(me, names))
+	assert_int(g.step).is_equal(OnboardingModel.Step.EQUIP)
+	# skipping step 3 normally still goes 3 -> 4 -> 5 -> done
+	g.skip_step()
+	g.skip_step()
+	g.skip_step()
+	assert_bool(g.done).is_true()

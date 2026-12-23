@@ -143,6 +143,7 @@ func _ready() -> void:
 	if _capture_path.is_empty() and (_acceptance.is_empty() or _acceptance == "m13"):
 		onboarding = Onboarding.new()
 		onboarding.name = "Onboarding"
+		onboarding.names = data
 		add_child(onboarding)
 		onboarding.setup(self, _hud, _menu, ui_scale, "user://onboarding-acceptance.cfg" if _acceptance == "m13" else OnboardingModel.DEFAULT_PATH)
 	if _acceptance == "m9":
@@ -688,7 +689,7 @@ func _show_centered(w: Window) -> void:
 
 func _show_numbers(level: int, gold: int) -> void:
 	_level_label.text = "旅團 Lv %d" % level
-	_gold_label.text = "金幣 %d" % gold
+	_gold_label.text = "金幣 %s" % GuildModel.num(gold)
 
 
 func _set_party(party: Array) -> void:

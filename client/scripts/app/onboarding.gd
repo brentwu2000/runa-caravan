@@ -7,6 +7,8 @@ extends Node
 ## Nothing here touches the idle loop or sends a request.
 
 var model: OnboardingModel
+## Exported display data (the step 3 "equippable" hint); null = no deferral.
+var names: ClientData = null
 var window: OnboardingWindow = null
 var strip_highlight: OnboardingHighlight
 var panel: PanelWindow = null
@@ -35,7 +37,7 @@ func on_me(me: Dictionary) -> void:
 	var id: String = Js.s(Js.dict(me, "account"), "id")
 	if id != model.account_id:
 		model.load_account(id)
-	model.observe(OnboardingModel.snapshot_from_me(me))
+	model.observe(OnboardingModel.snapshot_from_me(me, names))
 	_refresh()
 
 
@@ -51,7 +53,7 @@ func on_panel_opened(p: PanelWindow) -> void:
 	p.tree_exiting.connect(_on_panel_closed.bind(p))
 	model.set_panel_open(true, p.model.loaded)
 	if p.model.loaded:
-		model.observe(OnboardingModel.snapshot_from_panel(p.model))
+		model.observe(OnboardingModel.snapshot_from_panel(p.model, names))
 	_refresh()
 
 
@@ -59,7 +61,7 @@ func _on_panel_model() -> void:
 	if panel == null or not is_instance_valid(panel):
 		return
 	model.set_panel_open(true, panel.model.loaded)
-	model.observe(OnboardingModel.snapshot_from_panel(panel.model))
+	model.observe(OnboardingModel.snapshot_from_panel(panel.model, names))
 	_refresh()
 
 

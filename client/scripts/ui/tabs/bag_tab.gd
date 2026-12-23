@@ -92,7 +92,10 @@ func refresh() -> void:
 	list.clear()
 	item_ids.clear()
 	for it: Dictionary in m.bag:
-		var idx: int = list.add_item(PanelModel.item_line(it, panel.names))
+		var line: String = PanelModel.item_line(it, panel.names)
+		if PanelModel.SLOTS.has(Js.s(it, "slot")) and not PanelModel.party_can_use(panel.names, m.party, it):
+			line += "  （轉職後可用）"
+		var idx: int = list.add_item(line)
 		list.set_item_custom_fg_color(idx, panel.art.rarity_color(Js.s(it, "rarity")))
 		item_ids.append(Js.s(it, "id"))
 		if _selected_ids.has(Js.s(it, "id")):
@@ -137,6 +140,8 @@ func _show_detail() -> void:
 		return
 	var lines: Array[String] = [PanelModel.item_title(it, panel.names)]
 	lines.append_array(PanelModel.item_details(it, panel.names))
+	if PanelModel.SLOTS.has(Js.s(it, "slot")) and not PanelModel.party_can_use(panel.names, panel.model.party, it):
+		lines.append("目前的隊員都不能裝備：轉職後可用")
 	detail.text = "\n".join(lines)
 
 
@@ -173,7 +178,7 @@ func identify_selected(pay_with: String) -> void:
 		panel.show_status(ErrorMessages.text("NO_SELECTION"), false)
 		return
 	var r: ApiResponse = await panel.actions.identify(id, pay_with)
-	if panel.report(r, "鑑定完成（花費 %d 金幣）" % Js.i(r.body(), "costGold")):
+	if panel.report(r, "鑑定完成（花費 %s 金幣）" % GuildModel.num(Js.i(r.body(), "costGold"))):
 		Sfx.play("identify")
 		# GDD 9.6: the identified item turns over (the details already show its affixes)
 		FlipFx.flip(detail)

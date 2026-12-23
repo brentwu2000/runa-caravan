@@ -127,8 +127,11 @@ func create(guild_name: String) -> ApiResponse:
 	return r
 
 
+const APPLIED_TEXT: String = "已送出加入申請"
+
+
 func apply_to(guild_id: String) -> ApiResponse:
-	return await _act(guild_id, "apply", {}, "已送出加入申請，等待會長或幹部審核")
+	return await _act(guild_id, "apply", {}, APPLIED_TEXT + "，等待會長或幹部審核")
 
 
 func withdraw(guild_id: String) -> ApiResponse:
@@ -213,6 +216,9 @@ func refresh() -> void:
 		body_box.add_child(UiTheme.label("載入中…", 13, UiTheme.TEXT_DIM))
 		return
 	if gm.in_guild():
+		if panel.status_text.begins_with(APPLIED_TEXT):
+			# the application was accepted meanwhile: the old status no longer holds
+			panel.show_status("已加入公會「%s」" % Js.s(gm.guild, "name"), true)
 		_member_view(gm)
 	else:
 		_no_guild_view(gm)

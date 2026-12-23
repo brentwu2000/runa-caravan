@@ -132,7 +132,7 @@ func test_journal_levels_per_member_and_merged_legendaries() -> void:
 		"items": {"legendary": {"dropped": 2, "kept": 2, "salvaged": 0, "sold": 0}},
 	}
 	var lines: Array[String] = JournalFormat.lines(summary, null, party)
-	assert_str(lines[1]).contains("經驗 +4917252（全隊合計）")
+	assert_str(lines[1]).contains("經驗 +4,917,252（全隊合計）")
 	assert_str(lines[2]).is_equal("3 位隊員各升 13 級（Lv 16 → 29）")
 	assert_str(lines[3]).is_equal("★ 傳說：frost_bloom ×2")
 	assert_int(lines.size()).is_equal(4)

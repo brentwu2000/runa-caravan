@@ -278,17 +278,34 @@ func class_change(class_id: String) -> ApiResponse:
 		return r
 	var moved: int = Js.arr(r.body(), "unequippedItemIds").size()
 	var granted: int = Js.arr(r.body(), "grantedItemIds").size()
-	var notes: Array[String] = []
-	if granted > 0:
-		notes.append("獲得初始武器")
-	if moved > 0:
-		notes.append("%d 件裝備回背包" % moved)
-	if Js.b(r.body(), "pointsReset"):
-		# the class change comes with a free respec of this member (server side)
-		notes.append("屬性與技能點已重置" + ("並依新職業自動分配" if panel.model.auto_build else "，請重新分配"))
-	# short enough for the status line (the full story is on the equipment slots)
-	panel.report(r, "已轉職為%s%s" % [panel.names.name_of("classes", class_id), "" if notes.is_empty() else "：" + "、".join(notes)])
+	var cname: String = panel.names.name_of("classes", class_id)
+	if not r.is_ok():
+		panel.report(r, "")
+		return r
+	panel.report(r, "")
+	var t: Dictionary = class_change_text(cname, granted, moved, Js.b(r.body(), "pointsReset"), panel.model.auto_build)
+	panel.show_status(Js.s(t, "short"), true, Js.s(t, "full"))
 	return r
+
+
+## The class change result: {short: the status line (fits it), full: the tooltip}.
+static func class_change_text(class_name_text: String, granted: int, moved: int, points_reset: bool, auto_build: bool) -> Dictionary:
+	var short: Array[String] = []
+	var full: Array[String] = []
+	if granted > 0:
+		short.append("得初始武器")
+		full.append("獲得職業初始武器（已放入背包）")
+	if moved > 0:
+		short.append("%d 件回背包" % moved)
+		full.append("新職業不能用的 %d 件裝備已卸下回背包" % moved)
+	if points_reset:
+		short.append("點數已重配" if auto_build else "點數已重置")
+		full.append("屬性與技能點已重置" + ("，並依新職業自動分配" if auto_build else "，請重新分配"))
+	var head: String = "已轉職為%s" % class_name_text
+	return {
+		"short": head + ("" if short.is_empty() else "（%s）" % "、".join(short)),
+		"full": head + ("" if full.is_empty() else "：\n" + "\n".join(full)),
+	}
 
 
 ## INVENTORY_FULL on a class change: how many slots to free (error details when the

@@ -458,6 +458,41 @@ static func item_details(item: Dictionary, names: ClientData) -> Array[String]:
 	return out
 
 
+## Display hint only (the server decides on POST /party/equip, services/party canEquip):
+## whether a member of class `class_id` could wear the item, from the exported items.json
+## classIds / weaponType and classes.json parentId / weaponTypes / offhandTypes.
+static func class_can_use(names: ClientData, class_id: String, item: Dictionary) -> bool:
+	if names == null:
+		return true
+	var base: Dictionary = names.record("items", Js.s(item, "baseId"))
+	if base.is_empty():
+		return true  # unknown base (e.g. a legendary): do not claim it is unusable
+	var ids: Array[String] = Js.strings(Js.arr(base, "classIds"))
+	if ids.is_empty():
+		return true
+	var c: String = class_id
+	for _guard: int in 8:
+		if c.is_empty():
+			break
+		if ids.has(c):
+			return true
+		c = Js.s(names.record("classes", c), "parentId")
+	var wt: String = Js.s(base, "weaponType")
+	if wt.is_empty():
+		return false
+	var cls: Dictionary = names.record("classes", class_id)
+	var types: Array[String] = Js.strings(Js.arr(cls, "weaponTypes" if Js.s(base, "slot") == "weapon" else "offhandTypes"))
+	return types.has(wt)
+
+
+## Whether any current member could wear the item (display hint, see class_can_use).
+static func party_can_use(names: ClientData, party: Array, item: Dictionary) -> bool:
+	for c: Dictionary in Js.dicts(party):
+		if class_can_use(names, Js.s(c, "classId"), item):
+			return true
+	return party.is_empty()
+
+
 ## A card's effect as exported display text: cards.json `goldText` for a gold card (falls
 ## back to `text`), `text` for a normal one; "無" without either.
 static func card_effect_text(names: ClientData, card_id: String, gold: bool = false) -> String:

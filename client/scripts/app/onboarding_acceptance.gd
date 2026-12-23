@@ -8,8 +8,11 @@ extends Node
 ## 2 the menu button is framed -> open the panel
 ## 3 idle time (dev:grant --backdate-hours, then the panel's settle) drops gear ->
 ##   identify -> quick compare (must not advance) -> equip
-## 4 autoBuild off on the equipment & stats page
+## 4 autoBuild off (must not advance), then on again on the equipment & stats page
 ## 5 idle time until a second map unlocks -> change map; the guide closes
+## When the drops are only class gear the recruits cannot wear, step 3 is put off: 4 ->
+## 5 as a class change (idle to Lv 10) -> back to 3 -> equip; the guide closes
+## (`-- --onboarding-order=deferred` starts step 3 with only such gear to run that order).
 ## then: progress persisted (done), the menu's "新手引導" restarts it, "跳過引導" ends it;
 ## the session stays online the whole time (the guide never blocks settlement).
 ## Writes client/reports/m13-acceptance.json and docs/screenshots/M13-onboarding-{1..5}.png
@@ -133,8 +136,14 @@ func _run() -> void:
 	# ---- 3: a dropped item, quick compare, equip
 	var bag: BagTab = panel.page("bag")
 	panel.select_tab("bag")
+	if _force_deferral():
+		# only class gear in the bag (what early drops can be): the deferred order
+		dev_grant(["--item=shield_1:magic:1", "--item=quiver_1:magic:1"])
+		await panel.actions.refresh_me()
 	var candidates: Array[String] = _equippable(m)
 	for i: int in 6:
+		if _force_deferral():
+			break
 		if not candidates.is_empty():
 			break
 		dev_grant(["--backdate-hours=3"])
@@ -148,6 +157,52 @@ func _run() -> void:
 		await bag.identify_selected("gold")
 		print("identify %s: %s" % [id, panel.status_text])
 	candidates = _equippable(m)
+	await _frames(4)
+	# early drops can all be class gear (a shield, a quiver) a recruit party cannot wear:
+	# then the guide puts step 3 off (4 -> 5 -> back to 3 after the class change)
+	var deferred: bool = g.equip_deferred and g.step == OnboardingModel.Step.ATTRIBUTES
+	print("step 3: %s (%d identified gear)" % ["deferred" if deferred else "equip now", candidates.size()])
+	if deferred:
+		check("3 only class gear dropped: step 3 put off, guide on step 4 with the note",
+				g.body().contains("先略過") and not candidates.is_empty() and _usable(m).is_empty(), "%d gear, none wearable by recruits" % candidates.size())
+		await _step4(g, m)
+		await _step5_class_change(g, m)
+		check("5->3 class change confirmed: back on step 3", g.step == OnboardingModel.Step.EQUIP and g.back_to_equip and not g.done, g.title())
+		panel.select_tab("bag")
+		var equipped_late: String = await _step3_equip(g, m, bag)
+		await _frames(4)
+		check("3 equip after the class change: guide done, card closed, frames cleared",
+				not equipped_late.is_empty() and g.done and not g.skipped and not _window_up() and not ob.strip_highlight.visible,
+				"%s %s" % [panel.status_text, PanelModel.item_line(m.find_item(equipped_late), panel.names)])
+	else:
+		var equipped: String = await _step3_equip(g, m, bag)
+		await _frames(4)
+		check("3->4 equip confirmed by the server: step 4", not equipped.is_empty() and g.step == OnboardingModel.Step.ATTRIBUTES,
+				"%s %s" % [panel.status_text, PanelModel.item_line(m.find_item(equipped), panel.names)])
+		await _step4(g, m)
+		await _step5_map_change(g, m)
+
+	# ---- persistence, re-open from the menu, skip
+	var fresh: OnboardingModel = OnboardingModel.new(GUIDE_FILE)
+	fresh.load_account(account)
+	check("progress persisted per account (done, shown once)", fresh.done and not fresh.skipped and not fresh.active())
+	main.call("_on_menu", MENU_GUIDE)
+	await _frames(4)
+	check("menu 新手引導 re-opens it at step 1", g.step == OnboardingModel.Step.WELCOME and _window_up(), g.title())
+	ob.window.skip_button.pressed.emit()
+	await _frames(4)
+	var again: OnboardingModel = OnboardingModel.new(GUIDE_FILE)
+	again.load_account(account)
+	check("跳過引導 ends it and is persisted", g.done and g.skipped and not _window_up() and again.done and again.skipped)
+	check("session stayed online the whole run", Session.machine.state == SessionMachine.State.ONLINE and left_online == 0,
+			"loop settles during the run: %d" % loop_settles)
+	_finish()
+
+
+## Step 3: compare (must not advance) then equip a dropped item the party can wear; a dev
+## item as the fallback. Returns the equipped id ("" = none accepted).
+func _step3_equip(_g: OnboardingModel, m: PanelModel, bag: BagTab) -> String:
+	var candidates: Array[String] = _usable(m)
 	var fixture: bool = false
 	var equipped: String = await _compare_and_equip(bag, candidates)
 	if equipped.is_empty():
@@ -155,26 +210,33 @@ func _run() -> void:
 		dev_grant(["--item=boots_1:common:1"])
 		await panel.actions.refresh_me()
 		var fresh_ids: Array[String] = []
-		for id: String in _equippable(m):
+		for id: String in _usable(m):
 			if not candidates.has(id):
 				fresh_ids.append(id)
 		equipped = await _compare_and_equip(bag, fresh_ids)
-	check("3 dropped gear in the bag", not candidates.is_empty(), "%d identified gear%s" % [candidates.size(), " (dev fixture equipped)" if fixture else " (idle drop equipped)"])
+	check("3 dropped gear in the bag", not _equippable(m).is_empty(), "%d identified gear, %d wearable%s" % [_equippable(m).size(), candidates.size(), " (dev fixture equipped)" if fixture else " (idle drop equipped)"])
 	check("3 quick compare did not advance the guide", compare_ok, compare_text)
-	await _frames(4)
-	check("3->4 equip confirmed by the server: step 4", not equipped.is_empty() and g.step == OnboardingModel.Step.ATTRIBUTES,
-			"%s %s" % [panel.status_text, PanelModel.item_line(m.find_item(equipped), panel.names)])
+	return equipped
 
-	# ---- 4: attribute points (autoBuild off)
+
+## Step 4: automatic allocation off on the equipment & stats page.
+func _step4(g: OnboardingModel, m: PanelModel) -> void:
 	var eq: EquipTab = panel.page("equip")
 	panel.select_tab("equip")
 	await _frames(4)
 	_shot_panel(4)
+	# turning automatic allocation off never completes the step (points would pile up);
+	# turning it back on (a confirmed stats write) does
 	await eq.set_auto_build(false)
 	await _frames(4)
-	check("4->5 autoBuild off confirmed: step 5", panel.status_ok and not m.auto_build and g.step == OnboardingModel.Step.MAP_OR_CLASS, panel.status_text)
+	check("4 autoBuild off confirmed but still on step 4", panel.status_ok and not m.auto_build and g.step == OnboardingModel.Step.ATTRIBUTES, panel.status_text)
+	await eq.set_auto_build(true)
+	await _frames(4)
+	check("4->5 autoBuild on confirmed: step 5", panel.status_ok and m.auto_build and g.step == OnboardingModel.Step.MAP_OR_CLASS, panel.status_text)
 
-	# ---- 5: change map (idle until a second map unlocks)
+
+## Step 5 (normal order): idle until a second map unlocks, then change map; guide done.
+func _step5_map_change(g: OnboardingModel, m: PanelModel) -> void:
 	var maps: MapsTab = panel.page("maps")
 	panel.select_tab("maps")
 	for i: int in 8:
@@ -194,21 +256,55 @@ func _run() -> void:
 			panel.status_ok and m.map_id == target and g.done and not g.skipped and not _window_up() and not ob.strip_highlight.visible,
 			"%s map=%s" % [panel.status_text, m.map_id])
 
-	# ---- persistence, re-open from the menu, skip
-	var fresh: OnboardingModel = OnboardingModel.new(GUIDE_FILE)
-	fresh.load_account(account)
-	check("progress persisted per account (done, shown once)", fresh.done and not fresh.skipped and not fresh.active())
-	main.call("_on_menu", MENU_GUIDE)
+
+## Step 5 (after a deferral): idle until a member reaches the class level, class change.
+func _step5_class_change(g: OnboardingModel, m: PanelModel) -> void:
+	var eq: EquipTab = panel.page("equip")
+	panel.select_tab("equip")
+	for i: int in 8:
+		if _top_member(m) >= 10:
+			break
+		dev_grant(["--backdate-hours=6"])
+		var sr5: ApiResponse = await panel.actions.settle()
+		print("settle %d: %s top level=%d" % [i, "ok" if sr5.is_ok() else sr5.error_code, _top_member(m)])
 	await _frames(4)
-	check("menu 新手引導 re-opens it at step 1", g.step == OnboardingModel.Step.WELCOME and _window_up(), g.title())
-	ob.window.skip_button.pressed.emit()
+	check("5 still on step 5 after settlements (no class change yet)", g.step == OnboardingModel.Step.MAP_OR_CLASS, "top member Lv %d" % _top_member(m))
+	_shot_panel(5)
+	var best: Dictionary = {}
+	for c: Dictionary in m.party:
+		if best.is_empty() or Js.i(c, "level") > Js.i(best, "level"):
+			best = c
+	panel.select_member(Js.s(best, "id"))
+	dev_grant(["--backdate-hours=0.05"])
+	var cr: ApiResponse = await eq.class_change("blade_guard")
+	if not cr.is_ok() and (cr.error_code == "SETTLE_REQUIRED" or cr.error_code == "SETTLE_TOO_SOON"):
+		await _wait(10.5)
+		dev_grant(["--backdate-hours=0.01"])
+		cr = await eq.class_change("blade_guard")
 	await _frames(4)
-	var again: OnboardingModel = OnboardingModel.new(GUIDE_FILE)
-	again.load_account(account)
-	check("跳過引導 ends it and is persisted", g.done and g.skipped and not _window_up() and again.done and again.skipped)
-	check("session stayed online the whole run", Session.machine.state == SessionMachine.State.ONLINE and left_online == 0,
-			"loop settles during the run: %d" % loop_settles)
-	_finish()
+	check("5 class change confirmed by the server", cr.is_ok() and Js.s(m.member(Js.s(best, "id")), "classId") == "blade_guard",
+			"%s %s" % [cr.error_code, panel.status_text])
+
+
+## `-- --onboarding-order=deferred`: start step 3 with class gear only (the other order).
+func _force_deferral() -> bool:
+	return OS.get_cmdline_user_args().has("--onboarding-order=deferred")
+
+
+func _top_member(m: PanelModel) -> int:
+	var lv: int = 0
+	for c: Dictionary in m.party:
+		lv = maxi(lv, Js.i(c, "level"))
+	return lv
+
+
+## Identified bag gear some member can wear (display check, PanelModel.party_can_use).
+func _usable(m: PanelModel) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in _equippable(m):
+		if PanelModel.party_can_use(panel.names, m.party, m.find_item(id)):
+			out.append(id)
+	return out
 
 
 ## Identified bag gear, best rarity first (the server decides whether it can be worn).

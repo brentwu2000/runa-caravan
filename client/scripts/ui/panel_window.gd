@@ -154,11 +154,12 @@ func report(r: ApiResponse, ok_text: String) -> bool:
 	return false
 
 
-func show_status(text: String, ok: bool) -> void:
+## `tip`: a longer explanation for the tooltip (default: the text itself).
+func show_status(text: String, ok: bool, tip: String = "") -> void:
 	status_text = text
 	status_ok = ok
 	_status.text = text
-	_status.tooltip_text = text
+	_status.tooltip_text = tip if not tip.is_empty() else text
 	_status.add_theme_color_override("font_color", UiTheme.OK_COLOR if ok else UiTheme.ERROR_COLOR)
 
 
@@ -189,8 +190,8 @@ func refresh_all() -> void:
 	if model.member(selected_member).is_empty() and not model.party.is_empty():
 		selected_member = Js.s(model.party[0], "id")
 	var ore: int = model.material("refine_ore")
-	_header.text = "%s　旅團 Lv %d　金幣 %d　精煉礦 %d　地圖：%s　背包 %d / %d" % [
-		model.display_name, model.level, model.gold, ore,
+	_header.text = "%s　旅團 Lv %d　金幣 %s　精煉礦 %s　地圖：%s　背包 %d / %d" % [
+		model.display_name, model.level, GuildModel.num(model.gold), GuildModel.num(ore),
 		names.name_of("maps", model.map_id), model.bag.size(), model.bag_capacity,
 	]
 	_header.tooltip_text = _header.text

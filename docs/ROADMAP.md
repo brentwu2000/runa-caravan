@@ -214,7 +214,7 @@
 
 **驗收**
 - [ ] 乾淨的 Windows 上安裝客戶端，連 staging 伺服器，從建立帳號到打敗 great_mochi 可完成
-- [ ] `docs/DEMO_REPORT.md`：sim 指標、壓測結果、效能數據、已知問題
+- [x] `docs/DEMO_REPORT.md`：sim 指標、壓測結果、效能數據、已知問題
 
 ---
 

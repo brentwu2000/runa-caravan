@@ -103,3 +103,28 @@ func test_guild_boss_weekly_notice_text() -> void:
 	assert_str(t).starts_with("公會 Boss 第 51 週（12/14–12/20）結算：擊倒 2 次，你的傷害 45,000（第 1 名 / 5 人）")
 	assert_str(t).contains("精煉礦 ×12").contains("魂晶 ×1").contains("符文「分裂」 ×2")
 	assert_str(m.text("guild_boss_weekly", {"week": "2026-W51", "rank": null, "damage": 0, "rewards": {}})).is_equal("公會 Boss 第 51 週（12/14–12/20）結算：你的傷害 0")
+
+
+func test_final_report_polish_texts() -> void:
+	# class change: a short status line, the full story in the tooltip
+	var t: Dictionary = EquipTab.class_change_text("秘術師", 1, 2, true, true)
+	assert_str(Js.s(t, "short")).is_equal("已轉職為秘術師（得初始武器、2 件回背包、點數已重配）")
+	assert_int(Js.s(t, "short").length()).is_less(30)
+	assert_str(Js.s(t, "full")).contains("並依新職業自動分配")
+	assert_str(Js.s(EquipTab.class_change_text("劍衛", 0, 0, false, false), "short")).is_equal("已轉職為劍衛")
+	# rename refused for the automatic-name format
+	var r: ApiResponse = ApiResponse.from_http(400, JSON.stringify({"error": {"code": "NAME_INVALID", "message": "x", "details": {"reason": "reserved"}}}))
+	assert_str(ProfileFormat.rename_error(r)).is_equal("這是系統預設名稱格式，請換一個")
+	var plain: ApiResponse = ApiResponse.from_http(400, JSON.stringify({"error": {"code": "NAME_INVALID", "message": "x"}}))
+	assert_str(ProfileFormat.rename_error(plain)).is_equal(ErrorMessages.text("NAME_INVALID"))
+	# the weekly reward lists a rune kind once
+	var line: String = GuildModel.reward_text({"week": "2026-W51", "defeats": 1, "damage": 100, "materials": {}, "runes": ["split", "delay", "split"]}, names)
+	assert_str(line).contains("符文：分裂 ×2").contains("符文：")
+	assert_int(line.count("分裂")).is_equal(1)
+
+
+func test_bag_marks_class_gear_for_later() -> void:
+	var party: Array = [{"classId": "recruit"}, {"classId": "recruit"}]
+	assert_bool(PanelModel.party_can_use(names, party, {"baseId": "quiver_1", "slot": "offhand"})).is_false()
+	party.append({"classId": "ranger"})
+	assert_bool(PanelModel.party_can_use(names, party, {"baseId": "quiver_1", "slot": "offhand"})).is_true()
