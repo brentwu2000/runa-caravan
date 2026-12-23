@@ -58,7 +58,7 @@ mpRegen/s  = 1 + int*0.05
 
 ### 2.4 等級
 
-- 等級上限 100。升級所需經驗：`xpToNext(lv) = floor(50 * lv^2.2)`。
+- 等級上限 100。升級所需經驗：`xpToNext(lv) = floor(11 * lv^3.0)`（M13 平衡後，原為 `50 * lv^2.2`，見 DECISIONS.md）。
 - Lv 10 轉基礎職業，Lv 50 轉進階，轉生後 Lv 90 覺醒。
 - 技能點：Lv 2 起每級 1 點。
 - 洗點：「遺忘之泉水」每日免費 1 次，之後花金幣，價格 = `1000 * lv`。
@@ -292,8 +292,8 @@ type Monster = {
 ### 6.2 數值公式
 
 ```
-hp   = round(40 * level^1.35 * tierMult.hp)
-atk  = round(6 + level * 2.2) * tierMult.atk
+hp   = round(25 * level^1.35 * tierMult.hp)   # M13：原 40
+atk  = round(3 + level * 1.2) * tierMult.atk  # M13：原 6 + level * 2.2
 def  = round(level * 1.5)
 mdef = round(level * 1.0)
 flee = 40 + level
@@ -303,7 +303,7 @@ tierMult = {
   normal: { hp: 1,  atk: 1,   xp: 1,   gold: 1 },
   elite:  { hp: 3,  atk: 1.5, xp: 5,   gold: 4 },
   boss:   { hp: 8,  atk: 2,   xp: 30,  gold: 20 },
-  mvp:    { hp: 25, atk: 2.5, xp: 120, gold: 80 },
+  mvp:    { hp: 40, atk: 2.5, xp: 120, gold: 80 },  # M13：hp 原 25（MVP 實際血量不變）
 }
 ```
 

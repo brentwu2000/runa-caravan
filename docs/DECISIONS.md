@@ -197,3 +197,4 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-22 | Docker 映像以 tsx 執行原始碼並保留 workspace 結構與 server devDependencies（tsx、prisma CLI）；本機沒有 Docker，映像尚未建置；遷移以同映像另跑 `prisma migrate deploy` | 待部署機器建置 |
 | 2026-12-22 | 壓測（自寫 tools/load-test，k6 未安裝）：Apple M3 / 16 GB 上 2,000 人結算 p50/p95/p99 = 7/18–22/40–59 ms、HTTP 0 錯；500 人獨立重測 p95 24 ms。2 vCPU / 4 GB 的目標尚未在目標機器量測，ROADMAP 該項暫不勾選 | 待部署後重跑 |
 | 2026-12-22 | 新手引導 5 步（GDD 未定義，用預設）：歡迎 → 開面板 → 換上掉落裝備 → 配點 → 換地圖或轉職；第 3–5 步只認玩家自己送出且被伺服器接受的寫入（結算退圖、自動配點不算）；每步可略過、整體可跳過、每帳號一次（存 `user://onboarding.cfg`，之後可改伺服器旗標），選單可重看 | M13 |
+| 2026-12-23 | 使用者決定：部署採方案 A（單台 VPS + docker compose），主機與 SSH 由使用者提供後再做；Steam 登入延到上架前（試玩版用訪客登入）；可下載 Godot 官方匯出範本做 Windows 匯出；GDD 2.4 / 6.2 / tierMult 係數更新為 M13 資料 | 使用者回覆 |
