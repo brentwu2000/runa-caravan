@@ -6,6 +6,9 @@ extends Node2D
 ## the server; swings, hit sparks and damage numbers are pure decoration (random jitter
 ## is allowed in render/ only, CLAUDE.md 5).
 
+## A soul card dropped and its flip plays now (the strip flashes gold: main.gd).
+signal card_shown(monster_id: String)
+
 const REACTION_NAMES: Dictionary = {
 	"steam_burst": "蒸氣爆發",
 	"shatter": "碎冰",
@@ -425,8 +428,16 @@ func _card(monster_id: String) -> void:
 	var icon: Sprite2D = Sprite2D.new()
 	icon.texture = art.texture("icon/card")
 	icon.position = pos.round()
-	icon.scale = Vector2(px, px)
+	# GDD 10: the card turns over (back, then its gold face) before it floats up
+	icon.scale = Vector2(0.0, px)
+	icon.modulate = Color(0.55, 0.5, 0.7)
 	add_child(icon)
+	var flip: Tween = create_tween()
+	flip.tween_property(icon, "scale:x", px, 0.15)
+	flip.tween_property(icon, "scale:x", 0.0, 0.15)
+	flip.tween_callback(func() -> void: icon.modulate = Color(1, 0.9, 0.45))
+	flip.tween_property(icon, "scale:x", px, 0.15)
+	card_shown.emit(monster_id)
 	var tw: Tween = create_tween()
 	tw.tween_property(g, "modulate:a", 0.9, 0.2)
 	for _k: int in 3:
@@ -435,6 +446,7 @@ func _card(monster_id: String) -> void:
 	tw.tween_property(g, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(g.queue_free)
 	var tw2: Tween = create_tween()
+	tw2.tween_interval(0.45)
 	tw2.tween_property(icon, "position:y", icon.position.y - 10 * px, 2.4)
 	tw2.parallel().tween_property(icon, "modulate:a", 0.0, 2.4).set_delay(1.2)
 	tw2.tween_callback(icon.queue_free)

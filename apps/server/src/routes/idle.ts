@@ -43,6 +43,7 @@ export function idleRoutes(app: FastifyInstance, ctx: AppContext): void {
             drops: created,
             canClear: r.canClear,
             ...(r.stuckReason === undefined ? {} : { stuckReason: r.stuckReason }),
+            guildBonus: r.guildBonus,
             memberLevels: r.party.map((c, i) => ({
               from: c.level - (r.result.summary.levelsGained[i] ?? 0),
               to: c.level,

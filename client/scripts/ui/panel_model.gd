@@ -423,7 +423,15 @@ static func item_line(item: Dictionary, names: ClientData) -> String:
 ## Detail lines of an item (affix texts from affixes.json with the server's values).
 static func item_details(item: Dictionary, names: ClientData) -> Array[String]:
 	var out: Array[String] = []
-	out.append("%s・%s・iLv %d" % [rarity_name(Js.s(item, "rarity")), slot_name(Js.s(item, "slot")), Js.i(item, "ilvl")])
+	# the slot from the item, else its base item's (a listing may carry only the base id)
+	var slot: String = Js.s(item, "slot")
+	if slot.is_empty() and names != null:
+		slot = Js.s(names.record("items", Js.s(item, "baseId")), "slot")
+	var head: Array[String] = [rarity_name(Js.s(item, "rarity"))]
+	if not slot.is_empty():
+		head.append(slot_name(slot))
+	head.append("iLv %d" % Js.i(item, "ilvl"))
+	out.append("・".join(head))
 	var base_stats: String = stats_line(Js.dict(item, "stats"), names)
 	if not base_stats.is_empty():
 		out.append("基礎%s：%s" % ["（含精煉）" if Js.i(item, "refine") > 0 else "", base_stats])
@@ -437,14 +445,27 @@ static func item_details(item: Dictionary, names: ClientData) -> Array[String]:
 	var sockets: int = Js.i(item, "sockets")
 	if sockets > 0:
 		var cs: Array[String] = []
+		var effects: Array[String] = []
 		for c: Dictionary in Js.dicts(Js.arr(item, "cards")):
 			cs.append(names.name_of("cards", Js.s(c, "id")) + ("（金）" if Js.b(c, "gold") else ""))
+			effects.append("　%s%s：%s" % [names.name_of("cards", Js.s(c, "id")), "（金）" if Js.b(c, "gold") else "", card_effect_text(names, Js.s(c, "id"), Js.b(c, "gold"))])
 		for _i: int in range(cs.size(), sockets):
 			cs.append("空孔")
 		out.append("孔：" + "、".join(cs))
+		out.append_array(effects)
 	if Js.b(item, "bound"):
 		out.append("帳號綁定")
 	return out
+
+
+## A card's effect as exported display text: cards.json `goldText` for a gold card (falls
+## back to `text`), `text` for a normal one; "無" without either.
+static func card_effect_text(names: ClientData, card_id: String, gold: bool = false) -> String:
+	var rec: Dictionary = names.record("cards", card_id) if names != null else {}
+	var t: String = Js.s(rec, "goldText") if gold else ""
+	if t.is_empty():
+		t = Js.s(rec, "text")
+	return t if not t.is_empty() else "無"
 
 
 ## Stat labels in display order from ui.json {id: "stats", labels: [{key, name}]}.

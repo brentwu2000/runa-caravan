@@ -555,6 +555,27 @@ describe('guild boss (GDD 15.3)', () => {
     expect(sb.lastReward?.week).toBe(week);
     expect(sb.pool).toMatchObject({ stage: 0, totalDamage: 0, week: '2027-W01' });
     expect(sb.attemptsLeft).toBe(3);
+    // each attacker got a weekly notice written with the reward
+    const me4 = (await call(t, members[4] as Session, 'GET', '/v1/me')).json<{
+      notices: { kind: string; data: Record<string, unknown> }[];
+    }>();
+    const weekly = me4.notices.find((n) => n.kind === 'guild_boss_weekly');
+    expect(weekly?.data).toMatchObject({ week, guildId, defeats: 1, attackers: members.length });
+    expect(weekly?.data['rank']).toEqual(expect.any(Number));
+    expect(weekly?.data['rewards']).toMatchObject({ materials: expect.any(Object) as unknown });
+    expect(
+      await t.db.notice.count({ where: { kind: 'guild_boss_weekly' } }),
+    ).toBeGreaterThanOrEqual(members.length);
+    // rollover: the new week's board starts empty; the old week's stays (with a TTL)
+    const newBoard = await call(t, leader, 'GET', '/v1/leaderboards/guildboss');
+    expect(newBoard.json<{ week: string; entries: { guildId: string }[] }>()).toMatchObject({
+      week: '2027-W01',
+    });
+    expect(
+      newBoard.json<{ entries: { guildId: string }[] }>().entries.map((e) => e.guildId),
+    ).not.toContain(guildId);
+    const oldKey = t.app.rune.guildBoss.leaderboardKey(week);
+    expect(await t.redis.ttl(oldKey)).toBeGreaterThan(0);
     const fresh = (await attack(members[4] as Session)).json<Attack>();
     expect(fresh.pool).toMatchObject({ week: '2027-W01', stage: 0, enhanced: false });
 
@@ -588,7 +609,10 @@ describe('M11 verification fixes', () => {
   }
 
   async function settleNow(s: Session) {
-    return ok<{ summary: { xp: number; gold: number } }>(s, '/v1/idle/settle');
+    return ok<{ summary: { xp: number; gold: number; guildBonus: Record<string, number> } }>(
+      s,
+      '/v1/idle/settle',
+    );
   }
 
   /** A level-3 guild with every tech at max level. */
@@ -632,6 +656,9 @@ describe('M11 verification fixes', () => {
     const [re, rc] = [await settleNow(E), await settleNow(C)];
     expect(re.summary.xp).toBeGreaterThan(rc.summary.xp);
     expect(re.summary.gold).toBeGreaterThan(rc.summary.gold);
+    // the applied bonus is reported (max techs: xp 6 %, gold 6 %, max hp 6 %)
+    expect(re.summary.guildBonus).toEqual({ xpGain: 6, goldFind: 6, maxHp: 6 });
+    expect(rc.summary.guildBonus).toEqual({});
   });
 
   it('a kicked or leaving member keeps the bonus for the time before', async () => {

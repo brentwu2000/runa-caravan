@@ -270,3 +270,37 @@ static func save_defeated(account_id: String, defeated: Array[String], path: Str
 	cfg.load(path)
 	cfg.set_value(account_id, "mvp_defeated", defeated)
 	cfg.save(path)
+
+
+## MVP card screenshots already taken (GDD 10), by event id, newest last; at most
+## MAX_SHOT_IDS per account so the file stays small.
+const MAX_SHOT_IDS: int = 50
+
+
+static func load_card_shots(account_id: String, path: String = PATH) -> Array[String]:
+	var out: Array[String] = []
+	var cfg: ConfigFile = ConfigFile.new()
+	if account_id.is_empty() or cfg.load(path) != OK:
+		return out
+	var v: Variant = cfg.get_value(account_id, "mvp_card_shots", [])
+	if v is Array:
+		for x: Variant in v:
+			out.append(str(x))
+	return out
+
+
+## Records `event_id` as shot; false when it already was (no second screenshot).
+static func mark_card_shot(account_id: String, event_id: String, path: String = PATH) -> bool:
+	if account_id.is_empty() or event_id.is_empty():
+		return false
+	var ids: Array[String] = load_card_shots(account_id, path)
+	if ids.has(event_id):
+		return false
+	ids.append(event_id)
+	while ids.size() > MAX_SHOT_IDS:
+		ids.remove_at(0)
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value(account_id, "mvp_card_shots", ids)
+	cfg.save(path)
+	return true

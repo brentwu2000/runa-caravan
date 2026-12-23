@@ -408,3 +408,23 @@ static func num_text(v: float) -> String:
 	if is_equal_approx(v, roundf(v)):
 		return GuildModel.num(roundi(v))
 	return "%.1f" % v
+
+
+## Today's purchases reached the server's cap (GET /market/mine boughtToday /
+## dailyPurchaseCap; a buy answer updates boughtToday). False until mine is loaded.
+func buy_limit_reached() -> bool:
+	return not mine.is_empty() and Js.i(mine, "dailyPurchaseCap") > 0 and Js.i(mine, "boughtToday") >= Js.i(mine, "dailyPurchaseCap")
+
+
+## "今日購買已達上限（30/30）" ("" below the cap).
+func buy_limit_text() -> String:
+	if not buy_limit_reached():
+		return ""
+	return "今日購買已達上限（%d/%d）" % [Js.i(mine, "boughtToday"), Js.i(mine, "dailyPurchaseCap")]
+
+
+## The server refused a buy with MARKET_DAILY_LIMIT: today's count is the cap.
+func mark_buy_limit() -> void:
+	if not mine.is_empty():
+		mine["boughtToday"] = maxi(Js.i(mine, "boughtToday"), Js.i(mine, "dailyPurchaseCap"))
+	changed.emit()

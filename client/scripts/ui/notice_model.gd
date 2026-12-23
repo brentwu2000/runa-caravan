@@ -90,7 +90,43 @@ func text(kind: String, data: Dictionary) -> String:
 			return "全服首殺「%s」（%s，%.1f 秒）！%s" % [_name("monsters", Js.s(data, "mvpId")), _name("maps", Js.s(data, "mapId")), Js.f(data, "seconds"), _drops(data)]
 		"mvp_top_damage":
 			return "「%s」傷害第一（%s 點）！%s" % [_name("monsters", Js.s(data, "mvpId")), GuildModel.num(Js.i(data, "damage")), _drops(data)]
+		"guild_boss_weekly":
+			return guild_boss_text(data)
 	return ""
+
+
+## guild_boss_weekly {week, guildId, defeats, damage, rank|null, attackers, rewards:
+## {materials: {key: n}, runes: [id]}}: the guild boss week's result and own rewards.
+func guild_boss_text(data: Dictionary) -> String:
+	var head: String = "公會 Boss %s結算" % GuildModel.week_text(Js.s(data, "week"))
+	var parts: Array[String] = []
+	if data.has("defeats"):
+		parts.append("擊倒 %d 次" % Js.i(data, "defeats"))
+	if data.has("damage"):
+		var dmg: String = "你的傷害 %s" % GuildModel.num(Js.i(data, "damage"))
+		var rank: Variant = data.get("rank", null)
+		if rank is float or rank is int:
+			dmg += "（第 %d 名%s）" % [Js.i(data, "rank"), " / %d 人" % Js.i(data, "attackers") if Js.i(data, "attackers") > 0 else ""]
+		parts.append(dmg)
+	var got: Array[String] = []
+	var rewards: Dictionary = Js.dict(data, "rewards")
+	var mats: Dictionary = Js.dict(rewards, "materials")
+	for k: Variant in mats.keys():
+		var key: String = str(k)
+		if Js.i(mats, key) > 0:
+			got.append("%s ×%d" % [str(PanelModel.MATERIAL_NAMES.get(key, key)), Js.i(mats, key)])
+	var rune_count: Dictionary = {}
+	var rune_order: Array[String] = []
+	for r: String in Js.strings(Js.arr(rewards, "runes")):
+		if not rune_count.has(r):
+			rune_order.append(r)
+		rune_count[r] = Js.i(rune_count, r) + 1
+	for r: String in rune_order:
+		var n: int = Js.i(rune_count, r)
+		got.append("符文「%s」%s" % [_name("runes", r), " ×%d" % n if n > 1 else ""])
+	if not got.is_empty():
+		parts.append("獲得 " + "、".join(got))
+	return head + ("：" + "，".join(parts) if not parts.is_empty() else "")
 
 
 func _drops(data: Dictionary) -> String:

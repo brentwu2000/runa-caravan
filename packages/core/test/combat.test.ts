@@ -634,6 +634,45 @@ describe('triggers (GDD 8)', () => {
     expect(c.monsters).toHaveLength(9);
   });
 
+  it('hpBelow honours cooldownSec (hel_queen_card heal)', () => {
+    const effects = data.cards.get('hel_queen_card')?.effects ?? [];
+    expect(effects.some((e) => e.kind === 'trigger' && e.cooldownSec === 30)).toBe(true);
+    const c = withBonus('blade_guard', [...effects]);
+    const me = p0(c);
+    // drop hp to 30% and return how much was healed back
+    const healed = (): number => {
+      c.applyDamage(null, me, me.hp - me.maxHp() * 0.3, 'none', 1);
+      return me.hp - me.maxHp() * 0.3;
+    };
+    // first crossing heals 25% max hp
+    expect(healed()).toBeCloseTo(me.maxHp() * 0.25, 0);
+    me.hp = me.maxHp();
+    c.applyDamage(null, me, 1, 'none', 1); // back above: re-armed
+    // second crossing inside the cooldown does not heal
+    expect(healed()).toBeCloseTo(0, 0);
+    c.runSeconds(31);
+    me.hp = me.maxHp() * 0.9;
+    expect(healed()).toBeCloseTo(me.maxHp() * 0.25, 0);
+  });
+
+  it('a hel_queen_card holder still dies to sustained damage', () => {
+    const c = withBonus('blade_guard', [...(data.cards.get('hel_queen_card')?.effects ?? [])]);
+    const me = p0(c);
+    dummy(c, 40); // an enemy on the field: no out-of-combat rest regen
+    let heals = 0;
+    let died = false;
+    // 15% max hp per second (checked right after each hit: the party revives later)
+    for (let s = 0; s < 60 && !died; s++) {
+      const before = me.hp;
+      c.applyDamage(null, me, me.maxHp() * 0.15, 'none', 1);
+      if (me.hp > before) heals += 1;
+      died = !me.alive;
+      c.runSeconds(1);
+    }
+    expect(died).toBe(true);
+    expect(heals).toBeLessThanOrEqual(1);
+  });
+
   it('enemyDeath with targetStatus (frost_bloom shape) blasts around a frozen victim', () => {
     const c = withBonus('arcanist', [
       {

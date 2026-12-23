@@ -118,4 +118,4 @@ func change_map(map_id: String) -> void:
 
 ## The toggle shows the server's value again after the answer (reverts on failure).
 func set_mvp_auto_go(on: bool) -> void:
-	panel.report(await panel.actions.set_mvp_auto_go(on), "已%sMVP 自動前往" % ("開啟" if on else "關閉"))
+	panel.report(await panel.actions.set_mvp_auto_go(on), "已%s MVP 自動前往" % ("開啟" if on else "關閉"))

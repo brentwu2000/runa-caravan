@@ -38,6 +38,11 @@ const Env = z.object({
     .refine((v) => v === undefined || v === '' || v.length >= 24, {
       message: 'ADMIN_TOKEN must be empty or at least 24 characters',
     }),
+  /**
+   * Development / test only: shift the server clock forward by this many ms (and enable
+   * POST /v1/admin/dev/clock to move it further). Refused at startup in production.
+   */
+  DEV_CLOCK_OFFSET_MS: z.coerce.number().int().min(0).optional(),
   /** MVP spawn interval in minutes, "min-max" or one number (default: combat.json mvp). */
   MVP_INTERVAL_MIN: z
     .string()
@@ -82,6 +87,8 @@ export interface Config {
   adminToken: string | undefined;
   /** MVP spawn interval override [min, max] minutes. */
   mvpIntervalMin: [number, number] | undefined;
+  /** Dev clock offset (ms); undefined = real clock. Never set in production. */
+  devClockOffsetMs: number | undefined;
 }
 
 /** Parses the environment; throws with every problem listed (values are never echoed). */
@@ -92,6 +99,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`invalid environment:\n  ${problems.join('\n  ')}`);
   }
   const e = parsed.data;
+  if (e.NODE_ENV === 'production' && e.DEV_CLOCK_OFFSET_MS !== undefined) {
+    throw new Error('invalid environment:\n  DEV_CLOCK_OFFSET_MS is not allowed in production');
+  }
   const apiKey = e.STEAM_WEB_API_KEY ?? '';
   const appId = e.STEAM_APP_ID ?? '';
   return {
@@ -116,5 +126,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       e.MVP_INTERVAL_MIN === undefined || e.MVP_INTERVAL_MIN === ''
         ? undefined
         : (parseInterval(e.MVP_INTERVAL_MIN) ?? undefined),
+    devClockOffsetMs: e.DEV_CLOCK_OFFSET_MS,
   };
 }

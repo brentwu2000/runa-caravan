@@ -1,4 +1,5 @@
 // Fastify app factory. Tests call buildApp with their own database, Redis and clock.
+import type { DevClock } from './devClock.js';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import websocket from '@fastify/websocket';
@@ -59,8 +60,11 @@ export interface AppDeps {
   db: Db;
   redis: Redis;
   game: LoadedGameData;
-  /** Server clock (ms). Default Date.now. */
+  /** Server clock (ms). Default Date.now (or devClock.now). */
   now?: () => number;
+  /** Dev-only movable clock (DEV_CLOCK_OFFSET_MS): drives `now` and enables
+   *  POST /v1/admin/dev/clock. Refused in production. */
+  devClock?: DevClock;
   steam?: SteamTicketVerifier;
   /**
    * Fastify logger: false (off), true, or pino options such as { level: 'info' } (tests may
@@ -127,7 +131,10 @@ function serializeRequest(req: FastifyRequest): {
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
-  const now = deps.now ?? ((): number => Date.now());
+  if (deps.devClock !== undefined && deps.nodeEnv === 'production') {
+    throw new Error('the dev clock is not allowed in production');
+  }
+  const now = deps.now ?? deps.devClock?.now ?? ((): number => Date.now());
   const logger = deps.logger ?? false;
   const options: FastifyHttpOptions<Server> = {
     logger:
@@ -324,7 +331,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   marketRoutes(app, ctx);
   noticeRoutes(app, ctx);
   shopRoutes(app, ctx);
-  adminRoutes(app, ctx, deps.adminToken);
+  adminRoutes(app, ctx, deps.adminToken, deps.devClock);
   wsRoutes(app, ctx);
   await app.ready();
   return app;

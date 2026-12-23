@@ -4,6 +4,7 @@ import type { AppContext } from '../context.js';
 import { AppError } from '../errors.js';
 import { route } from '../http.js';
 import { nameState } from '../services/displayName.js';
+import { muteState } from '../services/chat.js';
 import { characterDto } from '../services/idle.js';
 import { pendingNotices } from '../services/notices.js';
 import { respecStatus } from '../services/party.js';
@@ -47,6 +48,7 @@ export function meRoutes(app: FastifyInstance, ctx: AppContext): void {
               id: account.id,
               displayName: account.displayName,
               ...nameFields(ctx.data, account.displayName, account.nameChangedAt),
+              chatMute: await muteState(tx, accountId, account.chatMutedUntil, ctx.now()),
             },
             player: {
               level: p.level,

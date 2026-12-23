@@ -2,6 +2,8 @@
 // transaction holding the players row (FOR UPDATE); stateVersion += 1 on every write.
 import { recordGold } from './economy.js';
 import {
+  type Effect,
+  valueAt,
   displayStats,
   levelCap,
   skillBar,
@@ -73,6 +75,24 @@ export interface SettleOutcome {
   /** The requested map's efficiency verdict (GDD 5.5 panel hint). */
   canClear: boolean;
   stuckReason?: StuckReason;
+  /** Guild tech bonus applied to this settlement (guildBonusPct of the effects). */
+  guildBonus: Record<string, number>;
+}
+
+/**
+ * Guild tech effects as display percents by stat (economy stats like xpGain / goldFind, and
+ * `mul` stat effects like maxHp), summed and rounded to 0.1; other effect kinds are left
+ * out (none exist in the data today).
+ */
+export function guildBonusPct(effects: readonly Effect[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const e of effects) {
+    if (e.kind !== 'economy' && !(e.kind === 'stat' && e.op === 'mul')) continue;
+    // bonus effects apply at level 1 (core collectEffects)
+    const pct = valueAt(e.value, 1) * 100;
+    out[e.stat] = Math.round(((out[e.stat] ?? 0) + pct) * 10) / 10;
+  }
+  return out;
 }
 
 function addCounts(into: Record<string, number>, add: Record<string, number>): void {
@@ -248,6 +268,7 @@ export async function settleIdle(
     loadoutChanged: result.summary.levelUps > 0 || ns.mapId !== player.mapId,
     canClear: requested?.canClear ?? false,
     ...(requested?.stuckReason === undefined ? {} : { stuckReason: requested.stuckReason }),
+    guildBonus: guildBonusPct(st.guildEffects),
   };
 }
 

@@ -175,6 +175,8 @@ func identify_selected(pay_with: String) -> void:
 	var r: ApiResponse = await panel.actions.identify(id, pay_with)
 	if panel.report(r, "鑑定完成（花費 %d 金幣）" % Js.i(r.body(), "costGold")):
 		Sfx.play("identify")
+		# GDD 9.6: the identified item turns over (the details already show its affixes)
+		FlipFx.flip(detail)
 
 
 func equip_selected() -> void:

@@ -4,6 +4,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../context.js';
+import type { DevClock } from '../devClock.js';
 import { AppError, validationError } from '../errors.js';
 import { errorResponse } from '../http.js';
 import { purgeDemoAccounts } from '../services/demo.js';
@@ -32,6 +33,18 @@ const DemoPurgeBody = z
     limit: z.number().int().min(1).max(5000).default(500),
   })
   .default({ inactiveDays: 14, dryRun: true, limit: 500 });
+const DevClockBody = z
+  .strictObject({
+    /** Seconds to move the clock forward (0 = just report / run jobs). */
+    advanceSec: z
+      .number()
+      .min(0)
+      .max(366 * 86400)
+      .default(0),
+    /** Run the MVP, guild boss weekly and market expiry jobs once after moving. */
+    runJobs: z.boolean().default(false),
+  })
+  .default({ advanceSec: 0, runJobs: false });
 /** Longest economy report range per request (days). */
 const ECONOMY_MAX_DAYS = 366;
 
@@ -55,6 +68,7 @@ export function adminRoutes(
   app: FastifyInstance,
   ctx: AppContext,
   token: string | undefined,
+  devClock?: DevClock,
 ): void {
   if (token === undefined) return;
   const handle =
@@ -164,6 +178,26 @@ export function adminRoutes(
     '/v1/admin/market/flags',
     handle(async () => ({ flags: await ctx.market.flags() })),
   );
+
+  // dev clock (never in production; buildApp refuses one there): move the server clock
+  // forward and run the periodic jobs once, to test day / week rollovers end to end
+  if (devClock !== undefined) {
+    app.post(
+      '/v1/admin/dev/clock',
+      handle(async (req) => {
+        const b = parse(DevClockBody, req.body);
+        devClock.advance(b.advanceSec * 1000);
+        const jobs = b.runJobs
+          ? {
+              mvp: await ctx.mvpScheduler.tick(),
+              guildBossWeekly: await ctx.guildBossWeekly.tick(),
+              marketExpiry: await ctx.marketExpiry.tick(),
+            }
+          : null;
+        return { offsetMs: devClock.offsetMs, serverTime: ctx.now(), jobs };
+      }),
+    );
+  }
 
   // spawn an MVP now (testing / live events)
   app.post(

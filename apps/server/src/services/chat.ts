@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { filterChatText, sanitizeChatText, type GameData } from '@rune/core';
 import type { Redis } from 'ioredis';
 import type { Db } from '../db/client.js';
+import type { TxClient } from '../db/tx.js';
 import { AppError } from '../errors.js';
 import type { RateLimiter } from '../middleware/rateLimit.js';
 import type { WsHub } from '../ws/hub.js';
@@ -16,6 +17,34 @@ export type Channel = (typeof CHANNELS)[number];
 
 /** Far-future mute end used for "permanent". */
 export const PERMANENT_UNTIL = Date.UTC(9999, 11, 31);
+
+/** Who muted: report threshold ('auto') or a moderator ('admin'). */
+export type MuteReason = 'auto' | 'admin';
+
+/** Current chat mute: end (ms; PERMANENT_UNTIL = permanent) and who set it. */
+export interface MuteState {
+  until: number;
+  reason: MuteReason;
+}
+
+/**
+ * The mute in force at `t`, or null. The reason is the source of the latest mute action
+ * (an account muted without a logged action counts as 'admin').
+ */
+export async function muteState(
+  db: Db | TxClient,
+  accountId: string,
+  mutedUntil: Date | null,
+  t: number,
+): Promise<MuteState | null> {
+  if (mutedUntil === null || mutedUntil.getTime() <= t) return null;
+  const last = await db.moderationAction.findFirst({
+    where: { accountId, action: 'mute' },
+    orderBy: { at: 'desc' },
+    select: { source: true },
+  });
+  return { until: mutedUntil.getTime(), reason: last?.source === 'auto' ? 'auto' : 'admin' };
+}
 
 export interface ChatMessageDto {
   id: string;
@@ -111,8 +140,15 @@ export class ChatService {
     });
     if (account === null) throw new AppError(401, 'UNAUTHORIZED', 'unknown account');
     const t = this.now();
-    if (account.chatMutedUntil !== null && account.chatMutedUntil.getTime() > t) {
-      throw new AppError(403, 'CHAT_MUTED', `muted until ${account.chatMutedUntil.toISOString()}`);
+    const mute = await muteState(this.db, accountId, account.chatMutedUntil, t);
+    if (mute !== null) {
+      throw new AppError(
+        403,
+        'CHAT_MUTED',
+        `muted until ${new Date(mute.until).toISOString()}`,
+        {},
+        { ...mute },
+      );
     }
     if (channel === 'world' && (account.player?.level ?? 1) < cfg.worldMinLevel) {
       throw new AppError(
@@ -269,7 +305,7 @@ export class ChatService {
     });
     await this.hub.publish(
       { to: 'accounts', ids: [targetId] },
-      { type: 'chat.muted', data: { until } },
+      { type: 'chat.muted', data: { until, reason: 'auto' } },
     );
   }
 
@@ -290,7 +326,7 @@ export class ChatService {
     });
     await this.hub.publish(
       { to: 'accounts', ids: [accountId] },
-      { type: 'chat.muted', data: { until } },
+      { type: 'chat.muted', data: { until, reason: 'admin' } },
     );
     return until;
   }
@@ -309,7 +345,7 @@ export class ChatService {
     // the client blocks sending while it believes it is muted: tell it the mute is over
     await this.hub.publish(
       { to: 'accounts', ids: [accountId] },
-      { type: 'chat.muted', data: { until: null } },
+      { type: 'chat.muted', data: { until: null, reason: null } },
     );
   }
 

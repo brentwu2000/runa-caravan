@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cardText,
   DISPLAY_FIELDS,
   buildClientData,
   findForbidden,
@@ -79,6 +80,21 @@ describe('export-client-data', () => {
           { key: 'critDmg', name: '暴擊傷害' },
         ],
       },
+      {
+        id: 'techStats',
+        labels: [
+          { key: 'xpGain', name: '經驗' },
+          { key: 'goldFind', name: '金幣' },
+          { key: 'magicFind', name: '寶物發現' },
+          { key: 'cardFind', name: '魂卡發現' },
+          { key: 'variantFind', name: '變種發現' },
+          { key: 'maxHp', name: '最大生命' },
+          { key: 'atk', name: '攻擊' },
+          { key: 'matk', name: '魔攻' },
+          { key: 'def', name: '防禦' },
+          { key: 'mdef', name: '魔防' },
+        ],
+      },
     ]);
   });
 
@@ -117,6 +133,50 @@ describe('export-client-data', () => {
 
   it('detects a forbidden key at any depth', () => {
     expect(findForbidden({ a: [{ b: { chance: 1 } }] })).toEqual(['.a[0].b.chance']);
+  });
+
+  it('exports card effects as display text only', () => {
+    const out = buildClientData(readDataFiles());
+    const card = (out['cards.json'] as { id: string; text: string }[]).find(
+      (c) => c.id === 'mochi_strawberry_card',
+    );
+    expect(card?.text).toBe('最大生命 +8%、LUK +2');
+    expect(
+      cardText([
+        { kind: 'stat', stat: 'aps', op: 'mul', value: -0.03 },
+        { kind: 'damageVs', filter: { race: 'undead' }, value: 0.2 },
+        {
+          kind: 'trigger',
+          on: 'hit',
+          chance: 0.1,
+          action: { do: 'applyStatus', status: 'poison' },
+        },
+      ]),
+    ).toBe('攻速 -3%、對不死族傷害 +20%、命中時 10%機率使目標中毒');
+  });
+
+  it('gives every card a display text with no raw ids', () => {
+    const cards = out['cards.json'] as { id: string; text: string }[];
+    for (const c of cards) {
+      expect(c.text, c.id).not.toBe('');
+      expect(c.text, c.id).not.toMatch(/[a-z]{3,}|觸發特殊效果/);
+    }
+    const text = (id: string): string | undefined => cards.find((c) => c.id === id)?.text;
+    expect(text('hel_queen_card')).toBe(
+      '最大生命 +6%、生命低於 35% 時回復 25% 最大生命（冷卻 30 秒）',
+    );
+    expect(text('hrimthurs_king_card')).toBe(
+      '防禦 +12%、受到攻擊時 10%機率使攻擊者冰凍 1.5 秒（冷卻 6 秒）',
+    );
+    expect(text('nidr_shadow_card')).toBe('傷害 +8%、對首領與MVP傷害 +15%');
+  });
+
+  it('exports the gold-card text with the server-side multiplier applied', () => {
+    const cards = out['cards.json'] as { id: string; goldText: string }[];
+    const gold = (id: string): string | undefined => cards.find((c) => c.id === id)?.goldText;
+    expect(gold('mochi_strawberry_card')).toBe('最大生命 +12%、LUK +3');
+    expect(gold('rusty_millstone_card')).toBe('防禦 +18、攻速 -3%'); // penalties not amplified
+    expect(gold('skoll_sunchaser_card')).toBe('攻速 +15%、暴擊時 37.5%機率使目標燃燒');
   });
 
   it('allowlists only known files', () => {

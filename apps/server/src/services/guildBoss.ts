@@ -11,6 +11,7 @@
 // the next stage: the enhanced boss (hp × enhancedHpMult) at the guild's current level.
 //
 // Weekly settlement (jobs/guildBossWeekly.ts): see settleWeek below.
+import { addNotice } from './notices.js';
 import { randomUUID } from 'node:crypto';
 import {
   guildBossAttempt,
@@ -465,6 +466,12 @@ export class GuildBossService {
     const contributions = groups
       .map((x) => ({ id: x.accountId, damage: x._sum.damage ?? 0 }))
       .sort((a, b) => (a.id < b.id ? -1 : 1));
+    // rank inside the guild by damage (ties: account id), for the weekly notice
+    const rankOf = new Map(
+      [...contributions]
+        .sort((a, b) => b.damage - a.damage || (a.id < b.id ? -1 : 1))
+        .map((c, i) => [c.id, i + 1]),
+    );
     const pool = guildBossRewardPool(data, w.stage);
     const split = splitByContribution(
       { ...pool.materials, [RUNE_BOX]: pool.runeBoxes },
@@ -508,6 +515,21 @@ export class GuildBossService {
               stateVersion: player.stateVersion + 1,
             },
           });
+          await addNotice(
+            tx,
+            c.id,
+            'guild_boss_weekly',
+            {
+              week,
+              guildId,
+              defeats: w.stage,
+              damage: c.damage,
+              rank: rankOf.get(c.id) ?? null,
+              attackers: contributions.length,
+              rewards: { materials: gained, runes },
+            },
+            this.deps.now(),
+          );
           return true;
         });
         if (paid) report.paid.push(c.id);

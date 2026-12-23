@@ -47,6 +47,18 @@ describe('checkDisplayName', () => {
     expect(checkDisplayName('ab<i>', RULES, [])).toEqual({ ok: false, reason: 'chars' });
   });
 
+  it('refuses archaic / variant kana and compatibility forms that expand under NFKC', () => {
+    const chars = { ok: false, reason: 'chars' };
+    expect(checkDisplayName('旅\u{1B001}人', RULES, [])).toEqual(chars); // hentaigana
+    expect(checkDisplayName('旅\u{1B150}人', RULES, [])).toEqual(chars); // small kana ext.
+    expect(checkDisplayName('旅\u{16FF0}人', RULES, [])).toEqual(chars);
+    expect(checkDisplayName('星\u3300夜', RULES, [])).toEqual(chars); // squared アパート
+    expect(checkDisplayName('星\u337B夜', RULES, [])).toEqual(chars); // era name square
+    expect(checkDisplayName('ab\u00BDcd', RULES, [])).toEqual(chars); // ½
+    expect(checkDisplayName('ﾊﾟﾝﾀﾞ', RULES, []).ok).toBe(true); // half-width kana: 1:1
+    expect(checkDisplayName('ＡＢＣ', RULES, []).ok).toBe(true);
+  });
+
   it('blocks chat and IP words case / width / separator insensitively', () => {
     expect(checkDisplayName('BadWord1', RULES, [CHAT, IP])).toEqual({
       ok: false,

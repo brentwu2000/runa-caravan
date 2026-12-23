@@ -231,9 +231,15 @@ describe('chat (GDD 15.5)', () => {
 
     await call(t, reporters[4] as Session, 'POST', '/v1/chat/report', { messageId });
     const muted = await spam.ws.waitFor('chat.muted');
-    expect(muted.data['until']).toBe(t.clock.t + 3600_000);
+    const autoUntil = t.clock.t + 3600_000;
+    expect(muted.data).toEqual({ until: autoUntil, reason: 'auto' });
     t.clock.advance(3.1);
-    expect((await say(spam.ws, 'hello?')).data).toMatchObject({ code: 'CHAT_MUTED' });
+    expect((await say(spam.ws, 'hello?')).data).toMatchObject({
+      code: 'CHAT_MUTED',
+      details: { until: autoUntil, reason: 'auto' },
+    });
+    const meMuted = await call(t, spam.s, 'GET', '/v1/me');
+    expect(meMuted.json().account.chatMute).toEqual({ until: autoUntil, reason: 'auto' });
 
     // admin review list shows the target, its reporters and the auto action
     const list = await admin('GET', '/v1/admin/chat/reports');
@@ -318,8 +324,12 @@ describe('admin routes', () => {
       duration: 'day',
     });
     expect(m.json()).toEqual({ accountId: u.s.accountId, mutedUntil: t.clock.t + 86400_000 });
-    await u.ws.waitFor('chat.muted');
-    expect((await say(u.ws, 'hi')).data).toMatchObject({ code: 'CHAT_MUTED' });
+    const adminMuted = await u.ws.waitFor('chat.muted');
+    expect(adminMuted.data).toEqual({ until: t.clock.t + 86400_000, reason: 'admin' });
+    expect((await say(u.ws, 'hi')).data).toMatchObject({
+      code: 'CHAT_MUTED',
+      details: { until: t.clock.t + 86400_000, reason: 'admin' },
+    });
 
     const p = await admin('POST', '/v1/admin/chat/mute', {
       accountId: u.s.accountId,
@@ -334,7 +344,8 @@ describe('admin routes', () => {
     expect(un.json()).toEqual({ accountId: u.s.accountId, mutedUntil: null });
     // the client is told the mute is over (it refuses to send while it believes it is muted)
     const lifted = await u.ws.waitFor('chat.muted', (d) => d['until'] === null);
-    expect(lifted.data).toEqual({ until: null });
+    expect(lifted.data).toEqual({ until: null, reason: null });
+    expect((await call(t, u.s, 'GET', '/v1/me')).json().account.chatMute).toBeNull();
     expect((await say(u.ws, 'hi')).type).toBe('chat.ack');
     const actions = await t.db.moderationAction.count({
       where: { accountId: u.s.accountId, source: 'admin' },

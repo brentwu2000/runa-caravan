@@ -15,6 +15,7 @@ import {
   buildMember,
   computeEfficiency,
   GearPresets,
+  guildBossAttempt,
   levelCap,
   parseGameData,
   runSim,
@@ -171,6 +172,41 @@ if (arg('progress') === '1') {
     console.log(
       `great_mochi Lv15 ${gear}: killed ${kills.length}/${trials.length}, wipes ${trials.filter((t) => t.wiped).length}, kill s median ${med(kills.map((t) => t.seconds)).toFixed(1)}, all-attempt s ${trials.map((t) => (t.killed ? t.seconds.toFixed(0) : 'x')).join(' ')}`,
     );
+  }
+  // guild boss (GDD 15.3): one 60 s attempt with the drop-geared party at map entry levels
+  const gbMaps = ['mossgrove_2', 'mossgrove_hollow'];
+  const gbLines: string[] = [];
+  for (const id of gbMaps) {
+    const dmg: number[] = [];
+    let lv = 0;
+    progress.forEach((r, i) => {
+      const p0 = r.entryParty[id];
+      if (p0 === undefined) return;
+      lv = Math.min(...p0.map((c) => c.level));
+      for (let k = 0; k < 3; k++) {
+        dmg.push(
+          guildBossAttempt(data, {
+            party: p0,
+            seed: seed + i * 7 + k,
+            guildLevel: 1,
+            poolMax: 1e12,
+          }).damage,
+        );
+      }
+    });
+    if (dmg.length === 0) continue;
+    const sorted = [...dmg].sort((a, b) => a - b);
+    const q = (f: number): number => sorted[Math.floor(f * (sorted.length - 1))] ?? 0;
+    gbLines.push(
+      `  ${id} entry Lv${lv}: attempts ${dmg.length}, damage p25 ${q(0.25).toFixed(0)}  median ${med(dmg).toFixed(0)}  p75 ${q(0.75).toFixed(0)}`,
+    );
+  }
+  if (gbLines.length > 0) {
+    const cfg = data.online.guildBoss;
+    console.log(
+      `guild boss 60 s attempt (pool = ${cfg.hpPerMemberLevel} x members x guild level; ${cfg.attemptsPerDay}/day):`,
+    );
+    for (const l of gbLines) console.log(l);
   }
   console.log('GDD 14 (medians over seeds)');
   for (const r of rows) {

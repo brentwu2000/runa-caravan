@@ -97,6 +97,11 @@ func ws_up() -> bool:
 	return ws.is_up()
 
 
+## A /me answer: the account's chat mute in force (account.chatMute) seeds the chat page.
+func on_me(me: Dictionary) -> void:
+	chat.load_mute(Js.dict(me, "account").get("chatMute", null))
+
+
 func set_account(account_id: String) -> void:
 	my_account_id = account_id
 	chat.my_account_id = account_id
@@ -406,6 +411,7 @@ func market_buy(listing_id: String) -> ApiResponse:
 	elif r.error_code in ["MARKET_LISTING_NOT_FOUND", "MARKET_LISTING_UNAVAILABLE"]:
 		market.mark_gone(listing_id)
 	elif r.error_code == "MARKET_DAILY_LIMIT":
+		market.mark_buy_limit()
 		schedule_guild("market")
 	return r
 

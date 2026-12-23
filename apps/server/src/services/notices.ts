@@ -13,8 +13,15 @@ export const NOTICE_LIST_MAX = 20;
 export const NOTICE_ACKED_RETAIN_MS = 30 * 24 * 3600 * 1000;
 export const NOTICE_UNREAD_RETAIN_MS = 90 * 24 * 3600 * 1000;
 
-export type NoticeKind =
-  'market_sold' | 'market_expired' | 'guild_kicked' | 'mvp_first_kill' | 'mvp_top_damage';
+export const NOTICE_KINDS = [
+  'market_sold',
+  'market_expired',
+  'guild_kicked',
+  'mvp_first_kill',
+  'mvp_top_damage',
+  'guild_boss_weekly',
+] as const;
+export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export interface NoticeDto {
   id: string;

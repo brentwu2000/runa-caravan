@@ -616,13 +616,13 @@ describe('MVP challenge', () => {
 describe('guild boss', () => {
   const p = party(15, 'blue');
 
-  it('pool hp = 185,000 × members × guild level, ×2 enhanced', () => {
-    expect(guildBossHp(data, 1, 1)).toBe(185_000);
-    expect(guildBossHp(data, 1, 27)).toBe(4_995_000);
-    expect(guildBossHp(data, 3, 2)).toBe(1_110_000);
-    expect(guildBossHp(data, 2, 10, true)).toBe(7_400_000);
+  it('pool hp = 105,000 × members × guild level, ×2 enhanced', () => {
+    expect(guildBossHp(data, 1, 1)).toBe(105_000);
+    expect(guildBossHp(data, 2, 5)).toBe(1_050_000);
+    expect(guildBossHp(data, 3, 2)).toBe(630_000);
+    expect(guildBossHp(data, 2, 10, true)).toBe(4_200_000);
     // at least one member; guild level clamped to maxGuildLevel
-    expect(guildBossHp(data, 1, 0)).toBe(185_000);
+    expect(guildBossHp(data, 1, 0)).toBe(105_000);
     expect(guildBossHp(data, 9, 1)).toBe(guildBossHp(data, 3, 1));
   });
 

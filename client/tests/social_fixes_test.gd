@@ -32,9 +32,14 @@ func test_mute_text_with_and_without_an_end() -> void:
 	assert_str(chat.send_block("world", "hi", 0, now)).is_equal("CHAT_MUTED")
 	# the push with the end: date, time and minutes left
 	chat.on_muted({"until": now + 90 * 60_000})
-	assert_str(chat.mute_text(now)).is_equal("你被禁言中，12/23 11:30 解除（還有 90 分鐘）。")
+	assert_str(chat.mute_text(now)).is_equal("你被禁言中（因多位玩家檢舉自動禁言，或由管理員處理），12/23 11:30 解除（還有 90 分鐘）。")
+	# the server says why (an auto mute after reports)
+	chat.on_muted({"until": now + 90 * 60_000, "reason": "auto"})
+	assert_str(chat.mute_text(now)).contains("因多位玩家檢舉自動禁言")
+	chat.on_muted({"until": now + 90 * 60_000, "reason": "admin"})
+	assert_str(chat.mute_text(now)).starts_with("你被禁言中（由管理員禁言）")
 	# lifted
-	chat.on_muted({"until": null})
+	chat.on_muted({"until": null, "reason": null})
 	assert_bool(chat.is_muted(now)).is_false()
 	# an error that carries the end
 	chat.on_error({"replyTo": "chat.send", "clientId": "c2", "code": "CHAT_MUTED", "mutedUntil": now + 3 * 3_600_000}, 0)
@@ -82,3 +87,14 @@ func test_chat_messages_in_time_order_pending_last() -> void:
 	for m: Dictionary in ChatModel.by_time(list):
 		ids.append(Js.s(m, "id"))
 	assert_array(ids).is_equal(["a", "b", "c", "p"])
+
+
+func test_mute_from_me_and_error_details() -> void:
+	var chat: ChatModel = ChatModel.new()
+	var now: int = 1_800_000_000_000
+	chat.load_mute({"until": ChatModel.PERMANENT_UNTIL_MS, "reason": "admin"})
+	assert_str(chat.mute_text(now)).is_equal("你被永久禁言（由管理員禁言）。")
+	chat.load_mute(null)
+	assert_bool(chat.is_muted(now)).is_false()
+	chat.on_error({"replyTo": "chat.send", "clientId": "c1", "code": "CHAT_MUTED", "message": "x", "details": {"until": now + 30 * 60_000, "reason": "auto"}}, 0)
+	assert_str(chat.mute_text(now)).contains("因多位玩家檢舉自動禁言").contains("還有 30 分鐘")

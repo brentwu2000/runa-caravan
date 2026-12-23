@@ -372,6 +372,10 @@ func ask_buy(listing_id: String) -> void:
 	if l.is_empty():
 		panel.show_status(ErrorMessages.text("NO_SELECTION"), false)
 		return
+	var limit: String = panel.online.market.buy_limit_text()
+	if not limit.is_empty():
+		panel.show_status(limit + "（台灣時間 0 點重置）", false)
+		return
 	confirm("確定要以 %s 金幣購買「%s」嗎？\n（賣家 %s）" % [GuildModel.num(Js.i(l, "price")), panel.online.market.goods_name(l), Js.s(l, "sellerName")],
 			func() -> void: buy(listing_id))
 
@@ -615,8 +619,15 @@ func _draw_detail() -> void:
 		buy_button.disabled = true
 		return
 	detail_label.text = "\n".join(mk.detail_lines(l, panel.online.server_ms(), panel.online.ws.clock.synced))
-	buy_button.disabled = Js.b(l, "mine")
-	buy_button.text = "自己的掛單" if Js.b(l, "mine") else "購買（%s 金幣）" % GuildModel.num(Js.i(l, "price"))
+	var limit: String = mk.buy_limit_text()
+	buy_button.disabled = Js.b(l, "mine") or not limit.is_empty()
+	if Js.b(l, "mine"):
+		buy_button.text = "自己的掛單"
+	elif not limit.is_empty():
+		buy_button.text = limit
+	else:
+		buy_button.text = "購買（%s 金幣）" % GuildModel.num(Js.i(l, "price"))
+	buy_button.tooltip_text = "台灣時間 0 點重置" if not limit.is_empty() else ""
 
 
 func _draw_mine(mk: MarketModel) -> void:

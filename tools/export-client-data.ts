@@ -4,7 +4,12 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DISPLAY_STAT_KEYS, type DisplayStatKey } from '../packages/core/src/index.js';
+import {
+  DISPLAY_STAT_KEYS,
+  scaleEffect,
+  type DisplayStatKey,
+  type Effect,
+} from '../packages/core/src/index.js';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DATA = join(ROOT, 'packages', 'core', 'data');
@@ -176,6 +181,11 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
     // a list, not an object keyed by stat (atk / def ... are forbidden keys in client data)
     labels: DISPLAY_STAT_KEYS.map((k) => ({ key: k, name: DISPLAY_STAT_NAMES[k] })),
   });
+  // labels of a settlement's summary.guildBonus keys (guild tech stats)
+  ui.push({
+    id: 'techStats',
+    labels: Object.entries(TECH_STAT_NAMES).map(([key, name]) => ({ key, name })),
+  });
   if (ui.length > 0) out['ui.json'] = ui;
   return out;
 }
@@ -253,6 +263,189 @@ export function techText(effects: readonly GuildTechEffect[]): string {
     .join('、');
 }
 
+/** A card's Effect DSL entry as far as its display text needs (packages/core effects). */
+interface CardEffect {
+  kind: string;
+  stat?: string;
+  op?: string;
+  value?: number;
+  filter?: Record<string, string | readonly string[]>;
+  on?: string;
+  everyN?: number;
+  chance?: number;
+  cooldownSec?: number;
+  threshold?: number;
+  when?: { attackElement?: string };
+  action?: {
+    do?: string;
+    status?: string;
+    summonId?: string;
+    durationSec?: number;
+    percentMaxHp?: number;
+  };
+}
+
+const ELEMENT_NAMES: Readonly<Record<string, string>> = {
+  neutral: '無',
+  none: '無',
+  fire: '火',
+  ice: '冰',
+  lightning: '雷',
+  water: '水',
+  wind: '風',
+  earth: '地',
+  holy: '聖',
+  dark: '暗',
+  poison: '毒',
+};
+const RACE_NAMES: Readonly<Record<string, string>> = {
+  beast: '野獸',
+  plant: '植物',
+  insect: '昆蟲',
+  undead: '不死',
+  demon: '惡魔',
+  humanoid: '人形',
+  construct: '構造體',
+  spirit: '靈體',
+};
+const STATUS_NAMES: Readonly<Record<string, string>> = {
+  poison: '中毒',
+  bind: '束縛',
+  burn: '燃燒',
+  freeze: '冰凍',
+  stun: '暈眩',
+  blind: '致盲',
+  silence: '沉默',
+  shock: '感電',
+  wet: '潮濕',
+  curse: '詛咒',
+  mark: '標記',
+};
+const SIZE_NAMES: Readonly<Record<string, string>> = {
+  small: '小型',
+  medium: '中型',
+  large: '大型',
+};
+const TIER_NAMES: Readonly<Record<string, string>> = {
+  normal: '一般',
+  elite: '精英',
+  boss: '首領',
+  mvp: 'MVP',
+};
+/** zh-TW names of the stats card effects raise; `pct` = shown as a percent when added. */
+const CARD_STAT_NAMES: Readonly<Record<string, { name: string; pct: boolean }>> = {
+  maxHp: { name: '最大生命', pct: false },
+  maxMp: { name: '最大魔力', pct: false },
+  str: { name: 'STR', pct: false },
+  agi: { name: 'AGI', pct: false },
+  vit: { name: 'VIT', pct: false },
+  int: { name: 'INT', pct: false },
+  dex: { name: 'DEX', pct: false },
+  luk: { name: 'LUK', pct: false },
+  atk: { name: '攻擊', pct: false },
+  matk: { name: '魔攻', pct: false },
+  def: { name: '防禦', pct: false },
+  mdef: { name: '魔防', pct: false },
+  hit: { name: '命中', pct: false },
+  flee: { name: '迴避', pct: false },
+  aps: { name: '攻速', pct: true },
+  critChance: { name: '暴擊率', pct: true },
+  critDmg: { name: '暴擊傷害', pct: true },
+  threat: { name: '仇恨', pct: true },
+  hpRegenPct: { name: '每秒生命回復', pct: true },
+  healTaken: { name: '受到治療', pct: true },
+  damageBonus: { name: '傷害', pct: true },
+  cooldownReduction: { name: '冷卻縮減', pct: true },
+  lifesteal: { name: '吸血', pct: true },
+  goldFind: { name: '金幣', pct: true },
+  cardFind: { name: '魂卡發現', pct: true },
+  magicFind: { name: '寶物發現', pct: true },
+  xpGain: { name: '經驗', pct: true },
+};
+
+const pctText = (v: number): string => `${Math.round(v * 1000) / 10}%`;
+
+function cardStatName(stat: string): { name: string; pct: boolean } {
+  const known = CARD_STAT_NAMES[stat];
+  if (known !== undefined) return known;
+  const [pre, el] = stat.split('_');
+  const e = ELEMENT_NAMES[el ?? ''] ?? el ?? '';
+  if (pre === 'res') return { name: `${e}屬性抗性`, pct: true };
+  if (pre === 'dmg') return { name: `${e}屬性傷害`, pct: true };
+  return { name: stat, pct: false };
+}
+
+/** "最大生命 +8%、LUK +2" of one card (display text, no rules; unknown kinds skipped). */
+export function cardText(effects: readonly CardEffect[]): string {
+  const parts: string[] = [];
+  for (const e of effects) {
+    const v = typeof e.value === 'number' ? e.value : 0;
+    if (e.kind === 'stat' || e.kind === 'economy') {
+      const s = cardStatName(e.stat ?? '');
+      const pct = e.kind === 'economy' || e.op === 'mul' || s.pct;
+      const sign = v < 0 ? '-' : '+';
+      parts.push(`${s.name} ${sign}${pct ? pctText(Math.abs(v)) : String(Math.abs(v))}`);
+    } else if (e.kind === 'damageVs') {
+      const f = e.filter ?? {};
+      const names = (k: string, table: Readonly<Record<string, string>>): string | undefined => {
+        const v = f[k];
+        if (v === undefined) return undefined;
+        return (typeof v === 'string' ? [v] : v).map((x) => table[x] ?? x).join('與');
+      };
+      const race = names('race', RACE_NAMES);
+      const element = names('element', ELEMENT_NAMES);
+      const status = names('status', STATUS_NAMES);
+      const size = names('size', SIZE_NAMES);
+      const tier = names('tier', TIER_NAMES);
+      const who =
+        race !== undefined
+          ? `${race}族`
+          : element !== undefined
+            ? `${element}屬性敵人`
+            : status !== undefined
+              ? `${status}中的敵人`
+              : size !== undefined
+                ? `${size}敵人`
+                : tier !== undefined
+                  ? `${tier}`
+                  : '敵人';
+      parts.push(`對${who}傷害 +${pctText(v)}`);
+    } else if (e.kind === 'trigger') {
+      const when =
+        e.on === 'kill' && e.everyN !== undefined
+          ? `每擊殺 ${e.everyN} 隻`
+          : e.on === 'kill'
+            ? '擊殺時'
+            : e.on === 'hit'
+              ? e.when?.attackElement !== undefined
+                ? `${ELEMENT_NAMES[e.when.attackElement] ?? e.when.attackElement}屬性攻擊命中時`
+                : '命中時'
+              : e.on === 'crit'
+                ? '暴擊時'
+                : e.on === 'struck'
+                  ? '受到攻擊時'
+                  : e.on === 'hpBelow'
+                    ? `生命低於 ${pctText(e.threshold ?? 0)} 時`
+                    : '觸發時';
+      const odds = e.chance !== undefined && e.chance < 1 ? ` ${pctText(e.chance)}機率` : '';
+      const a = e.action ?? {};
+      const dur = a.durationSec !== undefined ? ` ${a.durationSec} 秒` : '';
+      const victim = e.on === 'struck' ? '攻擊者' : '目標';
+      const what =
+        a.do === 'summon'
+          ? `召喚幫手${dur}`
+          : a.do === 'applyStatus'
+            ? `使${victim}${STATUS_NAMES[a.status ?? ''] ?? a.status ?? ''}${dur}`
+            : a.do === 'heal' && a.percentMaxHp !== undefined
+              ? `回復 ${pctText(a.percentMaxHp)} 最大生命`
+              : '觸發特殊效果';
+      const cd = e.cooldownSec !== undefined ? `（冷卻 ${e.cooldownSec} 秒）` : '';
+      parts.push(`${when}${odds}${what}${cd}`);
+    }
+  }
+  return parts.join('、');
+}
+
 /** Keys that must never reach the client, at any depth (checked by the test). */
 export const FORBIDDEN_KEYS: readonly string[] = [
   'dropTable',
@@ -299,6 +492,25 @@ export function buildClientData(files: Readonly<Record<string, unknown>>): Recor
     const records = files[file];
     if (!Array.isArray(records)) continue;
     out[file] = records.map((r) => pick(r as Record<string, unknown>, keys));
+  }
+  // card effects as display text only (the effects themselves stay on the server)
+  const cards = files['cards.json'];
+  if (Array.isArray(cards) && Array.isArray(out['cards.json'])) {
+    // gold cards: the same effects scaled by the server's own rule (core scaleEffect)
+    const loot = files['loot.json'] as { cards?: { goldMultiplier?: number } } | undefined;
+    const goldMult = loot?.cards?.goldMultiplier ?? 1;
+    const texts = new Map(
+      (cards as { id: string; effects?: CardEffect[] }[]).map((c) => {
+        const effects = c.effects ?? [];
+        const gold = effects.map((e) => scaleEffect(e as Effect, goldMult) as CardEffect);
+        return [c.id, { text: cardText(effects), goldText: cardText(gold) }];
+      }),
+    );
+    out['cards.json'] = (out['cards.json'] as Record<string, unknown>[]).map((c) => ({
+      ...c,
+      text: texts.get(String(c['id']))?.text ?? '',
+      goldText: texts.get(String(c['id']))?.goldText ?? '',
+    }));
   }
   return { ...out, ...exportConfigs(files) };
 }

@@ -22,6 +22,12 @@ export type DisplayNameCheck =
  */
 const ALLOWED =
   /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u30fc\uac00-\ud7a3a-zA-Z0-9 _\-.·]+$/u;
+/**
+ * Refused even though their script is allowed: kana supplement / extended (hentaigana and
+ * archaic kana, U+1AFF0-U+1B16F), ideographic symbols / Vietnamese marks (U+16FE0-U+16FFF)
+ * and CJK compatibility squared forms (U+3300-U+33FF).
+ */
+const DENIED = /[\u{16fe0}-\u{16fff}\u{1aff0}-\u{1b16f}\u3300-\u33ff]/u;
 /** Separators: ignored by the unique key and by blocked-word matching. */
 const SEPARATORS = /[\s\p{P}\p{S}]+/gu;
 /** Auto-generated names (`旅人` + 4 id characters) are given by the server only. */
@@ -64,7 +70,16 @@ export function checkDisplayName(
   const name = sanitizeChatText(raw).replace(/\s+/gu, ' ').trim();
   const len = [...name].length;
   if (len < rules.minLength || len > rules.maxLength) return { ok: false, reason: 'length' };
-  if (!ALLOWED.test(name.normalize('NFKC'))) return { ok: false, reason: 'chars' };
+  const nfkc = name.normalize('NFKC');
+  if (!ALLOWED.test(nfkc) || DENIED.test(name) || DENIED.test(nfkc)) {
+    return { ok: false, reason: 'chars' };
+  }
+  // one character must stay one character: compatibility forms that expand (㌀ -> アパート,
+  // ㍻, ½, ﾞ as a spacing mark) would make a 12-character name display much longer
+  for (const ch of name) {
+    if ([...ch.normalize('NFKC')].length > 1) return { ok: false, reason: 'chars' };
+  }
+  if ([...nfkc].length > rules.maxLength) return { ok: false, reason: 'length' };
   const key = displayNameKey(name);
   // separators alone ("_.-") are not a name
   if ([...key].length < rules.minLength) return { ok: false, reason: 'length' };

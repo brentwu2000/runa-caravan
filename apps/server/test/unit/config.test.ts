@@ -93,4 +93,14 @@ describe('ipSubject (rate-limit key per client)', () => {
     expect(ipSubject('::1')).toBe('0:0:0:0::/64');
     expect(ipSubject('fe80::1%en0')).toBe('fe80:0:0:0::/64');
   });
+
+  it('DEV_CLOCK_OFFSET_MS: parsed outside production, refused in production', () => {
+    expect(loadConfig({ ...base, DEV_CLOCK_OFFSET_MS: '86400000' }).devClockOffsetMs).toBe(
+      86_400_000,
+    );
+    expect(loadConfig(base).devClockOffsetMs).toBeUndefined();
+    expect(() => loadConfig({ ...base, NODE_ENV: 'production', DEV_CLOCK_OFFSET_MS: '0' })).toThrow(
+      /not allowed in production/,
+    );
+  });
 });

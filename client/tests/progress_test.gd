@@ -182,3 +182,18 @@ func test_stats_lines_follow_ui_order_and_formats() -> void:
 	assert_str(PanelModel.stats_line(d, names)).is_equal("生命 520　攻擊 41　攻速 1.25　暴擊率 5%　暴擊傷害 150%")
 	var item: Dictionary = {"baseId": "sword_1", "slot": "weapon", "rarity": "common", "ilvl": 1, "refine": 1, "stats": {"atk": 12.1}}
 	assert_array(PanelModel.item_details(item, names)).contains(["基礎（含精煉）：攻擊 12.1"])
+
+
+func test_card_shots_are_taken_once_per_event_and_bounded() -> void:
+	var path: String = "user://test_card_shots.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	assert_bool(ProgressModel.mark_card_shot("acc", "e1", path)).is_true()
+	assert_bool(ProgressModel.mark_card_shot("acc", "e1", path)).is_false()
+	assert_bool(ProgressModel.mark_card_shot("other", "e1", path)).is_true()
+	assert_bool(ProgressModel.mark_card_shot("", "e2", path)).is_false()
+	for i: int in ProgressModel.MAX_SHOT_IDS + 5:
+		ProgressModel.mark_card_shot("acc", "x%d" % i, path)
+	var ids: Array[String] = ProgressModel.load_card_shots("acc", path)
+	assert_int(ids.size()).is_equal(ProgressModel.MAX_SHOT_IDS)
+	assert_bool(ids.has("e1")).is_false()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

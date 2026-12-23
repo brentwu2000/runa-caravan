@@ -554,7 +554,20 @@
     "name": "沙鯨．薩哈魂卡",
     "name_en": "Saha the Sand Whale Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.12
+      },
+      {
+        "kind": "stat",
+        "stat": "res_earth",
+        "op": "add",
+        "value": 0.15
+      }
+    ]
   },
   {
     "id": "abyssal_angler_card",
@@ -562,7 +575,20 @@
     "name": "深海鮟鱇魂卡",
     "name_en": "Abyssal Angler Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "magicFind",
+        "value": 0.12
+      },
+      {
+        "kind": "damageVs",
+        "filter": {
+          "status": "wet"
+        },
+        "value": 0.2
+      }
+    ]
   },
   {
     "id": "nameless_codex_card",
@@ -570,7 +596,20 @@
     "name": "禁書．無名典魂卡",
     "name_en": "The Nameless Codex Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "cooldownReduction",
+        "op": "add",
+        "value": 0.08
+      },
+      {
+        "kind": "stat",
+        "stat": "matk",
+        "op": "mul",
+        "value": 0.08
+      }
+    ]
   },
   {
     "id": "skoll_sunchaser_card",
@@ -578,7 +617,25 @@
     "name": "斯庫爾魂卡",
     "name_en": "Skoll the Sunchaser Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "aps",
+        "op": "mul",
+        "value": 0.1
+      },
+      {
+        "kind": "trigger",
+        "on": "crit",
+        "chance": 0.25,
+        "action": {
+          "do": "applyStatus",
+          "status": "burn",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ]
   },
   {
     "id": "hrimthurs_king_card",
@@ -586,7 +643,26 @@
     "name": "赫列姆．霜巨人王魂卡",
     "name_en": "Hrimthurs, Frost Giant King Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.12
+      },
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 0.1,
+        "cooldownSec": 6,
+        "action": {
+          "do": "applyStatus",
+          "status": "freeze",
+          "durationSec": 1.5,
+          "target": "self_target"
+        }
+      }
+    ]
   },
   {
     "id": "ash_bishop_card",
@@ -594,7 +670,20 @@
     "name": "灰燼主教魂卡",
     "name_en": "The Ash Bishop Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "lifesteal",
+        "op": "add",
+        "value": 0.03
+      },
+      {
+        "kind": "stat",
+        "stat": "res_dark",
+        "op": "add",
+        "value": 0.15
+      }
+    ]
   },
   {
     "id": "tiger_granny_card",
@@ -602,7 +691,21 @@
     "name": "虎姑婆魂卡",
     "name_en": "Tiger Granny Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "size": "small"
+        },
+        "value": 0.25
+      },
+      {
+        "kind": "stat",
+        "stat": "critChance",
+        "op": "add",
+        "value": 0.04
+      }
+    ]
   },
   {
     "id": "nian_beast_card",
@@ -610,7 +713,18 @@
     "name": "年獸魂卡",
     "name_en": "Nian Beast Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "goldFind",
+        "value": 0.2
+      },
+      {
+        "kind": "economy",
+        "stat": "xpGain",
+        "value": 0.06
+      }
+    ]
   },
   {
     "id": "hel_queen_card",
@@ -618,7 +732,26 @@
     "name": "赫爾．冥界女王魂卡",
     "name_en": "Hel, Queen of the Dead Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.06
+      },
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "threshold": 0.35,
+        "chance": 1,
+        "cooldownSec": 30,
+        "action": {
+          "do": "heal",
+          "percentMaxHp": 0.25,
+          "target": "self"
+        }
+      }
+    ]
   },
   {
     "id": "nidr_shadow_card",
@@ -626,6 +759,20 @@
     "name": "尼德之影魂卡",
     "name_en": "Shadow of Nidr Card",
     "slot": "any",
-    "effects": []
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "damageBonus",
+        "op": "add",
+        "value": 0.08
+      },
+      {
+        "kind": "damageVs",
+        "filter": {
+          "tier": ["boss", "mvp"]
+        },
+        "value": 0.15
+      }
+    ]
   }
 ]

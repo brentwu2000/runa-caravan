@@ -111,7 +111,7 @@ rune-caravan/
 | POST | /guilds/:id/donate | 捐獻（body `{currency: guildCoin\|gold, amount}`）→ 公會資金與個人貢獻 | 30 / 分 |
 | POST | /guilds/:id/level-up · /tech | 幹部以上：用資金升公會等級、升科技（body `{techId}`） | 30 / 分 |
 | POST | /guilds/:id/boss/attack | 公會 Boss 挑戰（每人每日 3 次，台灣時間換日；資料庫強制） | 10 / 分 |
-| GET | /guilds/:id/boss | 公會 Boss 狀態：本週血量（與下一次出手同規則：185k × 公會等級 × max(目前成員, 本週出手過的不同帳號)，只增不減）、今日剩餘次數、公會內排名、上次週結算獎勵 | 60 / 分 |
+| GET | /guilds/:id/boss | 公會 Boss 狀態：本週血量（與下一次出手同規則：`hpPerMemberLevel`（105k）× 公會等級 × max(目前成員, 本週出手過的不同帳號)，只增不減）、今日剩餘次數、公會內排名、上次週結算獎勵 | 60 / 分 |
 | GET | /leaderboards/guildboss | 公會 Boss 週榜（公會本週總傷害，`?week=YYYY-Www`） | 30 / 分 |
 | GET | /market/search | 交易所搜尋（分頁，只列未過期的 active）：`?kind=item\|material\|rune&slot=&rarity=&goodsId=&minIlvl=&maxIlvl=&minPrice=&maxPrice=&sort=price_asc\|price_desc\|newest&page=` → `{serverTime, page, pageSize, total, listings[]}`（`serverTime` 供沒有 WS 對時的客戶端跑倒數） | 60 / 分 |
 | GET | /market/mine | 自己的掛單（託管中在前，再列最近 30 筆已結束）、`openCount/maxOpen`、今日已購 `boughtToday/dailyPurchaseCap`、`feePct`、上架條件與 `canList`、`dayResetsAt`、`serverTime` | 60 / 分 |
@@ -125,6 +125,7 @@ rune-caravan/
 | GET | /admin/market/flags | 管理：交易所審核清單（同一對帳號 7 日內互相成交 ≥ 3 筆，`market_flags`） | 120 / 分 / IP |
 | POST | /admin/demo/purge | 管理：刪除久未活動的試玩帳號（body `{inactiveDays=14, dryRun=true, limit=500}`，預設只回報）。活動 = 建立、最後結算（players.last_settled_at）、最後一次發 refresh token 取最新；公會成員與用過交易所（賣方或買方）的帳號保留（回 `kept` 數）。物品經 `inventory.ts` 銷毀（`item_audit` destroy，reason `demo_purge`）後刪帳號，其餘資料隨 FK 連鎖刪除；同時移出等級、魂卡與各週 MVP 排行榜；登入與清除同時發生時回 401 而非 500 | 120 / 分 / IP |
 | POST | /admin/mvp/spawn | 管理：立刻讓某張地圖的 MVP 出現 | 120 / 分 / IP |
+| POST | /admin/dev/clock | 開發用（只在設了 `DEV_CLOCK_OFFSET_MS` 的非 production 伺服器存在；production 啟動即拒絕）：把伺服器時鐘往前推（body `{advanceSec=0, runJobs=false}`，只能往前），`runJobs` 時順便跑一次 MVP 排程、公會 Boss 週結算、交易所過期；回 `{offsetMs, serverTime, jobs}`。用來實測換日 / 換週 | 120 / 分 / IP |
 | GET | /admin/economy/daily | 管理：經濟日報表（`?from=&to=` 台灣日 YYYY-MM-DD，預設最近 30 天，最多 366 天） | 120 / 分 / IP |
 | POST | /admin/economy/daily/run | 管理：立即（重新）計算某一天（body `{day}`；覆寫同一列，重跑結果相同） | 120 / 分 / IP |
 | PATCH | /me/name | 改名（30 天一次） | — |
@@ -133,9 +134,9 @@ rune-caravan/
 
 - 物品 `ItemDto.stats`：精煉後的基礎數值 `{atk?, matk?, def?, mdef?}`（core `itemDisplayStats`，只列非 0、取到 0.1；不含詞綴 / 魂卡，那些在 `affixes` / `effects`）。所有回物品的端點都有（/me 背包與裝備、結算 newItems、MVP 掉落、鑑定 / 精煉等 /items 回應、交易所掛單；掛單依目前資料重算）。
 - 隊員 `CharacterDto.derived`：core `displayStats`（裝備、屬性、門檻被動、收集冊 / 公會科技加成，不含戰鬥中 buff）`{maxHp, maxMp, atk, matk, def, mdef, hit, flee}` 取整、`{aps, critChance, critDmg}` 取到 0.01。出現在 /me、/party/*、結算 state.party。
-- /idle/settle `summary`：`levelUps` 為全隊合計、`levelsGained[]` 與 `memberLevels[{from,to}]` 為各隊員；`retreat {fromMapId, toMapId, reason?}` 只在 GDD 5.5 撤退時出現；`bagFullSalvaged` 為背包滿規則分解的件數（新掉落放不下 + 被擠出的背包物品，與過濾器分解分開計）。
+- /idle/settle `summary`：`levelUps` 為全隊合計、`levelsGained[]` 與 `memberLevels[{from,to}]` 為各隊員；`retreat {fromMapId, toMapId, reason?}` 只在 GDD 5.5 撤退時出現；`guildBonus` 為本次結算套用的公會科技加成（百分比，依 stat：如 `{xpGain: 4, goldFind: 3, maxHp: 3}`，沒有公會為 `{}`，已含在 xp / gold 內）；`bagFullSalvaged` 為背包滿規則分解的件數（新掉落放不下 + 被擠出的背包物品，與過濾器分解分開計）。
 - /party/class-change：`unequippedItemIds`（回背包）、`grantedItemIds`（職業起始裝備，`online.json` `account.classStarterItems`）。
-- /me `notices[]`：`{id, kind, at, data}`，未讀、舊到新、最多 20 筆；與事件同一交易寫入，客戶端顯示後 POST /notices/ack。kind / data：`market_sold {listingId, kind, goodsId, quantity, price, fee, net}`、`market_expired {listingId, kind, goodsId, quantity, returned}`、`guild_kicked {guildId, guildName}`、`mvp_first_kill {eventId, mvpId, mapId, seconds, itemIds}`、`mvp_top_damage {eventId, mvpId, mapId, damage, itemIds}`。WS 即時事件照舊。
+- /me `notices[]`：`{id, kind, at, data}`，未讀、舊到新、最多 20 筆；與事件同一交易寫入，客戶端顯示後 POST /notices/ack。kind / data：`market_sold {listingId, kind, goodsId, quantity, price, fee, net}`、`market_expired {listingId, kind, goodsId, quantity, returned}`、`guild_kicked {guildId, guildName}`、`mvp_first_kill {eventId, mvpId, mapId, seconds, itemIds}`、`mvp_top_damage {eventId, mvpId, mapId, damage, itemIds}`、`guild_boss_weekly {week, guildId, defeats, damage, rank, attackers, rewards: {materials, runes}}`（rank = 公會內傷害名次，與週結算獎勵同一交易寫入）。WS 即時事件照舊。
 - /market/quote 一定回 `minPrice / maxPrice / medianUnit / feePct`；帶 `price` 時另回 `fee / net` 與 `priceError`（`MARKET_PRICE_TOO_LOW | MARKET_PRICE_TOO_HIGH | null`），超出範圍不再回 409。POST /market/list 價格不合時 409 且 `error.details = {minPrice, maxPrice}`。
 - 錯誤格式可帶 `error.details`（機器可讀的補充，目前只有價格範圍）。
 - MVP：首殺在窗口關閉時判定（`mvp_attempts.at + seconds` 最早，再比秒數、帳號 id），`mvp.firstKill` 與系統頻道公告在關閉時發出、`mvp.end.firstKill` 同一人；挑戰回應的 `firstKill` 固定 false、`bonusDrops` 固定 []；首殺 / 最高傷害額外掉落在關閉後各發一次（`first_kill_rewarded` / `top_damage_rewarded`），排程每輪補發失敗者。關閉交易提交後、公告發出前若伺服器重啟，`mvp.firstKill` / `mvp.end` 與系統頻道公告可能遺失（不重送），但結果已寫入事件列，額外掉落與通知仍會由補發迴圈發出。
@@ -159,7 +160,7 @@ rune-caravan/
 | `mvp.result` | 自動前往的挑戰結果（只給本人；腳本用 GET /mvp/current 取） |
 | `chat.message` | 世界 / 公會 / 系統訊息 |
 | `chat.ack` | 自己的 `chat.send` 已送出（clientId、id） |
-| `chat.muted` | 自己被禁言（until） |
+| `chat.muted` | 自己被禁言 `{until, reason: auto 或 admin}`；解除時 `{until:null, reason:null}`。`CHAT_MUTED` 錯誤帶 `details {until, reason}`，`/me.account.chatMute` 同形或 null |
 | `error` | 訊息被拒（code、message、replyTo、clientId、retryAfterSec） |
 | `guild.update` | 公會變動（只給成員與當事人）：`{guildId, reason, accountId, by, boss?}`，reason 見 `routes/guilds.schema.ts`；`boss` 為挑戰後的血量池與該次傷害 |
 | `market.sold` | 自己的掛單成交（只給賣家）：`{listingId, kind, goodsId, quantity, price, fee, net}`，隨後 `state.invalidate {reason:'market.sold'}` |
@@ -244,7 +245,7 @@ rune-caravan/
 ## 9. 環境與部署
 
 - 本機：`docker compose up -d` 起 Postgres 與 Redis；`pnpm dev:server`。
-- 設定一律用環境變數（`.env`，提供 `.env.example`，`.env` 不進版控）：`DATABASE_URL`、`REDIS_URL`、`JWT_SECRET`、`STEAM_WEB_API_KEY`、`STEAM_APP_ID`、`NODE_ENV`、`MVP_INTERVAL_MIN`；試玩訪客登入 `DEMO_GUEST_LOGIN`（只有 `1` 開啟，其他非空值啟動失敗）、`DEMO_GUEST_PER_IP_HOUR`、`DEMO_GUEST_MAX`。
+- 設定一律用環境變數（`.env`，提供 `.env.example`，`.env` 不進版控）：`DATABASE_URL`、`REDIS_URL`、`JWT_SECRET`、`STEAM_WEB_API_KEY`、`STEAM_APP_ID`、`NODE_ENV`、`MVP_INTERVAL_MIN`；試玩訪客登入 `DEMO_GUEST_LOGIN`（只有 `1` 開啟，其他非空值啟動失敗）、`DEMO_GUEST_PER_IP_HOUR`、`DEMO_GUEST_MAX`；開發用 `DEV_CLOCK_OFFSET_MS`（伺服器時鐘往前偏移毫秒數並開放 `POST /v1/admin/dev/clock`，production 設了就啟動失敗）。
 - 伺服器打包成 Docker image。部署目標試玩版階段先不決定，ROADMAP M13 再處理。
 - 日誌：結構化 JSON（pino），每個請求帶 requestId 與 accountId。
 - 映像檔：`apps/server/Dockerfile`（從 repo 根目錄建置）；範例 `docker-compose.prod.example.yml`；遷移用同一映像檔獨立執行 `prisma migrate deploy`。部署選項見 `docs/ops/DEPLOY_OPTIONS.md`。

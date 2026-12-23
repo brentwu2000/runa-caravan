@@ -1,4 +1,5 @@
 // Builds the real app (real Postgres / Redis) with a controllable clock.
+import { DevClock } from '../../src/devClock.js';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { Redis } from 'ioredis';
@@ -41,6 +42,8 @@ export async function createTestApp(
     clock?: Clock;
     /** Fastify logger (default off). */
     logger?: { level: string; stream?: { write(msg: string): void } };
+    /** Run the app on a DevClock over the test clock (POST /v1/admin/dev/clock). */
+    devClock?: boolean;
   } = {},
 ): Promise<TestApp> {
   const env = testEnv();
@@ -53,13 +56,15 @@ export async function createTestApp(
       this.t += Math.round(sec * 1000);
     },
   };
+  const devClock = opts.devClock === true ? new DevClock(0, () => clock.t) : undefined;
   const app = await buildApp({
     nodeEnv: opts.nodeEnv ?? 'test',
     jwtSecret: JWT_SECRET,
     db,
     redis,
     game,
-    now: () => clock.t,
+    now: devClock?.now ?? (() => clock.t),
+    ...(devClock === undefined ? {} : { devClock }),
     rateLimitPrefix: `rl-${randomUUID()}`,
     keyPrefix: opts.keyPrefix ?? `t-${randomUUID()}:`,
     ...(opts.adminToken === undefined ? {} : { adminToken: opts.adminToken }),

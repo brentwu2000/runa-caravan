@@ -87,7 +87,10 @@ var _bag_full_noted: bool = false
 var _last_retreat: Dictionary = {}
 ## Strip notices wait until this local ms (an MVP playback and its result banner).
 var _toast_block_until_ms: int = 0
-var _toast_queue: Array[Array] = []
+var _toasts: ToastQueue = ToastQueue.new()
+## Priority of the toast on screen (ToastQueue), put back with it when a playback hides it.
+var _toast_priority: int = ToastQueue.ROUTINE
+var _toast_kind: String = ""
 ## Stored items the last settlement's full-bag rule destroyed (journal line).
 var _last_destroyed: int = 0
 ## Notices of the last /me (GET /me `notices`) for a journal opened right after it.
@@ -95,6 +98,12 @@ var _notice_lines: Array[String] = []
 var _notice_lines_ms: int = 0
 ## A journal opened within this many ms of the /me lists that /me's notices too.
 const NOTICE_JOURNAL_MS: int = 30000
+## MVP card screenshots (GDD 10), taken this long into the result banner.
+const MVP_CARD_SHOT_DIR: String = "user://screenshots"
+const MVP_CARD_SHOT_MS: int = 1200
+## Opaque: the stage's float texts ("魂卡！", level-ups) rise behind the toast and must
+## not show through it.
+const TOAST_BG: Color = Color(0.06, 0.05, 0.1, 1.0)
 const TOAST_OK: Color = Color("8fdc6a")
 const TOAST_WARN: Color = Color("ffb35c")
 const TOAST_ERROR: Color = Color("ff7a6b")
@@ -129,7 +138,7 @@ func _ready() -> void:
 	online.play_attempt.connect(_on_play_attempt)
 	online.play_guild_boss.connect(_on_play_guild_boss)
 	online.mvp.changed.connect(_update_mvp_row)
-	online.market_notice.connect(_show_toast)
+	online.market_notice.connect(func(t: String) -> void: _show_toast(t, TOAST_OK, ToastQueue.NOTICE))
 	_on_state(m.state)
 	if _capture_path.is_empty() and (_acceptance.is_empty() or _acceptance == "m13"):
 		onboarding = Onboarding.new()
@@ -191,6 +200,7 @@ func _build() -> void:
 	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_band)
 	_stage = Stage.new()
+	_stage.card_shown.connect(_on_card_shown)
 	_stage.setup(art, data)
 	add_child(_stage)
 
@@ -211,7 +221,7 @@ func _build() -> void:
 
 	_toast = PanelContainer.new()
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.05, 0.1, 0.85), TOAST_OK, 1, 3))
+	_toast.add_theme_stylebox_override("panel", UiTheme.box(TOAST_BG, TOAST_OK, 1, 3))
 	_toast.visible = false
 	add_child(_toast)
 	_toast_label = _small_label("")
@@ -567,6 +577,7 @@ func _on_me(me: Dictionary) -> void:
 	_me = me
 	var acc: String = Js.s(Js.dict(me, "account"), "id")
 	online.set_account(acc)
+	online.on_me(me)
 	if acc != _account_id:
 		_account_id = acc
 		_defeated = ProgressModel.load_defeated(acc)
@@ -615,7 +626,7 @@ func _note_bag(destroyed: int, salvaged: int = -1) -> void:
 	# lists every offline settlement's line)
 	var full: bool = not text.is_empty()
 	if full and not _bag_full_noted:
-		_show_toast(text, TOAST_WARN)
+		_show_toast(text, TOAST_WARN, ToastQueue.ROUTINE, "bag")
 	var cap: int = Js.i(_progress, "bagCapacity")
 	var at_cap: bool = cap > 0 and Js.i(_progress, "bagCount") >= cap
 	_bag_full_noted = at_cap or (full and cap <= 0)
@@ -637,7 +648,7 @@ func _note_retreat(summary: Dictionary) -> void:
 	var text: String = ProgressModel.retreat_text(summary, data)
 	if not text.is_empty():
 		print("retreat: %s" % key)
-		_show_toast(text, TOAST_WARN)
+		_show_toast(text, TOAST_WARN, ToastQueue.ROUTINE, "retreat")
 
 
 ## Badge (unspent points, automatic allocation off) and next goal from _progress.
@@ -654,7 +665,7 @@ func _refresh_progress() -> void:
 		# a new goal is announced once on the strip (also right after login)
 		_goal_text = goal
 		if not goal.is_empty() and _capture_path.is_empty():
-			_show_toast(goal, TOAST_OK)
+			_show_toast(goal, TOAST_OK, ToastQueue.ROUTINE, "goal")
 
 func _on_journal(summary: Dictionary) -> void:
 	var j: JournalWindow = JournalWindow.new()
@@ -696,12 +707,22 @@ func _set_party(party: Array) -> void:
 ## GDD 12: an MVP spawn flashes the strip (no popup, no sound).
 func _on_mvp_spawned(_event: Dictionary) -> void:
 	_update_mvp_row()
+	_flash_strip(6)
+
+
+## GDD 10: a soul card drop flashes the whole strip gold (shorter than an MVP spawn).
+func _on_card_shown(_monster_id: String) -> void:
+	_flash_strip(2)
+
+
+## The strip's HUD and band pulse gold `times` times (one tween; a new flash replaces it).
+func _flash_strip(times: int) -> void:
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
 	var base: Color = Color(0.1, 0.09, 0.14, 0.85)
 	var hot: Color = Color(0.75, 0.5, 0.08, 0.95)
 	_flash_tween = create_tween()
-	for _k: int in 6:
+	for _k: int in times:
 		_flash_tween.tween_property(_hud_box, "bg_color", hot, 0.35)
 		_flash_tween.parallel().tween_property(_band, "color", Color(0.75, 0.5, 0.08, 0.55), 0.35)
 		_flash_tween.tween_property(_hud_box, "bg_color", base, 0.35)
@@ -723,6 +744,11 @@ func _on_play_attempt(attempt: Dictionary) -> void:
 	# (script end + the stage's result banner)
 	var window_ms: int = _block_toasts_for(attempt)
 	get_tree().create_timer(window_ms / 1000.0).timeout.connect(_reveal_attempt.bind(attempt, outcome))
+	if not Js.arr(attempt, "cards").is_empty() and _capture_path.is_empty() \
+			and ProgressModel.mark_card_shot(_account_id, Js.s(attempt, "eventId")):
+		# GDD 10: an MVP card is kept as a screenshot, taken while the result banner shows
+		var at_ms: int = window_ms - STAGE_RESULT_MS + Stage.MVP_END_DELAY_MS + MVP_CARD_SHOT_MS
+		get_tree().create_timer(at_ms / 1000.0).timeout.connect(_save_mvp_card_shot.bind(attempt))
 
 
 ## After the playback: record a defeat, refresh the goal, and add what the stage's
@@ -740,10 +766,8 @@ func _reveal_attempt(attempt: Dictionary, outcome: Dictionary) -> void:
 		# the result first, then whatever waited behind the banner; if another playback
 		# started meanwhile, its block stands and the note waits at the head of the queue
 		var color: Color = TOAST_OK if Js.b(outcome, "ok") else TOAST_ERROR
-		if Time.get_ticks_msec() < _toast_block_until_ms:
-			_toast_queue.push_front([note, color])
-		else:
-			_put_toast(note, color)
+		_toasts.push(note, color, ToastQueue.RESULT)
+		_pump_toasts()
 	_refresh_progress()
 
 
@@ -772,7 +796,7 @@ func _block_toasts_for(playback: Dictionary) -> int:
 	# a notice already up would sit over the fight and its result: it waits too
 	if _toast.visible:
 		_toast.visible = false
-		_toast_queue.push_front([_toast_label.text, _toast_label.get_theme_color("font_color")])
+		_toasts.push_front(_toast_label.text, _toast_label.get_theme_color("font_color"), _toast_priority, _toast_kind)
 	return window_ms
 
 
@@ -821,15 +845,11 @@ func _update_mvp_row() -> void:
 ## M12: a marketplace notice (own listing sold / expired) shows on the strip for a few
 ## seconds (a fixed toast, not the scrolling marquee; the full text is in the tooltip and
 ## the market page).
-func _show_toast(text: String, color: Color = TOAST_OK) -> void:
-	# during an MVP playback (until its result banner is gone) notices wait their turn
-	if Time.get_ticks_msec() < _toast_block_until_ms:
-		for q: Array in _toast_queue:
-			if str(q[0]) == text:
-				return
-		_toast_queue.append([text, color])
-		return
-	_put_toast(text, color)
+func _show_toast(text: String, color: Color = TOAST_OK, priority: int = ToastQueue.ROUTINE, kind: String = "") -> void:
+	# one at a time: nothing overwrites the toast on screen; during an MVP playback (until
+	# its result banner is gone) everything waits; notices go before routine notes
+	_toasts.push(text, color, priority, kind)
+	_pump_toasts()
 
 
 ## Notices of a /me answer (login / refresh): one strip toast each, in turn, and kept for
@@ -842,15 +862,27 @@ func _show_notices(texts: Array[String]) -> void:
 	_notice_lines.append_array(texts)
 	_notice_lines_ms = Time.get_ticks_msec()
 	for t: String in texts:
-		if not _toast.visible and _toast_queue.is_empty() and Time.get_ticks_msec() >= _toast_block_until_ms:
-			_put_toast(t, TOAST_OK)
-		else:
-			_toast_queue.append([t, TOAST_OK])
+		_toasts.push(t, TOAST_OK, ToastQueue.NOTICE)
+	_pump_toasts()
+
+
+## Shows the next queued toast when the strip has none up and no playback blocks it.
+func _pump_toasts() -> void:
+	var now: int = Time.get_ticks_msec()
+	if _toast.visible and now >= _toast_until_ms:
+		_toast.visible = false
+	if _toast.visible or _toasts.is_empty() or now < _toast_block_until_ms:
+		return
+	var e: Dictionary = _toasts.pop()
+	var c: Color = e["color"]
+	_toast_priority = Js.i(e, "priority")
+	_toast_kind = Js.s(e, "kind")
+	_put_toast(Js.s(e, "text"), c)
 
 
 func _put_toast(text: String, color: Color) -> void:
 	_toast_label.add_theme_color_override("font_color", color)
-	_toast.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.05, 0.1, 0.85), color, 1, 3))
+	_toast.add_theme_stylebox_override("panel", UiTheme.box(TOAST_BG, color, 1, 3))
 	_toast_label.text = text
 	_toast.tooltip_text = text
 	_toast.visible = true
@@ -882,12 +914,7 @@ func _process(delta: float) -> void:
 	_stage.set_held(_panel != null and is_instance_valid(_panel))
 	if online != null:
 		_update_marquee()
-		if _toast.visible and Time.get_ticks_msec() >= _toast_until_ms:
-			_toast.visible = false
-		if not _toast.visible and not _toast_queue.is_empty() and Time.get_ticks_msec() >= _toast_block_until_ms:
-			var q: Array = _toast_queue.pop_front()
-			var qc: Color = q[1]
-			_put_toast(str(q[0]), qc)
+		_pump_toasts()
 		_mvp_tick += delta
 		if _mvp_tick >= 0.5:
 			_mvp_tick = 0.0
@@ -911,6 +938,15 @@ func _capture() -> void:
 			_save_window(j, "%s-journal.png" % path.trim_suffix(".png"))
 	if _capture_index >= _capture_times.size():
 		get_tree().quit(0 if err == OK else 1)
+
+
+## user://screenshots/mvp_card_<mvpId>_<local time>.png of the strip (one PNG, no UI).
+func _save_mvp_card_shot(attempt: Dictionary) -> String:
+	var dir: String = ProjectSettings.globalize_path(MVP_CARD_SHOT_DIR)
+	DirAccess.make_dir_recursive_absolute(dir)
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "").replace("-", "").replace("T", "_")
+	var path: String = dir.path_join("mvp_card_%s_%s.png" % [Js.s(attempt, "mvpId").validate_filename(), stamp])
+	return path if _save_window(get_viewport(), path) == OK else ""
 
 
 func _save_window(vp: Viewport, path: String) -> Error:

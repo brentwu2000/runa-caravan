@@ -81,7 +81,7 @@ func refresh() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.clip_text = true
 		b.text = "%s\n×%d　金 ×%d" % [Js.s(c, "name"), Js.i(rec, "count"), Js.i(rec, "gold")] if registered else "？？？\n未登錄"
-		b.tooltip_text = "%s（%s）" % [Js.s(c, "name"), CARD_SLOT_NAMES.get(Js.s(c, "slot"), "")] if registered else "尚未登錄"
+		b.tooltip_text = "%s（%s）\n%s" % [Js.s(c, "name"), CARD_SLOT_NAMES.get(Js.s(c, "slot"), ""), _effect_lines(Js.s(c, "id"))] if registered else "尚未登錄"
 		if not registered:
 			b.modulate = Color(1, 1, 1, 0.5)
 		var cid: String = id
@@ -110,8 +110,8 @@ func _show_detail() -> void:
 		return
 	var c: Dictionary = panel.names.record("cards", selected_card)
 	var rec: Dictionary = Js.dict(panel.model.cards, selected_card)
-	detail.text = "%s\n部位：%s　來源：%s\n持有 %d 張　金卡 %d 張" % [
-		Js.s(c, "name"), str(CARD_SLOT_NAMES.get(Js.s(c, "slot"), "")),
+	detail.text = "%s\n%s\n部位：%s　來源：%s\n持有 %d 張　金卡 %d 張" % [
+		Js.s(c, "name"), _effect_lines(selected_card), str(CARD_SLOT_NAMES.get(Js.s(c, "slot"), "")),
 		panel.names.name_of("monsters", Js.s(c, "monsterId")), Js.i(rec, "count"), Js.i(rec, "gold"),
 	]
 
@@ -146,8 +146,16 @@ func insert_selected() -> void:
 	if selected_card.is_empty() or target_item.is_empty():
 		panel.show_status(ErrorMessages.text("NO_SELECTION"), false)
 		return
-	var r: ApiResponse = await panel.actions.insert_card(target_item, selected_card, gold_check.button_pressed)
-	panel.report(r, "已插入 %s" % panel.names.name_of("cards", selected_card))
+	var gold: bool = gold_check.button_pressed
+	var r: ApiResponse = await panel.actions.insert_card(target_item, selected_card, gold)
+	panel.report(r, "已插入 %s%s：%s" % [panel.names.name_of("cards", selected_card), "（金）" if gold else "", PanelModel.card_effect_text(panel.names, selected_card, gold)])
+
+
+## "效果：…\n金卡效果：…" (the gold line only when it says something else).
+func _effect_lines(card_id: String) -> String:
+	var normal: String = PanelModel.card_effect_text(panel.names, card_id)
+	var gold: String = PanelModel.card_effect_text(panel.names, card_id, true)
+	return "效果：%s" % normal + ("\n金卡效果：%s" % gold if gold != normal else "")
 
 
 func fuse_selected() -> void:

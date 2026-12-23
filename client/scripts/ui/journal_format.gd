@@ -105,9 +105,12 @@ static func lines(summary: Dictionary, names: ClientData = null, party: Array[Di
 	out.append("離線 %s" % duration_text(Js.f(summary, "dtSec")))
 	var discarded: float = Js.f(summary, "discardedSec")
 	if discarded > 0.0:
-		out.append("（超過上限的 %s 未計入）" % duration_text(discarded))
+		out.append("（離線超過上限，%s未計入）" % duration_text(discarded))
 	var xp_note: String = "（全隊合計）" if Js.arr(summary, "xpByMember").size() > 1 else ""
 	out.append("擊殺 %d　經驗 +%d%s　金幣 +%d" % [Js.i(summary, "kills"), Js.i(summary, "xp"), xp_note, Js.i(summary, "gold")])
+	var bonus: String = guild_bonus_line(summary, names)
+	if not bonus.is_empty():
+		out.append(bonus)
 	var lv_line: String = level_line(summary, names, party)
 	if not lv_line.is_empty():
 		out.append(lv_line)
@@ -179,3 +182,26 @@ static func notice_lines(notices: Array[String]) -> Array[String]:
 	for t: String in notices:
 		out.append("・" + t)
 	return out
+
+
+## summary.guildBonus {stat: percent} (server, already in the xp / gold above):
+## "公會加成：經驗 +4%、金幣 +3%（已計入）"; "" without a guild bonus.
+static func guild_bonus_line(summary: Dictionary, names: ClientData = null) -> String:
+	var bonus: Dictionary = Js.dict(summary, "guildBonus")
+	if bonus.is_empty():
+		return ""
+	var labels: Dictionary = {}
+	if names != null:
+		for l: Dictionary in Js.dicts(Js.arr(names.record("ui", "techStats"), "labels")):
+			labels[Js.s(l, "key")] = Js.s(l, "name")
+	var parts: Array[String] = []
+	for k: Variant in bonus.keys():
+		var key: String = str(k)
+		var v: float = Js.f(bonus, key)
+		if v == 0.0:
+			continue
+		var n: String = ("%d" % roundi(v)) if is_equal_approx(v, roundf(v)) else ("%.1f" % v)
+		parts.append("%s +%s%%" % [str(labels.get(key, key)), n])
+	if parts.is_empty():
+		return ""
+	return "公會加成：%s（已計入）" % "、".join(parts)

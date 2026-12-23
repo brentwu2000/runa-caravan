@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NOTICE_KINDS } from '../services/notices.js';
 import { CardsDto, CharacterDto, ItemDto, Uuid } from './common.schema.js';
 
 export const RespecDto = z.strictObject({
@@ -17,6 +18,10 @@ export const MeResponse = z.strictObject({
     nameChangedAt: z.number().int().nullable(),
     /** Earliest next rename via PATCH /v1/me/name (ms); 0 = allowed now. */
     nextNameChangeAt: z.number().int(),
+    /** Chat mute in force (until ms; 253402214400000 = permanent), or null. */
+    chatMute: z
+      .strictObject({ until: z.number().int(), reason: z.enum(['auto', 'admin']) })
+      .nullable(),
   }),
   player: z.strictObject({
     level: z.number().int(),
@@ -43,13 +48,7 @@ export const MeResponse = z.strictObject({
   notices: z.array(
     z.strictObject({
       id: Uuid,
-      kind: z.enum([
-        'market_sold',
-        'market_expired',
-        'guild_kicked',
-        'mvp_first_kill',
-        'mvp_top_damage',
-      ]),
+      kind: z.enum(NOTICE_KINDS),
       at: z.number().int(),
       data: z.record(z.string(), z.unknown()),
     }),

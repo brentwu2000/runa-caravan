@@ -29,6 +29,11 @@ var pending: Dictionary = {}
 var cooldown_until_ms: int = 0
 ## Server epoch ms of the mute end (0 = not muted as far as the client knows).
 var muted_until_ms: int = 0
+## Why the mute (chat.muted `reason` / `source` when the server sends one: "auto" /
+## "reports" = several players reported, "admin" = a moderator); "" = not said.
+var mute_reason: String = ""
+## The server's "permanent" mute end (9999-12-31).
+const PERMANENT_UNTIL_MS: int = 253402214400000
 ## The server refused a send with CHAT_MUTED but said no end (e.g. an admin mute before its
 ## chat.muted push): muted until a chat.muted / chat.ack says otherwise.
 var muted_open_ended: bool = false
@@ -167,8 +172,13 @@ func on_error(data: Dictionary, local_ms: int) -> bool:
 	var retry: int = Js.i(data, "retryAfterSec")
 	var code: String = Js.s(data, "code", "INTERNAL_ERROR")
 	if code == "CHAT_MUTED":
-		# the end, when the server says it (field names tolerated), else open-ended
-		var until: int = maxi(Js.i(data, "mutedUntil"), Js.i(data, "until"))
+		# the end and the reason from the error details (older shapes tolerated), else
+		# open-ended
+		var det: Dictionary = Js.dict(data, "details")
+		var until: int = maxi(maxi(Js.i(data, "mutedUntil"), Js.i(data, "until")), Js.i(det, "until"))
+		var why: String = Js.s(det, "reason", Js.s(data, "reason"))
+		if not why.is_empty():
+			mute_reason = why
 		if until > 0:
 			muted_until_ms = until
 		else:
@@ -184,6 +194,7 @@ func on_error(data: Dictionary, local_ms: int) -> bool:
 func on_muted(data: Dictionary) -> void:
 	var v: Variant = data.get("until")
 	muted_open_ended = false
+	mute_reason = _reason_of(data)
 	if v is float or v is int:
 		muted_until_ms = Js.i(data, "until")
 	else:
@@ -192,6 +203,20 @@ func on_muted(data: Dictionary) -> void:
 		last_error = ""
 		last_error_code = ""
 	changed.emit()
+
+
+## /me `account.chatMute` {until, reason} or null: the mute in force at login.
+func load_mute(chat_mute: Variant) -> void:
+	if chat_mute is Dictionary:
+		var d: Dictionary = chat_mute
+		on_muted(d)
+	elif muted_until_ms > 0 or muted_open_ended:
+		on_muted({"until": null, "reason": null})
+
+
+func _reason_of(data: Dictionary) -> String:
+	var v: Variant = data.get("reason", data.get("source", null))
+	return str(v) if v is String else ""
 
 
 ## Number of message ids remembered for de-duplication (at most MAX_SEEN).
@@ -220,14 +245,25 @@ func is_muted(server_ms: int) -> bool:
 func mute_text(server_ms: int, utc_offset_hours: int = 8) -> String:
 	if not is_muted(server_ms):
 		return ""
+	var why: String = mute_reason_text()
 	if muted_until_ms <= server_ms:
-		return "你目前被禁言，暫時不能發言（解除後即可發言；如有疑問請聯絡管理員）。"
+		return "你目前被禁言（%s），暫時不能發言；解除後即可發言，如有疑問請聯絡管理員。" % why
 	var mins: int = ceili((muted_until_ms - server_ms) / 60000.0)
-	if mins >= 60 * 24 * 365:
-		return "你被永久禁言。"
+	if muted_until_ms >= PERMANENT_UNTIL_MS or mins >= 60 * 24 * 365:
+		return "你被永久禁言（%s）。" % why
 	var d: Dictionary = Time.get_datetime_dict_from_unix_time(floori(muted_until_ms / 1000.0) + utc_offset_hours * 3600)
 	var left: String = "%d 分鐘" % mins if mins < 120 else "%d 小時 %d 分" % [floori(mins / 60.0), mins % 60]
-	return "你被禁言中，%d/%d %02d:%02d 解除（還有 %s）。" % [Js.i(d, "month"), Js.i(d, "day"), Js.i(d, "hour"), Js.i(d, "minute"), left]
+	return "你被禁言中（%s），%d/%d %02d:%02d 解除（還有 %s）。" % [why, Js.i(d, "month"), Js.i(d, "day"), Js.i(d, "hour"), Js.i(d, "minute"), left]
+
+
+## The mute's cause for the note: the server's reason when given, else both possibilities.
+func mute_reason_text() -> String:
+	match mute_reason:
+		"auto", "reports", "reported":
+			return "因多位玩家檢舉自動禁言"
+		"admin":
+			return "由管理員禁言"
+	return "因多位玩家檢舉自動禁言，或由管理員處理"
 
 
 func cooldown_left_sec(local_ms: int) -> float:

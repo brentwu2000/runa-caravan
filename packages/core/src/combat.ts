@@ -1290,7 +1290,11 @@ export class Combat {
     this.doAction(owner, e.action, level, ctx);
   }
 
-  /** hpBelow triggers fire once when hp drops under the threshold; re-arm above it. */
+  /**
+   * hpBelow triggers fire once when hp drops under the threshold; re-arm above it. With
+   * cooldownSec, a crossing during the cooldown is not consumed: it fires once the cooldown
+   * is over and hp is still under the threshold at the next hit (no heal loop faster than it).
+   */
   private checkHpBelow(c: Combatant): void {
     for (const entry of c.effects.triggers) {
       const e = entry.effect;
@@ -1302,8 +1306,11 @@ export class Combat {
         continue;
       }
       if (c.hpFrac() < th) {
+        const cdKey = `${key}|hpBelow`;
+        if ((c.triggerCd.get(cdKey) ?? 0) > 0) continue;
         c.hpBelowFired.add(key);
         if (this.rng.chance(valueAt(e.chance, entry.level))) {
+          if (e.cooldownSec !== undefined) c.triggerCd.set(cdKey, e.cooldownSec);
           this.doAction(c, e.action, entry.level, { target: null });
         }
       }

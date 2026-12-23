@@ -528,8 +528,13 @@ describe('buying', () => {
       'MARKET_DAILY_LIMIT',
       'MARKET_DAILY_LIMIT',
     ]);
-    const mine = await get<{ boughtToday: number }>(buyer, '/v1/market/mine');
+    const mine = await get<{ boughtToday: number; dayResetsAt: number }>(buyer, '/v1/market/mine');
     expect(mine.boughtToday).toBe(cap);
+    // the count resets at 00:00 Asia/Taipei
+    const keep = t.clock.t;
+    t.clock.t = mine.dayResetsAt;
+    expect((await get<{ boughtToday: number }>(buyer, '/v1/market/mine')).boughtToday).toBe(0);
+    t.clock.t = keep;
     const p = await t.db.player.findUniqueOrThrow({ where: { accountId: buyer.accountId } });
     expect((p.materials as Record<string, number>)['refine_ore']).toBe(2);
   });
