@@ -4,6 +4,9 @@ extends RefCounted
 ## Unknown ids get a visible magenta placeholder instead of crashing.
 
 const MANIFEST: String = "res://art/manifest.json"
+## One-shot animations (attack wind-up and lunge, hurt, down) play at least this fast; only
+## the idle loop follows the caller's (shared idle clock) rate.
+const ONESHOT_FPS: float = 8.0
 
 var _sprites: Dictionary = {}
 var _rarity_colors: Dictionary = {}
@@ -40,6 +43,12 @@ func frame_size(id: String) -> Vector2i:
 	if e.is_empty():
 		return Vector2i(8, 8)
 	return Vector2i(Js.i(e, "frameW", 8), Js.i(e, "frameH", 8))
+
+
+## Width of the figure without its weapon reach (texels); the frame width when not given.
+func body_width(id: String) -> int:
+	var e: Dictionary = entry(id)
+	return Js.i(e, "bodyW", frame_size(id).x)
 
 
 ## Bag / equipment icon of an item: by weapon or offhand type first, then by slot
@@ -79,7 +88,7 @@ func frame(id: String, index: int) -> Texture2D:
 	return at
 
 
-## SpriteFrames with the manifest's animations (idle loops; others play once).
+## SpriteFrames with the manifest's animations (idle loops; others play once, ONESHOT_FPS).
 func sprite_frames(id: String, fps: float = 3.0) -> SpriteFrames:
 	if _frames.has(id):
 		var cached: SpriteFrames = _frames[id]
@@ -92,7 +101,7 @@ func sprite_frames(id: String, fps: float = 3.0) -> SpriteFrames:
 	for key: Variant in anims.keys():
 		var anim: String = str(key)
 		sf.add_animation(anim)
-		sf.set_animation_speed(anim, fps)
+		sf.set_animation_speed(anim, fps if anim == "idle" else maxf(fps, ONESHOT_FPS))
 		sf.set_animation_loop(anim, anim == "idle")
 		for v: Variant in Js.arr(anims, anim):
 			var idx: float = type_convert(v, TYPE_FLOAT)

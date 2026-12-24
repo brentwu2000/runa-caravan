@@ -50,10 +50,17 @@ describe('art-map (CC0 sprites)', () => {
       expect(e?.source, key).toBe('cc0');
       if (key.startsWith('monster/') || key.startsWith('class/')) {
         expect(ids.has(key), `${key} is in core data`).toBe(true);
-        expect(e?.frames, key).toBe(4);
-        expect(Object.keys(e?.anims ?? {}).sort()).toEqual(
-          key.startsWith('monster/') ? ['attack', 'hurt', 'idle'] : ['attack', 'down', 'idle'],
+        expect(e?.frames ?? 0, key).toBeGreaterThanOrEqual(4);
+        const anims = e?.anims ?? {};
+        expect(Object.keys(anims).sort(), key).toEqual(
+          key.startsWith('monster/')
+            ? ['attack', 'hurt', 'idle']
+            : key.startsWith('class/') && (e?.frames ?? 0) > 4
+              ? ['attack', 'down', 'hurt', 'idle']
+              : ['attack', 'down', 'idle'],
         );
+        for (const list of Object.values(anims))
+          for (const f of list) expect(f, key).toBeLessThan(e?.frames ?? 0);
         // fits the 96 px strip at the stage's 2x scale
         expect((e?.frameH ?? 0) * 2, key).toBeLessThanOrEqual(90);
       }
@@ -62,83 +69,31 @@ describe('art-map (CC0 sprites)', () => {
     expect(manifest.sprites['monster/dandelion_hare']?.source).toBeUndefined();
   });
 
-  it('keeps the IP guard: no pink rice cakes, no red caps with white dots', () => {
-    const pinkish = (r: number, g: number, b: number): boolean =>
-      r > 200 && b > 140 && g < 0.8 * r && b > g + 10;
-    for (const key of Object.keys(art.map.sprites).filter((k) => /mochi/.test(k))) {
-      const e = art.map.sprites[key];
-      if (e === undefined) continue;
-      const { img } = compose(key, e, art.load);
-      let pink = 0;
-      let opaque = 0;
-      for (let i = 0; i < img.px.length; i += 4) {
-        if ((img.px[i + 3] ?? 0) === 0) continue;
-        opaque++;
-        if (pinkish(img.px[i] ?? 0, img.px[i + 1] ?? 0, img.px[i + 2] ?? 0)) pink++;
-      }
-      expect(pink / opaque, `${key} pink share`).toBeLessThan(0.02);
+  // 2026-12-24: the user allows a resemblance in style and monster types (CLAUDE.md rule 2), so
+  // the pink-share / red-cap colour guards are gone; what stays enforced is provenance: every
+  // pixel comes from a credited CC0 sheet in client/assets/art (first test above), never from a
+  // reference game, and names still pass ip-check.
+
+  it('gives the party and grid monsters full animations, a figure width and tier rings', () => {
+    const { manifest } = buildArt(monsters, classes, art);
+    for (const c of classes) {
+      const e = manifest.sprites[`class/${c.id}`];
+      expect(e?.frames, c.id).toBe(8);
+      expect(e?.anims?.idle, c.id).toEqual([0, 1, 2, 3]);
+      expect(e?.anims?.attack, c.id).toEqual([4, 5]);
+      // the weapon reach is not part of the figure (shadow width, slot span)
+      expect(e?.bodyW ?? 0, c.id).toBeLessThanOrEqual(18);
     }
-    // red caps: any strongly saturated red hue (not one exact palette entry), and
-    // white dots: near-white pixels touching a red pixel
-    const isRed = (r: number, g: number, b: number): boolean => {
-      const max = Math.max(r, g, b);
-      const min = Math.min(r, g, b);
-      if (max < 110 || max - min < 0.45 * max) return false;
-      let hue: number;
-      if (max === r) hue = (60 * (g - b)) / (max - min);
-      else if (max === g) hue = 120 + (60 * (b - r)) / (max - min);
-      else hue = 240 + (60 * (r - g)) / (max - min);
-      hue = (hue + 360) % 360;
-      return hue <= 20 || hue >= 335;
-    };
-    const isWhite = (r: number, g: number, b: number): boolean =>
-      Math.min(r, g, b) >= 200 && Math.max(r, g, b) - Math.min(r, g, b) <= 40;
-    const capStats = (img: {
-      w: number;
-      h: number;
-      px: Uint8Array;
-    }): { red: number; dots: number } => {
-      const at = (x: number, y: number): [number, number, number] | null => {
-        if (x < 0 || y < 0 || x >= img.w || y >= img.h) return null;
-        const o = (y * img.w + x) * 4;
-        if ((img.px[o + 3] ?? 0) === 0) return null;
-        return [img.px[o] ?? 0, img.px[o + 1] ?? 0, img.px[o + 2] ?? 0];
-      };
-      const red = (x: number, y: number): boolean => {
-        const c = at(x, y);
-        return c !== null && isRed(...c);
-      };
-      let reds = 0;
-      let opaque = 0;
-      let dots = 0;
-      for (let y = 0; y < img.h; y++) {
-        for (let x = 0; x < img.w; x++) {
-          const c = at(x, y);
-          if (c === null) continue;
-          opaque++;
-          if (isRed(...c)) reds++;
-          else if (
-            isWhite(...c) &&
-            (red(x - 1, y) || red(x + 1, y) || red(x, y - 1) || red(x, y + 1))
-          )
-            dots++;
-        }
-      }
-      return { red: opaque === 0 ? 0 : reds / opaque, dots };
-    };
-    for (const key of ['monster/toxic_parasol', 'monster/spore_puff', 'monster/mushroom_elder']) {
-      const e = art.map.sprites[key];
-      if (e === undefined) throw new Error(`${key} unmapped`);
-      if (key === 'monster/mushroom_elder') {
-        // the check itself must catch the untouched red-capped source sheet
-        const raw = capStats(compose(key, { ...e, ops: [] }, art.load).img);
-        expect(raw.red, `${key} source cap is detected as red`).toBeGreaterThan(0.1);
-        expect(raw.dots, `${key} source white dots are detected`).toBeGreaterThan(0);
-      }
-      const out = capStats(compose(key, e, art.load).img);
-      expect(out.red, `${key} red share`).toBeLessThan(0.02);
-      expect(out.dots, `${key} white dots on a red cap`).toBe(0);
-    }
+    expect(manifest.sprites['monster/mini_mochi']?.anims?.idle).toEqual([0, 1, 2, 3]);
+    expect(manifest.sprites['fx/shadow']).toBeDefined();
+    // an MVP wears the gold ring: its outermost opaque pixels are the ring colour
+    const e = art.map.sprites['monster/great_mochi'];
+    if (e === undefined) throw new Error('great_mochi unmapped');
+    const { img } = compose('monster/great_mochi', { ...e, outline: '#f5c542' }, art.load);
+    let gold = 0;
+    for (let i = 0; i < img.px.length; i += 4)
+      if (img.px[i] === 0xf5 && img.px[i + 1] === 0xc5 && img.px[i + 2] === 0x42) gold++;
+    expect(gold).toBeGreaterThan(20);
   });
 
   it('is deterministic', () => {

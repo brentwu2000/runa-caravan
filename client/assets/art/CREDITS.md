@@ -32,42 +32,13 @@ jelly; the mushroom family has recoloured caps without white dots on red.
 | `Actor/Boss/GiantFrog/Idle40x40.png` | monster/ancient_mossking |
 | `Actor/Boss/GiantSlime/Idle.png` | monster/great_mochi |
 | `Actor/Boss/TenguBlue/Idle.png` | monster/hollow_warden |
-| `Actor/Character/Boy/SeparateAnim/Attack.png` | class/recruit |
-| `Actor/Character/Boy/SeparateAnim/Dead.png` | class/recruit |
-| `Actor/Character/Boy/SeparateAnim/Idle.png` | class/recruit |
-| `Actor/Character/Boy/SeparateAnim/Walk.png` | class/recruit |
-| `Actor/Character/Hunter/SeparateAnim/Attack.png` | class/ranger |
-| `Actor/Character/Hunter/SeparateAnim/Dead.png` | class/ranger |
-| `Actor/Character/Hunter/SeparateAnim/Idle.png` | class/ranger |
-| `Actor/Character/Hunter/SeparateAnim/Walk.png` | class/ranger |
-| `Actor/Character/Inspector/SeparateAnim/Attack.png` | class/artificer |
-| `Actor/Character/Inspector/SeparateAnim/Dead.png` | class/artificer |
-| `Actor/Character/Inspector/SeparateAnim/Idle.png` | class/artificer |
-| `Actor/Character/Inspector/SeparateAnim/Walk.png` | class/artificer |
-| `Actor/Character/Knight/SeparateAnim/Attack.png` | class/blade_guard |
-| `Actor/Character/Knight/SeparateAnim/Dead.png` | class/blade_guard |
-| `Actor/Character/Knight/SeparateAnim/Idle.png` | class/blade_guard |
-| `Actor/Character/Knight/SeparateAnim/Walk.png` | class/blade_guard |
-| `Actor/Character/Monk/SeparateAnim/Attack.png` | class/cleric |
-| `Actor/Character/Monk/SeparateAnim/Dead.png` | class/cleric |
-| `Actor/Character/Monk/SeparateAnim/Idle.png` | class/cleric |
-| `Actor/Character/Monk/SeparateAnim/Walk.png` | class/cleric |
-| `Actor/Character/NinjaDark/SeparateAnim/Attack.png` | class/shadowstep |
-| `Actor/Character/NinjaDark/SeparateAnim/Dead.png` | class/shadowstep |
-| `Actor/Character/NinjaDark/SeparateAnim/Idle.png` | class/shadowstep |
-| `Actor/Character/NinjaDark/SeparateAnim/Walk.png` | class/shadowstep |
 | `Actor/Character/ShamanLion/SeparateAnim/Attack.png` | monster/tiger_granny |
 | `Actor/Character/ShamanLion/SeparateAnim/Idle.png` | monster/tiger_granny |
 | `Actor/Character/ShamanLion/SeparateAnim/Walk.png` | monster/tiger_granny |
 | `Actor/Character/SorcererBlack/SeparateAnim/Attack.png` | monster/ash_bishop |
 | `Actor/Character/SorcererBlack/SeparateAnim/Idle.png` | monster/ash_bishop |
 | `Actor/Character/SorcererBlack/SeparateAnim/Walk.png` | monster/ash_bishop |
-| `Actor/Character/SorcererOrange/SeparateAnim/Attack.png` | class/arcanist |
-| `Actor/Character/SorcererOrange/SeparateAnim/Dead.png` | class/arcanist |
-| `Actor/Character/SorcererOrange/SeparateAnim/Idle.png` | class/arcanist |
-| `Actor/Character/SorcererOrange/SeparateAnim/Walk.png` | class/arcanist |
 | `Actor/Monster/Bamboo/SpriteSheet.png` | monster/mossling |
-| `Actor/Monster/BambooYellow/SpriteSheet.png` | monster/scarecrow_captain, monster/scarecrow_imp |
 | `Actor/Monster/Beast/Beast.png` | monster/skoll_sunchaser |
 | `Actor/Monster/Butterfly/SpriteSheet.png` | monster/glow_moth |
 | `Actor/Monster/ButterflyBlue/SpriteSheet.png` | monster/windmill_moth |
@@ -137,3 +108,77 @@ jelly; the mushroom family has recoloured caps without white dots on red.
 | File | Used for (manifest keys) |
 | --- | --- |
 | `tilemap_packed.png` | bg/bg_wheatfield_cellar |
+
+## 0x72 DungeonTileset II (v1.7)
+
+- Folder: `0x72-dungeon/`
+- Author: 0x72 (the page credits GrafxKid for the recolour: "with some major changes and recolored (GrafxKid)")
+- Source: https://0x72.itch.io/dungeontileset-ii (download `0x72_DungeonTilesetII_v1.7.zip`)
+- Licence: CC0 1.0 Universal
+- Evidence: the pack's own itch.io page (fetched 2026-12-24): sidebar "Asset license: Creative Commons Zero v1.0 Universal"; description "You can use this tileset for whatever you like (CC-0). Credit is not necessary". The zip ships no licence file, so `0x72-dungeon/License.txt` records this evidence and links the CC0 text.
+- Only single frames from `frames/` of the pack are copied (side-view heroes, weapons, the pumpkin-head figure); names keep the pack's file names. Added 2026-12-24 (M15 art pass).
+
+| File | Used for (manifest keys) |
+| --- | --- |
+| `frames/dwarf_m_hit_anim_f0.png` | class/artificer |
+| `frames/dwarf_m_idle_anim_f0.png` | class/artificer |
+| `frames/dwarf_m_idle_anim_f1.png` | class/artificer |
+| `frames/dwarf_m_idle_anim_f2.png` | class/artificer |
+| `frames/dwarf_m_idle_anim_f3.png` | class/artificer |
+| `frames/dwarf_m_run_anim_f1.png` | class/artificer |
+| `frames/dwarf_m_run_anim_f2.png` | class/artificer |
+| `frames/elf_f_hit_anim_f0.png` | class/recruit |
+| `frames/elf_f_idle_anim_f0.png` | class/recruit |
+| `frames/elf_f_idle_anim_f1.png` | class/recruit |
+| `frames/elf_f_idle_anim_f2.png` | class/recruit |
+| `frames/elf_f_idle_anim_f3.png` | class/recruit |
+| `frames/elf_f_run_anim_f1.png` | class/recruit |
+| `frames/elf_f_run_anim_f2.png` | class/recruit |
+| `frames/elf_m_hit_anim_f0.png` | class/ranger |
+| `frames/elf_m_idle_anim_f0.png` | class/ranger |
+| `frames/elf_m_idle_anim_f1.png` | class/ranger |
+| `frames/elf_m_idle_anim_f2.png` | class/ranger |
+| `frames/elf_m_idle_anim_f3.png` | class/ranger |
+| `frames/elf_m_run_anim_f1.png` | class/ranger |
+| `frames/elf_m_run_anim_f2.png` | class/ranger |
+| `frames/knight_m_hit_anim_f0.png` | class/blade_guard |
+| `frames/knight_m_idle_anim_f0.png` | class/blade_guard |
+| `frames/knight_m_idle_anim_f1.png` | class/blade_guard |
+| `frames/knight_m_idle_anim_f2.png` | class/blade_guard |
+| `frames/knight_m_idle_anim_f3.png` | class/blade_guard |
+| `frames/knight_m_run_anim_f1.png` | class/blade_guard |
+| `frames/knight_m_run_anim_f2.png` | class/blade_guard |
+| `frames/lizard_m_hit_anim_f0.png` | class/shadowstep |
+| `frames/lizard_m_idle_anim_f0.png` | class/shadowstep |
+| `frames/lizard_m_idle_anim_f1.png` | class/shadowstep |
+| `frames/lizard_m_idle_anim_f2.png` | class/shadowstep |
+| `frames/lizard_m_idle_anim_f3.png` | class/shadowstep |
+| `frames/lizard_m_run_anim_f1.png` | class/shadowstep |
+| `frames/lizard_m_run_anim_f2.png` | class/shadowstep |
+| `frames/pumpkin_dude_idle_anim_f0.png` | monster/scarecrow_captain, monster/scarecrow_imp |
+| `frames/pumpkin_dude_idle_anim_f1.png` | monster/scarecrow_captain, monster/scarecrow_imp |
+| `frames/pumpkin_dude_idle_anim_f2.png` | monster/scarecrow_captain, monster/scarecrow_imp |
+| `frames/pumpkin_dude_idle_anim_f3.png` | monster/scarecrow_captain, monster/scarecrow_imp |
+| `frames/pumpkin_dude_run_anim_f1.png` | monster/scarecrow_captain, monster/scarecrow_imp |
+| `frames/pumpkin_dude_run_anim_f2.png` | monster/scarecrow_captain, monster/scarecrow_imp |
+| `frames/weapon_bow.png` | class/ranger |
+| `frames/weapon_green_magic_staff.png` | class/cleric |
+| `frames/weapon_hammer.png` | class/artificer |
+| `frames/weapon_knife.png` | class/shadowstep |
+| `frames/weapon_red_magic_staff.png` | class/arcanist |
+| `frames/weapon_regular_sword.png` | class/blade_guard, class/recruit |
+| `frames/weapon_spear.png` | monster/scarecrow_captain |
+| `frames/wizzard_f_hit_anim_f0.png` | class/cleric |
+| `frames/wizzard_f_idle_anim_f0.png` | class/cleric |
+| `frames/wizzard_f_idle_anim_f1.png` | class/cleric |
+| `frames/wizzard_f_idle_anim_f2.png` | class/cleric |
+| `frames/wizzard_f_idle_anim_f3.png` | class/cleric |
+| `frames/wizzard_f_run_anim_f1.png` | class/cleric |
+| `frames/wizzard_f_run_anim_f2.png` | class/cleric |
+| `frames/wizzard_m_hit_anim_f0.png` | class/arcanist |
+| `frames/wizzard_m_idle_anim_f0.png` | class/arcanist |
+| `frames/wizzard_m_idle_anim_f1.png` | class/arcanist |
+| `frames/wizzard_m_idle_anim_f2.png` | class/arcanist |
+| `frames/wizzard_m_idle_anim_f3.png` | class/arcanist |
+| `frames/wizzard_m_run_anim_f1.png` | class/arcanist |
+| `frames/wizzard_m_run_anim_f2.png` | class/arcanist |

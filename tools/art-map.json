@@ -1078,46 +1078,113 @@
       }
     },
     "class/arcanist": {
-      "char": {
-        "dir": "ninja-adventure/Actor/Character/SorcererOrange",
-        "col": 3
-      }
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "wizzard_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_red_magic_staff.png",
+          "grip": [4, 11],
+          "hand": [13, 18],
+          "strikeRot": 0,
+          "strike": [1, 1],
+          "dropRows": [8, 18]
+        }
+      },
+      "attackDx": 2,
+      "hurtFlash": 0.5
     },
     "class/artificer": {
-      "char": {
-        "dir": "ninja-adventure/Actor/Character/Inspector",
-        "col": 3
-      }
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "dwarf_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_hammer.png",
+          "grip": [5, 14],
+          "hand": [13, 19],
+          "strikeRot": 0,
+          "strike": [1, 1],
+          "dropRows": [8, 14]
+        }
+      },
+      "attackDx": 2,
+      "hurtFlash": 0.5
     },
     "class/blade_guard": {
-      "char": {
-        "dir": "ninja-adventure/Actor/Character/Knight",
-        "col": 3
-      }
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "knight_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_regular_sword.png",
+          "grip": [5, 18],
+          "hand": [13, 18],
+          "strikeRot": 0,
+          "strike": [1, 1]
+        }
+      },
+      "attackDx": 2,
+      "hurtFlash": 0.5
     },
     "class/cleric": {
-      "char": {
-        "dir": "ninja-adventure/Actor/Character/Monk",
-        "col": 3
-      }
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "wizzard_f",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_green_magic_staff.png",
+          "grip": [4, 11],
+          "hand": [13, 18],
+          "strikeRot": 0,
+          "strike": [1, 1],
+          "dropRows": [8, 18]
+        }
+      },
+      "attackDx": 2,
+      "hurtFlash": 0.5
     },
     "class/ranger": {
-      "char": {
-        "dir": "ninja-adventure/Actor/Character/Hunter",
-        "col": 3
-      }
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "elf_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_bow.png",
+          "grip": [10, 9],
+          "hand": [13, 17],
+          "strikeRot": 0,
+          "strike": [1, 1],
+          "dropRows": [10, 17]
+        }
+      },
+      "attackDx": 2,
+      "hurtFlash": 0.5
     },
     "class/recruit": {
-      "char": {
-        "dir": "ninja-adventure/Actor/Character/Boy",
-        "col": 3
-      }
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "elf_f",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_regular_sword.png",
+          "grip": [5, 18],
+          "hand": [13, 19],
+          "strikeRot": 0,
+          "strike": [1, 1]
+        }
+      },
+      "attackDx": 2,
+      "hurtFlash": 0.5
     },
     "class/shadowstep": {
-      "char": {
-        "dir": "ninja-adventure/Actor/Character/NinjaDark",
-        "col": 3
-      }
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "lizard_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_knife.png",
+          "grip": [3, 10],
+          "hand": [13, 19],
+          "strikeRot": 0,
+          "strike": [1, 1]
+        }
+      },
+      "attackDx": 2,
+      "hurtFlash": 0.5
     },
     "icon/item_amulet": {
       "frames": [
@@ -1999,37 +2066,44 @@
       "note": "approximate (fish)"
     },
     "monster/scarecrow_captain": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/BambooYellow/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "pumpkin_dude",
+        "noHit": true,
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_spear.png",
+          "grip": [3, 22],
+          "hand": [12, 14],
+          "strikeRot": 0
+        },
+        "rows": [0, 23]
       },
-      "attackDx": -2,
+      "flipX": true,
+      "attackDx": -3,
       "hurtFlash": 0.55,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#f1c471": "#c9a15b",
-            "#d78b4a": "#6b4226",
-            "#d14b34": "#8b0000"
-          }
-        }
-      ]
+      "anims": {
+        "idle": [0, 1, 2, 3],
+        "attack": [4, 5],
+        "hurt": [6]
+      },
+      "note": "pumpkin-head straw captain with a pitchfork-like spear"
     },
     "monster/scarecrow_imp": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/BambooYellow/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "pumpkin_dude",
+        "noHit": true,
+        "rows": [0, 23]
       },
-      "attackDx": -2,
+      "flipX": true,
+      "attackDx": -3,
       "hurtFlash": 0.55,
-      "note": "straw figure (approximate)"
+      "anims": {
+        "idle": [0, 1, 2, 3],
+        "attack": [4, 5],
+        "hurt": [6]
+      },
+      "note": "pumpkin-head straw figure"
     },
     "monster/skoll_sunchaser": {
       "grid": {

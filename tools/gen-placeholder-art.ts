@@ -550,6 +550,14 @@ export function beam(color: string): Img {
   return img;
 }
 
+/** A soft ground shadow under every actor (stage.gd scales it to the sprite's width). */
+function groundShadow(): Img {
+  const img = new Img(16, 5);
+  img.ellipse(8, 2.5, 8, 2.5, [18, 14, 30, 70]);
+  img.ellipse(8, 2.5, 6, 1.8, [18, 14, 30, 110]);
+  return img;
+}
+
 function glow(size: number, color: string): Img {
   const img = new Img(size, size);
   const c = hex(color);
@@ -639,6 +647,7 @@ export interface SpriteEntry {
   anims?: Record<string, readonly number[]>;
   /** 'cc0' when composed from client/assets/art (see CREDITS.md); absent for placeholders. */
   source?: 'cc0';
+  bodyW?: number;
 }
 
 export interface Manifest {
@@ -668,6 +677,13 @@ const SUBDIR: Record<string, string> = {
 };
 
 /** Builds every file and the manifest from data (pure: no I/O; sources come from `load`). */
+/** Composed monsters above the normal tier wear a 1 px ring (elite steel, boss ember, MVP gold). */
+export const TIER_RING: Record<string, string | undefined> = {
+  elite: '#9fb4d8',
+  boss: '#e8743b',
+  mvp: '#f5c542',
+};
+
 export function buildArt(
   monsters: readonly MonsterArtInput[],
   classes: readonly ClassRec[],
@@ -714,28 +730,37 @@ export function buildArt(
   }
   const g = glow(24, '#ffd966');
   add('fx/card_glow', 'fx/card_glow.png', g, 24, 24);
+  const sh = groundShadow();
+  add('fx/shadow', 'fx/shadow.png', sh, sh.w, sh.h);
   for (const [id, draw] of Object.entries(ICONS)) {
     const img = new Img(16, 16);
     draw(img);
     add(`icon/${id}`, `icons/${id}.png`, img, 16, 16);
   }
   if (mapped !== undefined) {
+    const tierOf = new Map(monsters.map((m) => [m.id, m.tier ?? 'normal']));
     for (const id of Object.keys(mapped.map.sprites).sort()) {
       const e = mapped.map.sprites[id];
       if (e === undefined) continue;
       const [prefix = '', name = ''] = id.split('/');
       const sub = SUBDIR[prefix];
       if (sub === undefined || name === '') throw new Error(`art-map: bad key ${id}`);
-      const c = compose(id, e, mapped.load);
+      const tier = prefix === 'monster' ? tierOf.get(name) : undefined;
+      const ringed = e.outline === undefined && tier !== undefined ? TIER_RING[tier] : undefined;
+      const c = compose(id, ringed !== undefined ? { ...e, outline: ringed } : e, mapped.load);
       const defaults =
         prefix === 'monster' ? MONSTER_ANIMS : prefix === 'class' ? CLASS_ANIMS : undefined;
-      const anims = e.anims ?? (c.frames === 4 ? defaults : undefined);
+      const anims = e.anims ?? c.anims ?? (c.frames === 4 ? defaults : undefined);
       const path = `${sub}/${name}.png`;
       const i = files.findIndex((f) => f.path === path);
       if (i >= 0) files.splice(i, 1);
       add(id, path, c.img, c.frameW, c.frameH, anims);
       const entry = sprites[id];
-      if (entry !== undefined) entry.source = 'cc0';
+      if (entry !== undefined) {
+        entry.source = 'cc0';
+        // only when a weapon or a lunge makes the cell wider than the figure
+        if (c.bodyW !== undefined && c.bodyW < c.frameW) entry.bodyW = c.bodyW;
+      }
     }
   }
   return {

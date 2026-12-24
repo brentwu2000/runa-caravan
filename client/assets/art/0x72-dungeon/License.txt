@@ -1,0 +1,12 @@
+0x72 DungeonTileset II (v1.7)
+
+Created/distributed by 0x72 (https://0x72.itch.io/dungeontileset-ii); the page says "recolored (GrafxKid)".
+
+License: Creative Commons Zero v1.0 Universal (CC0)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The download (0x72_DungeonTilesetII_v1.7.zip) ships no licence file. Evidence from the pack's own
+itch.io page, fetched 2026-12-24:
+- Sidebar: "Asset license: Creative Commons Zero v1.0 Universal" (code license: MIT License).
+- Description: "As always: You can use this tileset for whatever you like (CC-0). Credit is not
+  necessary, but if you create something using this tileset I'd be happy to see your work".

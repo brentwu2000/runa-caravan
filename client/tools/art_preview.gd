@@ -4,6 +4,8 @@ extends SceneTree
 ## events below are hand-made decoration, not game results.
 ## Usage (needs a display, not --headless):
 ##   godot --path client -s tools/art_preview.gd -- --out=<dir> [--prefix=M14-art-]
+##     [--manifest=<abs path>] (another art manifest, e.g. a candidate look to compare)
+##     [--only=<map id>] (just that map's strip)
 
 const W: int = 1280
 const H: int = 96
@@ -12,6 +14,8 @@ const BAND_COLOR: Color = Color(0.08, 0.07, 0.11, 0.55)
 const PARTY: Array[String] = ["blade_guard", "arcanist", "ranger"]
 
 var out_dir: String = ""
+var manifest_path: String = ""
+var only_map: String = ""
 var prefix: String = "M14-art-"
 var art: ArtLibrary
 var data: ClientData
@@ -24,11 +28,19 @@ func _initialize() -> void:
 			out_dir = a.trim_prefix("--out=")
 		elif a.begins_with("--prefix="):
 			prefix = a.trim_prefix("--prefix=")
+		elif a.begins_with("--manifest="):
+			manifest_path = a.trim_prefix("--manifest=")
+		elif a.begins_with("--only="):
+			only_map = a.trim_prefix("--only=")
 	if out_dir.is_empty():
 		printerr("art_preview: --out=<dir> required")
 		quit(2)
 		return
-	art = ArtLibrary.load_default()
+	if manifest_path.is_empty():
+		art = ArtLibrary.load_default()
+	else:
+		art = ArtLibrary.new()
+		art.load_manifest_text(FileAccess.get_file_as_string(manifest_path))
 	data = ClientData.load_default()
 	root.size = Vector2i(W, H)
 	root.transparent_bg = false
@@ -41,7 +53,11 @@ func _run() -> void:
 	var parsed: Variant = Js.parse(FileAccess.get_file_as_string(core))
 	var maps: Array = parsed if parsed is Array else []
 	for mp: Dictionary in Js.dicts(maps):
-		await _strip_map(mp)
+		if only_map.is_empty() or Js.s(mp, "id") == only_map:
+			await _strip_map(mp)
+	if not only_map.is_empty():
+		quit(0)
+		return
 	await _mvp("great_mochi", "wheatfield_cellar")
 	await _mvp("ancient_mossking", "mossgrove_hollow")
 	await _gallery()
@@ -131,15 +147,15 @@ func _mvp(mvp_id: String, map_id: String) -> void:
 	await _capture("mvp-%s" % mvp_id)
 
 
-## Every monster (idle frame 0, and the hurt frame) and class (idle, attack, down) at the
-## strip's 2x scale, on the band colour.
+## Every monster (idle frame 0, and its hurt frame) and class (idle frame 0, and its strike
+## frame, two cells wide for the weapon's reach) at the strip's 2x scale, on the band colour.
 func _gallery() -> void:
 	if holder != null:
 		holder.queue_free()
 	var monsters: Array[Dictionary] = data.rows("monsters")
 	var cols: int = 14
 	var cell: Vector2 = Vector2(92, 200)
-	var rows: int = ceili((monsters.size() + PARTY.size() + 4) / float(cols))
+	var rows: int = ceili((monsters.size() + data.rows("classes").size() * 2 + cols) / float(cols))
 	root.size = Vector2i(roundi(cols * cell.x), roundi(rows * cell.y))
 	holder = Control.new()
 	holder.size = Vector2(root.size)
@@ -153,18 +169,29 @@ func _gallery() -> void:
 		keys.append("monster/" + Js.s(m, "id"))
 	for c: Dictionary in data.rows("classes"):
 		keys.append("class/" + Js.s(c, "id"))
+	var col: int = 0
 	for i: int in keys.size():
 		var key: String = keys[i]
-		var origin: Vector2 = Vector2((i % cols) * cell.x, floori(i / float(cols)) * cell.y)
+		var wide: int = 2 if key.begins_with("class/") else 1
+		if col % cols + wide > cols:
+			col += cols - col % cols
+		var origin: Vector2 = Vector2((col % cols) * cell.x, floori(col / float(cols)) * cell.y)
+		col += wide
 		var sz: Vector2i = art.frame_size(key)
 		var frames: int = Js.i(art.entry(key), "frames", 1)
-		var shown: Array[int] = [0, mini(3, frames - 1)]
+		var anims: Dictionary = Js.dict(art.entry(key), "anims")
+		var second: Array = Js.arr(anims, "attack" if key.begins_with("class/") else "hurt")
+		var last: int = mini(3, frames - 1)
+		if not second.is_empty():
+			var v: float = type_convert(second.back(), TYPE_FLOAT)
+			last = roundi(v)
+		var shown: Array[int] = [0, last]
 		for j: int in shown.size():
 			var t: TextureRect = TextureRect.new()
 			t.texture = art.frame(key, shown[j])
 			t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			t.size = Vector2(sz)
-			t.scale = Vector2(2, 2) if sz.x <= 40 else Vector2(1, 1)
+			t.scale = Vector2(2, 2) if sz.y <= 40 and sz.x * 2 <= cell.x * wide else Vector2(1, 1)
 			t.position = origin + Vector2(4, 14 + j * 84)
 			holder.add_child(t)
 		# a long id wraps onto a second line inside its own cell

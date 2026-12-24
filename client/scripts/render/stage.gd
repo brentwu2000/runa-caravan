@@ -31,6 +31,8 @@ const SCRIPT_WINDOW_MS: int = 30000
 ## Monster slot width and the overhang a sprite may have past it (texels, before px scale).
 const SLOT_W: int = 26
 const SLOT_OVERHANG: int = 6
+## Distance between party members (texels): the side-view heroes are 16 wide plus a weapon.
+const MEMBER_GAP: int = 22
 
 var art: ArtLibrary
 var data: ClientData
@@ -198,8 +200,25 @@ func _make_actor(sprite_id: String, fps: float) -> AnimatedSprite2D:
 	s.offset = Vector2(-size.x / 2.0, -size.y)
 	s.scale = Vector2(px, px)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_add_shadow(s, art.body_width(sprite_id))
 	_play_idle(s)
 	return s
+
+
+## A soft ellipse under the feet (a still child: it never asks for a redraw of its own).
+func _add_shadow(s: AnimatedSprite2D, frame_w: int) -> void:
+	if not art.has("fx/shadow"):
+		return
+	var sh: Sprite2D = Sprite2D.new()
+	sh.texture = art.texture("fx/shadow")
+	sh.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sh.show_behind_parent = true
+	var tex_w: float = art.frame_size("fx/shadow").x
+	# about two thirds of the figure, whole texels so the edge stays crisp
+	var w: float = clampf(roundf(frame_w * 0.7), 10.0, 40.0)
+	sh.scale = Vector2(w / tex_w, 1.0)
+	sh.position = Vector2(0, -1)
+	s.add_child(sh)
 
 
 func _layout_party() -> void:
@@ -208,12 +227,12 @@ func _layout_party() -> void:
 		var m: AnimatedSprite2D = _party[i]
 		m.scale = Vector2(px, px)
 		# slot 0 is the front row (rightmost, closest to the monsters)
-		m.position = Vector2(_party_front_x() - i * 16 * px, ground)
+		m.position = Vector2(_party_front_x() - i * MEMBER_GAP * px, ground)
 		m.position = m.position.round()
 
 
 func _party_front_x() -> float:
-	return lane.position.x + 14 * px + maxi(0, _party.size() - 1) * 16 * px
+	return lane.position.x + 14 * px + maxi(0, _party.size() - 1) * MEMBER_GAP * px
 
 
 func _slot_x(slot: int) -> float:
@@ -228,7 +247,7 @@ func _max_slots() -> int:
 func _spawn(monster_id: String) -> Dictionary:
 	# a wide sprite (a boss) takes as many neighbouring slots as it needs, so it never
 	# stands on top of the monsters beside it
-	var span: int = slot_span(art.frame_size("monster/%s" % monster_id).x)
+	var span: int = slot_span(art.body_width("monster/%s" % monster_id))
 	var slot: int = _free_slot(span)
 	while slot < 0 and not _monsters.is_empty():
 		_despawn(0, false)
@@ -306,8 +325,10 @@ func _despawn(idx: int, killed: bool) -> void:
 	var node: AnimatedSprite2D = mon["node"]
 	var tw: Tween = create_tween()
 	if killed:
-		tw.tween_interval(0.1)
-		tw.tween_property(node, "modulate", Color(1, 0.4, 0.4, 0), 0.35)
+		# hurt flash, then a squash into the ground while it fades (decoration only)
+		tw.tween_interval(0.12)
+		tw.tween_property(node, "scale", Vector2(px * 1.25, px * 0.55), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(node, "modulate", Color(1, 0.55, 0.5, 0), 0.3)
 	else:
 		tw.tween_property(node, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(node.queue_free)
