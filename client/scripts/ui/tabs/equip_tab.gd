@@ -146,8 +146,19 @@ func _draw_slots(m: Dictionary) -> void:
 	var names: ClientData = panel.names
 	var id: String = Js.s(m, "id")
 	for slot: String in PanelModel.SLOTS:
-		slot_grid.add_child(UiTheme.label(PanelModel.slot_name(slot), 13, UiTheme.ACCENT))
 		var cur: Dictionary = panel.model.equipped(id, slot)
+		var head: HBoxContainer = HBoxContainer.new()
+		head.add_theme_constant_override("separation", 4)
+		var ic: TextureRect = TextureRect.new()
+		ic.custom_minimum_size = Vector2(24, 24)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		# the equipped item's icon, else the slot's (dimmed) as an empty-slot hint
+		ic.texture = panel.art.item_icon({"slot": slot} if cur.is_empty() else cur, names)
+		if cur.is_empty():
+			ic.modulate = Color(1, 1, 1, 0.35)
+		head.add_child(ic)
+		head.add_child(UiTheme.label(PanelModel.slot_name(slot), 13, UiTheme.ACCENT))
+		slot_grid.add_child(head)
 		var cur_label: Label = UiTheme.label("—" if cur.is_empty() else PanelModel.item_title(cur, names), 13)
 		cur_label.custom_minimum_size = Vector2(150, 0)
 		cur_label.clip_text = true

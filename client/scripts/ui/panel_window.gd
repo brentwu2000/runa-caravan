@@ -116,7 +116,9 @@ func _build() -> void:
 		page.setup(self)
 		pages[TAB_NAMES[i]] = page
 	# a status belongs to the action and page that produced it: switching pages clears it
-	tabs.tab_changed.connect(func(_i: int) -> void: show_status("", true))
+	tabs.tab_changed.connect(func(_i: int) -> void:
+		show_status("", true)
+		Sfx.play("click"))
 
 	_busy_veil = ColorRect.new()
 	_busy_veil.color = Color(0, 0, 0, 0.25)

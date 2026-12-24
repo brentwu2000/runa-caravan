@@ -42,6 +42,17 @@ func frame_size(id: String) -> Vector2i:
 	return Vector2i(Js.i(e, "frameW", 8), Js.i(e, "frameH", 8))
 
 
+## Bag / equipment icon of an item: by weapon or offhand type first, then by slot
+## (`icon/item_<type>` / `icon/item_<slot>` in the manifest); null when there is none.
+func item_icon(item: Dictionary, names: ClientData) -> Texture2D:
+	var base: Dictionary = names.record("items", Js.s(item, "baseId")) if names != null else {}
+	var slot: String = Js.s(item, "slot", Js.s(base, "slot"))
+	for key: String in ["icon/item_" + Js.s(base, "weaponType"), "icon/item_" + slot]:
+		if not key.ends_with("_") and has(key):
+			return texture(key)
+	return null
+
+
 func rarity_color(rarity: String) -> Color:
 	var hex: String = Js.s(_rarity_colors, rarity, "#ffffff")
 	return Color.from_string(hex, Color.WHITE)

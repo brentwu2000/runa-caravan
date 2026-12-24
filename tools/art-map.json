@@ -1,0 +1,2222 @@
+{
+  "note": "Manifest key -> CC0 source frames (paths under client/assets/art/, credits in CREDITS.md there). Read by `pnpm gen-art`; keys not listed keep procedural placeholders. Monster sheets: frames idle, idle, attack, hurt; classes: idle, idle, attack, down.",
+  "sprites": {
+    "bg/bg_mossgrove_1": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 0,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 16,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 32,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 48,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 64,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 80,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 96,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 112,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 128,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 144,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 160,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 176,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 192,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 208,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 224,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 240,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 256,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 272,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 288,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 304,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 28,
+            "x": 26,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 5,
+            "x": 120,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 27,
+            "x": 210,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 17,
+            "x": 290,
+            "y": 2
+          }
+        ]
+      }
+    },
+    "bg/bg_mossgrove_2": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 0,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 16,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 32,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 48,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 64,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 80,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 96,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 112,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 128,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 144,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 160,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 176,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 192,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 208,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 224,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 240,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 256,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 272,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 288,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 304,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 27,
+            "x": 40,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 39,
+            "x": 130,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 17,
+            "x": 200,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 27,
+            "x": 280,
+            "y": 2
+          }
+        ]
+      }
+    },
+    "bg/bg_mossgrove_hollow": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 0,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 16,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 32,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 48,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 64,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 80,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 96,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 112,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 128,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 144,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 160,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 176,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 192,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 208,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 224,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 240,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 256,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 272,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 288,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 304,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 28,
+            "x": 10,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 27,
+            "x": 26,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 5,
+            "x": 120,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 28,
+            "x": 200,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 28,
+            "x": 290,
+            "y": 2
+          }
+        ]
+      }
+    },
+    "bg/bg_wheatfield_1": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 0,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 16,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 32,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 48,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 64,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 80,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 96,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 112,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 128,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 144,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 160,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 176,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 192,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 208,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 224,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 240,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 256,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 272,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 288,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 304,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 66,
+            "x": 30,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 67,
+            "x": 44,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 83,
+            "x": 150,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 66,
+            "x": 250,
+            "y": 2
+          }
+        ]
+      }
+    },
+    "bg/bg_wheatfield_2": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 0,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 16,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 32,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 48,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 64,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 80,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 96,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 112,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 128,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 144,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 160,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 176,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 192,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 208,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 224,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 240,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 256,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 272,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 288,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 304,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 66,
+            "x": 20,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 66,
+            "x": 34,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 67,
+            "x": 48,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 80,
+            "x": 140,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 82,
+            "x": 156,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 67,
+            "x": 260,
+            "y": 2
+          }
+        ]
+      }
+    },
+    "bg/bg_wheatfield_3": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 0,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 16,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 32,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 48,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 64,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 80,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 96,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 112,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 128,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 144,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 160,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 176,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 192,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 208,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 2,
+            "x": 224,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 240,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 256,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 1,
+            "x": 272,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 288,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 0,
+            "x": 304,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 80,
+            "x": 40,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 81,
+            "x": 56,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 82,
+            "x": 72,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-farm/tilemap_packed.png",
+            "tile": 96,
+            "x": 180,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 83,
+            "x": 270,
+            "y": 2
+          }
+        ]
+      }
+    },
+    "bg/bg_wheatfield_cellar": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 0,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 12,
+            "x": 16,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 32,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 48,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 24,
+            "x": 64,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 80,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 96,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 112,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 12,
+            "x": 128,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 144,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 160,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 12,
+            "x": 176,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 192,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 208,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 24,
+            "x": 224,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 240,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 256,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 272,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 12,
+            "x": 288,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 0,
+            "x": 304,
+            "y": 16
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 63,
+            "x": 60,
+            "y": 2
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 66,
+            "x": 200,
+            "y": 2
+          }
+        ]
+      }
+    },
+    "class/arcanist": {
+      "char": {
+        "dir": "ninja-adventure/Actor/Character/SorcererOrange",
+        "col": 3
+      }
+    },
+    "class/artificer": {
+      "char": {
+        "dir": "ninja-adventure/Actor/Character/Inspector",
+        "col": 3
+      }
+    },
+    "class/blade_guard": {
+      "char": {
+        "dir": "ninja-adventure/Actor/Character/Knight",
+        "col": 3
+      }
+    },
+    "class/cleric": {
+      "char": {
+        "dir": "ninja-adventure/Actor/Character/Monk",
+        "col": 3
+      }
+    },
+    "class/ranger": {
+      "char": {
+        "dir": "ninja-adventure/Actor/Character/Hunter",
+        "col": 3
+      }
+    },
+    "class/recruit": {
+      "char": {
+        "dir": "ninja-adventure/Actor/Character/Boy",
+        "col": 3
+      }
+    },
+    "class/shadowstep": {
+      "char": {
+        "dir": "ninja-adventure/Actor/Character/NinjaDark",
+        "col": 3
+      }
+    },
+    "icon/item_amulet": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Jewelry/PendantJewelGold.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_belt": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Belt/BeltLeather.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_body": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Armor/ArmorIron.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_boots": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Shoes/Boots.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_bow": {
+      "frames": [
+        {
+          "src": "kenney-tiny-town/tilemap_packed.png",
+          "rect": [160, 144, 16, 16]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_gloves": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Hand/GlovesLeather.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_head": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Helmet/HelmetKnightIron.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_offhand": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Weapon/Shield.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_orb": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Resource/GemPurple.png",
+          "rect": [0, 0, 16, 16]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_quiver": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Weapon/Arrow2.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_ring": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Ring/RingJewelGold.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_shield": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Weapon/Shield.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_staff": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/WeaponCharacter/MagicWand/Sprite.png",
+          "rect": [0, 0, 5, 18]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_sword": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Weapon/Sword.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "icon/item_weapon": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Items/Equipment/Weapon/Sword.png",
+          "rect": [0, 0, 24, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center"
+    },
+    "monster/abyssal_angler": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/FishRed/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55,
+      "scale": 2,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#e0394c": "#415a77",
+            "#8f3e56": "#1b263b",
+            "#fce2ca": "#ffd166"
+          }
+        }
+      ]
+    },
+    "monster/ancient_mossking": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantFrog/Idle40x40.png",
+          "rect": [3, 7, 34, 26]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantFrog/Idle40x40.png",
+          "rect": [83, 7, 34, 26]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantFrog/Idle40x40.png",
+          "rect": [3, 7, 34, 26],
+          "dx": -3
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantFrog/Idle40x40.png",
+          "rect": [3, 7, 34, 26],
+          "flash": 0.55
+        }
+      ],
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#adbc3a": "#588157",
+            "#74a334": "#3a5a40",
+            "#56864c": "#344e41",
+            "#e3f1f5": "#a3b18a"
+          }
+        }
+      ]
+    },
+    "monster/ash_bishop": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Character/SorcererBlack/SeparateAnim/Idle.png",
+          "rect": [32, 0, 16, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Character/SorcererBlack/SeparateAnim/Walk.png",
+          "rect": [32, 16, 16, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Character/SorcererBlack/SeparateAnim/Attack.png",
+          "rect": [32, 0, 16, 16],
+          "dx": -4
+        },
+        {
+          "src": "ninja-adventure/Actor/Character/SorcererBlack/SeparateAnim/Idle.png",
+          "rect": [32, 0, 16, 16],
+          "flash": 0.55
+        }
+      ],
+      "scale": 2,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#8f3e56": "#3c3c3c",
+            "#e0394c": "#8b0000",
+            "#5f7160": "#d4d4d4"
+          }
+        }
+      ]
+    },
+    "monster/bark_beetle": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Mollusc/Mollusc.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#8f3e56": "#4a3426",
+            "#e0394c": "#6f4e37",
+            "#e46d3a": "#8a6448",
+            "#ffad5d": "#a1887f"
+          }
+        }
+      ]
+    },
+    "monster/boarman_grunt": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Animal/WildBoar/SpriteSheet.png",
+          "rect": [0, 0, 17, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Animal/WildBoar/SpriteSheet.png",
+          "rect": [17, 0, 17, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Animal/WildBoar/SpriteSheet.png",
+          "rect": [17, 0, 17, 16],
+          "dx": -2
+        },
+        {
+          "src": "ninja-adventure/Actor/Animal/WildBoar/SpriteSheet.png",
+          "rect": [0, 0, 17, 16],
+          "flash": 0.55
+        }
+      ],
+      "flipX": true
+    },
+    "monster/bog_frog": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Animal/Frog/SpriteSheet.png",
+          "rect": [0, 0, 16, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Animal/Frog/SpriteSheet.png",
+          "rect": [16, 0, 16, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Animal/Frog/SpriteSheet.png",
+          "rect": [16, 0, 16, 16],
+          "dx": -2
+        },
+        {
+          "src": "ninja-adventure/Actor/Animal/Frog/SpriteSheet.png",
+          "rect": [0, 0, 16, 16],
+          "flash": 0.55
+        }
+      ]
+    },
+    "monster/clay_jar_slime": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/LanternRed/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#e0394c": "#c0703a",
+            "#8f3e56": "#7f4512"
+          }
+        },
+        {
+          "op": "stamp",
+          "pixels": [
+            [-1, 0, "#8fbf6a"],
+            [0, 0, "#8fbf6a"],
+            [1, 0, "#6a994e"],
+            [0, 1, "#6a994e"]
+          ]
+        }
+      ]
+    },
+    "monster/fern_sprite": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Spirit/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#ffffff": "#c7f5d2",
+            "#79b8ce": "#38a3a5"
+          }
+        }
+      ]
+    },
+    "monster/field_mouse_thief": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Mouse/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55
+    },
+    "monster/gilded_mochi": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#79b8ce": "#f2c94c",
+            "#548789": "#c9a227",
+            "#f2eaf1": "#fff1a8",
+            "#ffffff": "#fffbe0",
+            "#141b1b": "#5a4510",
+            "#4e484a": "#5b4b40"
+          }
+        },
+        {
+          "op": "speckle",
+          "on": ["#f2c94c", "#c9a227"],
+          "color": "#fffbe0",
+          "every": 5
+        }
+      ],
+      "note": "gold-leaf rice cake"
+    },
+    "monster/glow_moth": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Butterfly/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 0,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#e0394c": "#9cc94a",
+            "#ffad5d": "#e9ff70",
+            "#fce2ca": "#f8ffd0"
+          }
+        }
+      ]
+    },
+    "monster/great_mochi": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantSlime/Idle.png",
+          "rect": [7, 14, 48, 33]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantSlime/Idle.png",
+          "rect": [69, 14, 48, 33]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantSlime/Idle.png",
+          "rect": [193, 14, 48, 33],
+          "dx": -3
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantSlime/Idle.png",
+          "rect": [7, 14, 48, 33],
+          "flash": 0.55
+        }
+      ],
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#79b8ce": "#f4ecdc",
+            "#548789": "#d8c6a6",
+            "#f2eaf1": "#faf5ea",
+            "#ffffff": "#fffaf0",
+            "#141b1b": "#5b4636",
+            "#4e484a": "#5b4b40",
+            "#4a5270": "#4a3a2c",
+            "#d3a2c0": "#e2c9a0"
+          }
+        },
+        {
+          "op": "speckle",
+          "on": ["#f4ecdc", "#d8c6a6"],
+          "color": "#c8a96a",
+          "every": 9
+        },
+        {
+          "op": "stamp",
+          "pixels": [
+            [0, -6, "#5fa04e"],
+            [-1, -5, "#3f7d3a"],
+            [1, -5, "#3f7d3a"],
+            [0, -5, "#5fa04e"],
+            [-2, -4, "#e0394c"],
+            [-1, -4, "#e0394c"],
+            [0, -4, "#e0394c"],
+            [1, -4, "#c42a3d"],
+            [2, -4, "#c42a3d"],
+            [-2, -3, "#e0394c"],
+            [-1, -3, "#ffd9a0"],
+            [0, -3, "#e0394c"],
+            [1, -3, "#e0394c"],
+            [2, -3, "#c42a3d"],
+            [-1, -2, "#c42a3d"],
+            [0, -2, "#e0394c"],
+            [1, -2, "#ffd9a0"],
+            [-1, -1, "#8f2333"],
+            [0, -1, "#c42a3d"],
+            [1, -1, "#8f2333"]
+          ]
+        }
+      ],
+      "note": "flat cream rice cake, kinako dust, strawberry on top (IP: not a pink jelly)"
+    },
+    "monster/hel_queen": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Spirit/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55,
+      "scale": 2,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#ffffff": "#e9ecef",
+            "#79b8ce": "#6c757d",
+            "#8f3e56": "#212529"
+          }
+        }
+      ]
+    },
+    "monster/hollow_owl": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Owl/Owl.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 0,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55
+    },
+    "monster/hollow_warden": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Boss/TenguBlue/Idle.png",
+          "rect": [6, 18, 55, 33]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/TenguBlue/Idle.png",
+          "rect": [142, 18, 55, 33]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/TenguBlue/Idle.png",
+          "rect": [6, 18, 55, 33],
+          "dx": -3
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/TenguBlue/Idle.png",
+          "rect": [6, 18, 55, 33],
+          "flash": 0.55
+        }
+      ],
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#79b8ce": "#2d6a4f",
+            "#5f7160": "#4a3b2a",
+            "#c8966b": "#e9c46a"
+          }
+        }
+      ]
+    },
+    "monster/hrimthurs_king": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantBlueSamurai/Idle.png",
+          "rect": [13, 5, 70, 39]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantBlueSamurai/Idle.png",
+          "rect": [301, 5, 70, 39]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantBlueSamurai/Idle.png",
+          "rect": [13, 5, 70, 39],
+          "dx": -3
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/GiantBlueSamurai/Idle.png",
+          "rect": [13, 5, 70, 39],
+          "flash": 0.55
+        }
+      ],
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#5f7160": "#90e0ef",
+            "#79b8ce": "#caf0f8",
+            "#3b3643": "#023e8a",
+            "#f1c471": "#e0fbfc",
+            "#ef914f": "#48cae4",
+            "#d3a2c0": "#ade8f4",
+            "#d14b34": "#0077b6"
+          }
+        }
+      ]
+    },
+    "monster/mini_mochi": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#79b8ce": "#f4ecdc",
+            "#548789": "#d8c6a6",
+            "#f2eaf1": "#faf5ea",
+            "#ffffff": "#fffaf0",
+            "#141b1b": "#5b4636",
+            "#4e484a": "#5b4b40"
+          }
+        },
+        {
+          "op": "speckle",
+          "on": ["#f4ecdc"],
+          "color": "#dcc79f",
+          "every": 9
+        },
+        {
+          "op": "stamp",
+          "pixels": [
+            [0, -2, "#5fa04e"],
+            [1, -2, "#3f7d3a"],
+            [0, -1, "#3f7d3a"],
+            [-1, -1, "#5fa04e"]
+          ]
+        }
+      ],
+      "note": "small kinako-dusted rice cake with a leaf",
+      "cell": [16, 20]
+    },
+    "monster/mochi_matcha": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#79b8ce": "#a7c957",
+            "#548789": "#6a994e",
+            "#f2eaf1": "#c5dc8a",
+            "#ffffff": "#e3efc6",
+            "#141b1b": "#2f4a22",
+            "#4e484a": "#5b4b40"
+          }
+        },
+        {
+          "op": "speckle",
+          "on": ["#a7c957"],
+          "color": "#d4e6a0",
+          "every": 7
+        }
+      ],
+      "note": "matcha-dusted rice cake"
+    },
+    "monster/mochi_sesame": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#79b8ce": "#4a4545",
+            "#548789": "#2f2b2b",
+            "#f2eaf1": "#686161",
+            "#ffffff": "#857d7d",
+            "#141b1b": "#141010",
+            "#4e484a": "#5b4b40"
+          }
+        },
+        {
+          "op": "speckle",
+          "on": ["#4a4545", "#2f2b2b"],
+          "color": "#efe6cf",
+          "every": 6
+        }
+      ],
+      "note": "black sesame rice cake with seeds"
+    },
+    "monster/mochi_strawberry": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#79b8ce": "#f4ecdc",
+            "#548789": "#d8c6a6",
+            "#f2eaf1": "#faf5ea",
+            "#ffffff": "#fffaf0",
+            "#141b1b": "#5b4636",
+            "#4e484a": "#5b4b40"
+          }
+        },
+        {
+          "op": "speckle",
+          "on": ["#f4ecdc"],
+          "color": "#e9dcc2",
+          "every": 11
+        },
+        {
+          "op": "stamp",
+          "pixels": [
+            [0, -4, "#5fa04e"],
+            [-1, -3, "#3f7d3a"],
+            [1, -3, "#3f7d3a"],
+            [-1, -2, "#e0394c"],
+            [0, -2, "#e0394c"],
+            [1, -2, "#c42a3d"],
+            [-1, -1, "#c42a3d"],
+            [0, -1, "#e0394c"],
+            [1, -1, "#c42a3d"],
+            [0, 0, "#8f2333"]
+          ]
+        }
+      ],
+      "note": "cream rice cake with a strawberry on top (IP: not a pink jelly)",
+      "cell": [16, 20]
+    },
+    "monster/mossling": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Bamboo/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55
+    },
+    "monster/mushroom_elder": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Mushroom/mushroom.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#e0394c": "#6b8e23",
+            "#8f3e56": "#4b6319",
+            "#f2eaf1": "#8fae3c"
+          }
+        }
+      ],
+      "note": "mossy cap (IP: not red with white dots)"
+    },
+    "monster/nian_beast": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Boss/DemonCyclop/Idle.png",
+          "rect": [5, 10, 39, 33]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/DemonCyclop/Idle.png",
+          "rect": [105, 10, 39, 33]
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/DemonCyclop/Idle.png",
+          "rect": [5, 10, 39, 33],
+          "dx": -3
+        },
+        {
+          "src": "ninja-adventure/Actor/Boss/DemonCyclop/Idle.png",
+          "rect": [5, 10, 39, 33],
+          "flash": 0.55
+        }
+      ],
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#e46d3a": "#ffba08"
+          }
+        }
+      ]
+    },
+    "monster/nidr_shadow": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Dragon/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55,
+      "scale": 2,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#adbc3a": "#5a189a",
+            "#74a334": "#3c096c",
+            "#56864c": "#240046",
+            "#ffffff": "#e0aaff"
+          }
+        }
+      ]
+    },
+    "monster/one_eyed_boar_captain": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Cyclope/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55,
+      "scale": 2
+    },
+    "monster/pinecone_squirrel": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Racoon/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#d14b34": "#b5651d",
+            "#8f3e56": "#5c3a1e",
+            "#f2ad7d": "#e3a857"
+          }
+        }
+      ]
+    },
+    "monster/sand_whale_saha": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Fish/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55,
+      "scale": 2,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#adbc3a": "#c2955f",
+            "#548789": "#8a6239",
+            "#fce2ca": "#f4e1c1"
+          }
+        }
+      ],
+      "note": "approximate (fish)"
+    },
+    "monster/scarecrow_captain": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/BambooYellow/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#f1c471": "#c9a15b",
+            "#d78b4a": "#6b4226",
+            "#d14b34": "#8b0000"
+          }
+        }
+      ]
+    },
+    "monster/scarecrow_imp": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/BambooYellow/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "note": "straw figure (approximate)"
+    },
+    "monster/skoll_sunchaser": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Beast/Beast.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55,
+      "scale": 2,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#d14b34": "#f77f00",
+            "#8f3e56": "#b8461b",
+            "#ef914f": "#fcbf49"
+          }
+        }
+      ]
+    },
+    "monster/spore_puff": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Mushroom/mushroom.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#e0394c": "#b298dc",
+            "#8f3e56": "#7b5ea7",
+            "#f2eaf1": "#c9b5ea"
+          }
+        }
+      ],
+      "note": "recoloured cap (IP: not red with white dots)"
+    },
+    "monster/straw_chick": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Animal/Chicken/SpriteSheetWhite.png",
+          "rect": [0, 0, 16, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Animal/Chicken/SpriteSheetWhite.png",
+          "rect": [16, 0, 16, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Animal/Chicken/SpriteSheetWhite.png",
+          "rect": [16, 0, 16, 16],
+          "dx": -2
+        },
+        {
+          "src": "ninja-adventure/Actor/Animal/Chicken/SpriteSheetWhite.png",
+          "rect": [0, 0, 16, 16],
+          "flash": 0.55
+        }
+      ],
+      "flipX": true,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#f2eaf1": "#e3c16f",
+            "#d3a2c0": "#b8902f"
+          }
+        }
+      ]
+    },
+    "monster/tiger_granny": {
+      "frames": [
+        {
+          "src": "ninja-adventure/Actor/Character/ShamanLion/SeparateAnim/Idle.png",
+          "rect": [32, 0, 16, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Character/ShamanLion/SeparateAnim/Walk.png",
+          "rect": [32, 16, 16, 16]
+        },
+        {
+          "src": "ninja-adventure/Actor/Character/ShamanLion/SeparateAnim/Attack.png",
+          "rect": [32, 0, 16, 16],
+          "dx": -4
+        },
+        {
+          "src": "ninja-adventure/Actor/Character/ShamanLion/SeparateAnim/Idle.png",
+          "rect": [32, 0, 16, 16],
+          "flash": 0.55
+        }
+      ],
+      "scale": 2
+    },
+    "monster/toxic_parasol": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Mushroom2/mushroom2.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#79b8ce": "#7b2cbf",
+            "#548789": "#4a1a7a",
+            "#f2eaf1": "#a35bd6",
+            "#ffffff": "#f1e4c3"
+          }
+        }
+      ],
+      "note": "recoloured cap, no white dots"
+    },
+    "monster/vine_snapper": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/HeartGreen/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55
+    },
+    "monster/wheat_beetle": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Mollusc2/Mollusc2.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#56864c": "#b8862f",
+            "#a8a129": "#e0b84a",
+            "#e0394c": "#8a6a26"
+          }
+        }
+      ]
+    },
+    "monster/windmill_keeper": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/Racoon/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 2,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55,
+      "scale": 2,
+      "ops": [
+        {
+          "op": "recolor",
+          "map": {
+            "#d14b34": "#8b5a2b",
+            "#8f3e56": "#5a3a1c",
+            "#f2ad7d": "#d2b48c"
+          }
+        }
+      ]
+    },
+    "monster/windmill_moth": {
+      "grid": {
+        "src": "ninja-adventure/Actor/Monster/ButterflyBlue/SpriteSheet.png",
+        "fw": 16,
+        "fh": 16,
+        "col": 0,
+        "rows": [0, 1, 2, 3]
+      },
+      "attackDx": -2,
+      "hurtFlash": 0.55
+    }
+  }
+}

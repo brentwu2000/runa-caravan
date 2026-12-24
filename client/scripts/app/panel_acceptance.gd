@@ -10,7 +10,8 @@ extends Node
 ## lastSettledAt is moved back 12 h before each panel settle (like the server tests'
 ## clock), and one epic sword, one soul card and one rune are granted.
 ## Writes client/reports/m9-acceptance.json and docs/screenshots/M9-*.png, then quits
-## (exit code 0 = every check passed).
+## (exit code 0 = every check passed). `--shots=<prefix>` renames the screenshots
+## (default M9-; e.g. --shots=M14-art- for the art review).
 
 const SESSION_FILE: String = "user://acceptance_session.cfg"
 const SHOTS: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "maps"]
@@ -21,10 +22,14 @@ var account: String = ""
 var repo_root: String = ""
 var checks: Array[Dictionary] = []
 var _started: bool = false
+var shot_prefix: String = "M9-"
 
 
 func begin(m: Node) -> void:
 	main = m
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			shot_prefix = a.trim_prefix("--shots=")
 	repo_root = ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SESSION_FILE))
 	Session.machine.store = TokenStore.new(SESSION_FILE)
@@ -106,6 +111,15 @@ func _run() -> void:
 		print("settle %d: %s lv=%d gold=%d" % [i, sr.error_code if not sr.is_ok() else "ok", _min_level(), m.gold])
 	check("party reached Lv 10 through settlements", _min_level() >= 10, "min Lv %d, gold %d, ore %d" % [_min_level(), m.gold, m.material("refine_ore")])
 
+	# ---- 12 idle hours per settle fill the bag: make room for the dev grant and the three
+	# class starter weapons (GDD class change), as online_acceptance.gd does
+	if m.bag_capacity - m.bag.size() < 8:
+		var room: Array[String] = []
+		for it: Dictionary in m.bag.slice(0, 10):
+			room.append(Js.s(it, "id"))
+		var sv: ApiResponse = await panel.actions.salvage(room)
+		print("salvage %d items for room: %s" % [room.size(), sv.error_code if not sv.is_ok() else "ok"])
+
 	# ---- dev fixture: gear / card / rune that drop rates cannot guarantee
 	var extra: Array[String] = ["--item=sword_10:epic:10", "--item=boots_1:common:1", "--card=windmill_moth_card:1", "--rune=split:1"]
 	if m.material("refine_ore") < 1:
@@ -131,15 +145,17 @@ func _run() -> void:
 		panel.select_member(_member_id(i))
 		await eq.class_change(classes[i])
 		check("class change %d -> %s" % [i, classes[i]], panel.status_ok and Js.s(m.party[i], "classId") == classes[i], panel.status_text)
+	# class change already reset the points (autoBuild off): allocate first, then respec
 	panel.select_member(_member_id(0))
-	await eq.reset_attributes()
-	check("attribute respec (daily free)", panel.status_ok, panel.status_text)
 	var before: int = Js.i(Js.dict(m.party[0], "allocated"), "str")
 	eq.stage("str", 3)
 	eq.stage("vit", 2)
 	await eq.confirm_allocation()
 	var after: int = Js.i(Js.dict(m.party[0], "allocated"), "str")
 	check("allocate str +3 / vit +2", panel.status_ok and after == before + 3, "%s (str %d -> %d)" % [panel.status_text, before, after])
+	await eq.reset_attributes()
+	var reset_str: int = Js.i(Js.dict(m.party[0], "allocated"), "str")
+	check("attribute respec (daily free)", panel.status_ok and reset_str == 0, "%s (str %d)" % [panel.status_text, reset_str])
 
 	# ---- bag page: identify, quick compare, equip, filter, salvage
 	var bag: BagTab = panel.page("bag")
@@ -197,7 +213,7 @@ func _run() -> void:
 	await smithy.refine_selected()
 	check("refine sword", panel.status_ok and smithy.last_success and Js.i(m.find_item(sword), "refine") == 1 and Sfx.played.has("refine_success"), panel.status_text)
 	await _frames(2)
-	panel.capture(repo_root.path_join("docs/screenshots/M9-smithy-flash.png"))
+	panel.capture(repo_root.path_join("docs/screenshots/%ssmithy-flash.png" % shot_prefix))
 
 	# ---- maps page: locked map fails with a localized message, then a real change
 	var maps: MapsTab = panel.page("maps")
@@ -239,7 +255,7 @@ func _run() -> void:
 		if t == "skills":
 			panel.select_member(_member_id(0))
 		await _frames(4)
-		panel.capture(repo_root.path_join("docs/screenshots/M9-%s.png" % t))
+		panel.capture(repo_root.path_join("docs/screenshots/%s%s.png" % [shot_prefix, t]))
 	_finish()
 
 

@@ -1,0 +1,95 @@
+class_name AudioSettingsWindow
+extends Window
+## "音效設定" (M14) in its own OS window: a slider and a mute box per bus (主音量 / 音效 /
+## 音樂) and the two music switches. Every change applies at once and is saved to
+## user://audio.cfg (AudioSettings); nothing here touches the server.
+
+const ROWS: Array[Array] = [["Master", "主音量"], ["SFX", "音效"], ["BGM", "音樂"]]
+
+var settings: AudioSettings
+## Applies a changed AudioSettings (defaults to the Sfx autoload).
+var apply: Callable = Callable()
+var sliders: Dictionary = {}
+var mutes: Dictionary = {}
+var idle_box: CheckBox
+var fight_box: CheckBox
+
+
+func setup(s: AudioSettings, ui_scale: float, apply_fn: Callable = Callable()) -> void:
+	settings = s
+	apply = apply_fn
+	title = "音效設定"
+	theme = UiTheme.get_theme()
+	content_scale_factor = ui_scale
+	size = Vector2i(roundi(360 * ui_scale), roundi(290 * ui_scale))
+	always_on_top = true
+	transient = false
+	wrap_controls = false
+	close_requested.connect(queue_free)
+	var bg: PanelContainer = PanelContainer.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var margin: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
+	bg.add_child(margin)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	margin.add_child(box)
+	box.add_child(UiTheme.label("音效設定", 16, UiTheme.ACCENT))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	box.add_child(grid)
+	for row: Array in ROWS:
+		var bus: String = row[0]
+		grid.add_child(UiTheme.label(str(row[1]), 13))
+		var sl: HSlider = HSlider.new()
+		sl.min_value = 0
+		sl.max_value = 100
+		sl.step = 5
+		sl.value = roundf(s.get_volume(bus) * 100.0)
+		sl.custom_minimum_size = Vector2(150, 18)
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(sl)
+		var pct: Label = UiTheme.label("%d%%" % roundi(sl.value), 12, UiTheme.TEXT_DIM)
+		pct.custom_minimum_size = Vector2(36, 0)
+		grid.add_child(pct)
+		sl.value_changed.connect(func(v: float) -> void:
+			pct.text = "%d%%" % roundi(v)
+			settings.set_volume(bus, v / 100.0)
+			_changed())
+		var mute: CheckBox = CheckBox.new()
+		mute.text = "靜音"
+		mute.button_pressed = s.is_muted(bus)
+		mute.toggled.connect(func(on: bool) -> void:
+			settings.set_muted(bus, on)
+			_changed())
+		grid.add_child(mute)
+		sliders[bus] = sl
+		mutes[bus] = mute
+	idle_box = CheckBox.new()
+	idle_box.text = "閒置時播放背景音樂"
+	idle_box.button_pressed = s.idle_music
+	idle_box.toggled.connect(func(on: bool) -> void:
+		settings.idle_music = on
+		_changed())
+	box.add_child(idle_box)
+	fight_box = CheckBox.new()
+	fight_box.text = "MVP／公會 Boss 戰鬥音樂"
+	fight_box.button_pressed = s.fight_music
+	fight_box.toggled.connect(func(on: bool) -> void:
+		settings.fight_music = on
+		_changed())
+	box.add_child(fight_box)
+	var note: Label = UiTheme.label("工作列被遮住、隱藏或暫停演出時：音樂暫停、戰鬥音效靜音。", 11, UiTheme.TEXT_DIM)
+	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	box.add_child(note)
+	var ok: Button = UiTheme.button("關閉", queue_free)
+	box.add_child(ok)
+
+
+func _changed() -> void:
+	settings.save()
+	if apply.is_valid():
+		apply.call(settings)

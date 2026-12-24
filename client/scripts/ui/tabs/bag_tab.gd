@@ -95,7 +95,7 @@ func refresh() -> void:
 		var line: String = PanelModel.item_line(it, panel.names)
 		if PanelModel.SLOTS.has(Js.s(it, "slot")) and not PanelModel.party_can_use(panel.names, m.party, it):
 			line += "  （轉職後可用）"
-		var idx: int = list.add_item(line)
+		var idx: int = list.add_item(line, panel.art.item_icon(it, panel.names))
 		list.set_item_custom_fg_color(idx, panel.art.rarity_color(Js.s(it, "rarity")))
 		item_ids.append(Js.s(it, "id"))
 		if _selected_ids.has(Js.s(it, "id")):

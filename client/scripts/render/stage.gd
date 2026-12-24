@@ -199,12 +199,12 @@ func _layout_party() -> void:
 		var m: AnimatedSprite2D = _party[i]
 		m.scale = Vector2(px, px)
 		# slot 0 is the front row (rightmost, closest to the monsters)
-		m.position = Vector2(_party_front_x() - i * 13 * px, ground)
+		m.position = Vector2(_party_front_x() - i * 16 * px, ground)
 		m.position = m.position.round()
 
 
 func _party_front_x() -> float:
-	return lane.position.x + 14 * px + maxi(0, _party.size() - 1) * 13 * px
+	return lane.position.x + 14 * px + maxi(0, _party.size() - 1) * 16 * px
 
 
 func _slot_x(slot: int) -> float:

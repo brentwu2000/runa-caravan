@@ -12,7 +12,11 @@ extends Control
 ## --session=<name> per instance), --acceptance=m11 (GuildAcceptance, two instances),
 ## --acceptance=m12 (MarketAcceptance, two instances with --role=a|b),
 ## --acceptance=m13 (OnboardingAcceptance: the 5-step guide with a fresh guest),
-## --session=<name> (own login file, see session.gd).
+## --session=<name> (own login file, see session.gd), --open-audio (opens the audio
+## settings window; a capture also saves it as <name>-audio.png).
+##
+## M14 audio: the stage's script events cue Sfx through StageCueQueue; MVP / guild boss
+## playbacks switch the music to the fight track; the 5 FPS state pauses music.
 ##
 ## M13: the new-player guide (Onboarding) runs for every account until finished or
 ## skipped; the menu's "新手引導" restarts it. Other acceptance runs and captures turn it off.
@@ -21,7 +25,7 @@ extends Control
 ## chat and the system-announcement marquee. Losing only the WebSocket keeps the strip
 ## "online" (REST decides that) and just marks the live link as down.
 
-enum MenuId { STRIP, MINI, PANEL, PAUSE, QUIT, GUIDE }
+enum MenuId { STRIP, MINI, PANEL, PAUSE, QUIT, GUIDE, AUDIO, MUSIC }
 
 const BAND_COLOR: Color = Color(0.08, 0.07, 0.11, 0.55)
 const CAPTURE_BACKDROP: Color = Color("3b4a5c")
@@ -36,6 +40,10 @@ var ui_scale: float = 1.0
 
 var _stage: Stage
 var _band: ColorRect
+## Ground tiles of the current map (bg/<map background> in the art manifest), behind the stage.
+var _ground: TextureRect
+var _ground_map: String = ""
+var _ground_lane: Rect2 = Rect2()
 var _hud: PanelContainer
 var _level_label: Label
 var _gold_label: Label
@@ -55,6 +63,10 @@ var _capture_index: int = 0
 var _fps: int = 0
 var _open_panel_on_me: bool = false
 var _acceptance: String = ""
+var _open_audio: bool = false
+var _audio_window: AudioSettingsWindow = null
+## Gold last shown on the HUD (-1 = none yet): a rise plays the coin sound.
+var _shown_gold: int = -1
 var online: Online
 var onboarding: Onboarding = null
 var _mvp_row: HBoxContainer
@@ -140,6 +152,8 @@ func _ready() -> void:
 	online.mvp.changed.connect(_update_mvp_row)
 	online.market_notice.connect(func(t: String) -> void: _show_toast(t, TOAST_OK, ToastQueue.NOTICE))
 	_on_state(m.state)
+	if _open_audio:
+		open_audio_settings()
 	if _capture_path.is_empty() and (_acceptance.is_empty() or _acceptance == "m13"):
 		onboarding = Onboarding.new()
 		onboarding.name = "Onboarding"
@@ -182,6 +196,8 @@ func _parse_args() -> void:
 			_capture_path = arg.trim_prefix("--capture=")
 		elif arg == "--open-panel":
 			_open_panel_on_me = true
+		elif arg == "--open-audio":
+			_open_audio = true
 		elif arg.begins_with("--acceptance="):
 			_acceptance = arg.trim_prefix("--acceptance=")
 		elif arg.begins_with("--capture-after="):
@@ -200,7 +216,17 @@ func _build() -> void:
 	_band.color = BAND_COLOR
 	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_band)
+	_ground = TextureRect.new()
+	_ground.stretch_mode = TextureRect.STRETCH_TILE
+	_ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ground.scale = Vector2(2, 2)
+	_ground.visible = false
+	add_child(_ground)
 	_stage = Stage.new()
+	var cues: StageCueQueue = StageCueQueue.new()
+	cues.on_cue = Sfx.play
+	_stage.queue = cues
 	_stage.card_shown.connect(_on_card_shown)
 	_stage.setup(art, data)
 	add_child(_stage)
@@ -345,6 +371,8 @@ func _fill_menu(p: PopupMenu) -> void:
 	p.add_item("開啟面板", MenuId.PANEL)
 	p.add_item("新手引導", MenuId.GUIDE)
 	p.add_check_item("暫停演出", MenuId.PAUSE)
+	p.add_check_item("閒置音樂", MenuId.MUSIC)
+	p.add_item("音效設定…", MenuId.AUDIO)
 	p.add_separator()
 	p.add_item("離開", MenuId.QUIT)
 	if not p.id_pressed.is_connected(_on_menu):
@@ -355,6 +383,7 @@ func _sync_menu(p: PopupMenu) -> void:
 	p.set_item_checked(p.get_item_index(MenuId.STRIP), mode == WindowModes.Mode.STRIP)
 	p.set_item_checked(p.get_item_index(MenuId.MINI), mode == WindowModes.Mode.MINI)
 	p.set_item_checked(p.get_item_index(MenuId.PAUSE), paused)
+	p.set_item_checked(p.get_item_index(MenuId.MUSIC), Sfx.settings != null and Sfx.settings.idle_music)
 
 
 ## System tray via StatusIndicator (Godot 4.3+; Windows and macOS). The strip's menu
@@ -415,6 +444,7 @@ func _layout(view: Vector2) -> void:
 		_hud.position = Vector2(view.x - hw, 4)
 		_hud.size = Vector2(hw - 2, view.y - 8)
 		_stage.configure(Rect2(0, 0, view.x - hw - 8, view.y), 2.0)
+		_place_ground(Rect2(0, 0, view.x - hw - 8, view.y))
 		_marquee_clip.position = Vector2(0, 0)
 		_marquee_clip.size = Vector2(view.x - hw - 8, 16)
 		_toast.position = Vector2(4, 18)
@@ -429,6 +459,7 @@ func _layout(view: Vector2) -> void:
 		_hud.position = Vector2(view.x - 112, bar + 2)
 		_hud.size = Vector2(110, 64)
 		_stage.configure(Rect2(0, bar, view.x, view.y - bar - 6), 2.0)
+		_place_ground(Rect2(0, bar, view.x, view.y - bar - 6))
 		_marquee_clip.position = Vector2(0, bar)
 		_marquee_clip.size = Vector2(view.x, 16)
 		_toast.position = Vector2(4, bar + 18)
@@ -436,6 +467,28 @@ func _layout(view: Vector2) -> void:
 		_opacity_btn.text = "%d%%" % roundi(mini_opacity * 100)
 	if strip:
 		_band.color = BAND_COLOR
+
+
+## Ground strip along the bottom of the stage lane (texture height x2, tiled sideways).
+func _place_ground(lane: Rect2) -> void:
+	_ground_lane = lane
+	var h: float = 32.0
+	if _ground.texture != null:
+		h = _ground.texture.get_height()
+	_ground.size = Vector2(ceilf(lane.size.x / 2.0), h)
+	_ground.position = Vector2(lane.position.x, lane.end.y - h * 2.0).round()
+
+
+## Shows the current map's ground tiles (display only; maps without art keep the plain band).
+func _update_ground(map_id: String) -> void:
+	if map_id == _ground_map:
+		return
+	_ground_map = map_id
+	var key: String = "bg/" + Js.s(data.record("maps", map_id), "background")
+	_ground.visible = art.has(key)
+	if _ground.visible:
+		_ground.texture = art.texture(key)
+		_place_ground(_ground_lane)
 
 
 func _update_passthrough() -> void:
@@ -501,8 +554,34 @@ func _on_menu(id: int) -> void:
 			_stage.visible = not paused
 			for p: PopupMenu in _menus():
 				_sync_menu(p)
+		MenuId.MUSIC:
+			var s: AudioSettings = Sfx.settings
+			s.idle_music = not s.idle_music
+			s.save()
+			_apply_audio(s)
+		MenuId.AUDIO:
+			open_audio_settings()
 		MenuId.QUIT:
 			get_tree().quit()
+
+
+## The audio settings window (one at a time).
+func open_audio_settings() -> AudioSettingsWindow:
+	if _audio_window != null and is_instance_valid(_audio_window):
+		_audio_window.grab_focus()
+		return _audio_window
+	_audio_window = AudioSettingsWindow.new()
+	_audio_window.setup(Sfx.settings, ui_scale, _apply_audio)
+	add_child(_audio_window)
+	Sfx.play("ui_open")
+	_show_centered(_audio_window)
+	return _audio_window
+
+
+func _apply_audio(s: AudioSettings) -> void:
+	Sfx.apply_settings(s)
+	for p: PopupMenu in _menus():
+		_sync_menu(p)
 
 
 func _open_panel() -> PanelWindow:
@@ -511,6 +590,7 @@ func _open_panel() -> PanelWindow:
 		return _panel
 	_panel = PanelWindow.new()
 	_panel.online = online
+	Sfx.play("ui_open")
 	add_child(_panel)
 	_panel.defeated_mvps = _defeated.duplicate()
 	_panel.setup(Api.client, _me, data, art, ui_scale)
@@ -656,6 +736,7 @@ func _note_retreat(summary: Dictionary) -> void:
 func _refresh_progress() -> void:
 	if _progress.is_empty():
 		return
+	_update_ground(Js.s(_progress, "mapId"))
 	var badge: String = ProgressModel.badge_text(_progress)
 	_badge_label.visible = not badge.is_empty()
 	_badge_label.text = badge
@@ -671,6 +752,7 @@ func _refresh_progress() -> void:
 func _on_journal(summary: Dictionary) -> void:
 	var j: JournalWindow = JournalWindow.new()
 	add_child(j)
+	Sfx.play("ui_open")
 	var bag: Dictionary = {"count": Js.i(_progress, "bagCount"), "capacity": Js.i(_progress, "bagCapacity"), "destroyed": _last_destroyed}
 	var notes: Array[String] = []
 	if Time.get_ticks_msec() - _notice_lines_ms <= NOTICE_JOURNAL_MS:
@@ -690,6 +772,9 @@ func _show_centered(w: Window) -> void:
 func _show_numbers(level: int, gold: int) -> void:
 	_level_label.text = "旅團 Lv %d" % level
 	_gold_label.text = "金幣 %s" % GuildModel.num(gold)
+	if _shown_gold >= 0 and gold > _shown_gold:
+		Sfx.play("coin")
+	_shown_gold = gold
 
 
 func _set_party(party: Array) -> void:
@@ -745,6 +830,7 @@ func _on_play_attempt(attempt: Dictionary) -> void:
 	# (script end + the stage's result banner)
 	var window_ms: int = _block_toasts_for(attempt)
 	get_tree().create_timer(window_ms / 1000.0).timeout.connect(_reveal_attempt.bind(attempt, outcome))
+	_fight_audio(window_ms, "mvp_win" if Js.b(attempt, "killed") else "mvp_lose")
 	if not Js.arr(attempt, "cards").is_empty() and _capture_path.is_empty() \
 			and ProgressModel.mark_card_shot(_account_id, Js.s(attempt, "eventId")):
 		# GDD 10: an MVP card is kept as a screenshot, taken while the result banner shows
@@ -782,8 +868,20 @@ func _on_play_guild_boss(attack: Dictionary) -> void:
 			break
 	a["mvpId"] = boss
 	var title: String = "公會 Boss：「%s」%s" % [data.name_of("monsters", boss), "（強化版）" if Js.b(attack, "enhanced") else ""]
-	_block_toasts_for(attack)  # the guild boss result has no deferred reveal
+	var window_ms: int = _block_toasts_for(attack)  # the guild boss result has no deferred reveal
 	_stage.play_mvp(a, title, GuildModel.attack_text(attack))
+	var end_sound: String = "mvp_win" if Js.b(attack, "defeated") else ("mvp_lose" if Js.b(attack, "wiped") else "notify")
+	_fight_audio(window_ms, end_sound)
+
+
+## A boss playback's audio: the spawn alert now, the fight music for the playback, and
+## the result jingle when the stage's result banner comes up (never earlier: the outcome
+## is revealed by the playback, GDD 10).
+func _fight_audio(window_ms: int, end_sound: String) -> void:
+	Sfx.play("mvp_spawn")
+	var banner_ms: int = window_ms - STAGE_RESULT_MS + Stage.MVP_END_DELAY_MS
+	Sfx.fight_for(banner_ms)
+	get_tree().create_timer(maxi(0, banner_ms) / 1000.0).timeout.connect(func() -> void: Sfx.play(end_sound))
 
 
 ## Strip notices wait until a playback's script and result banner have ended; a later
@@ -887,6 +985,7 @@ func _put_toast(text: String, color: Color) -> void:
 	_toast_label.text = text
 	_toast.tooltip_text = text
 	_toast.visible = true
+	Sfx.play("notify")
 	_toast_until_ms = Time.get_ticks_msec() + TOAST_MS
 
 
@@ -912,6 +1011,7 @@ func _process(delta: float) -> void:
 	if target != _fps:
 		_fps = target
 		Engine.max_fps = target
+		Sfx.set_background(target == FpsGovernor.BACKGROUND_FPS)
 	_stage.set_held(_panel != null and is_instance_valid(_panel))
 	if online != null:
 		_update_marquee()
@@ -937,6 +1037,9 @@ func _capture() -> void:
 		var j: JournalWindow = c as JournalWindow
 		if j != null:
 			_save_window(j, "%s-journal.png" % path.trim_suffix(".png"))
+		var aw: AudioSettingsWindow = c as AudioSettingsWindow
+		if aw != null:
+			_save_window(aw, "%s-audio.png" % path.trim_suffix(".png"))
 	if _capture_index >= _capture_times.size():
 		get_tree().quit(0 if err == OK else 1)
 
