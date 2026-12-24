@@ -20,7 +20,11 @@ function paeth(a: number, b: number, c: number): number {
   return pb <= pc ? b : c;
 }
 
+/** Largest image the art build accepts (pixels): far above any sheet, far below OOM. */
+export const MAX_PIXELS = 16 * 1024 * 1024;
+
 export function decodePng(buf: Uint8Array, name = 'png'): DecodedPng {
+  if (buf.length < 8) throw new Error(`${name}: not a PNG`);
   for (let i = 0; i < 8; i++) if (buf[i] !== SIG[i]) throw new Error(`${name}: not a PNG`);
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   let pos = 8;
@@ -28,16 +32,24 @@ export function decodePng(buf: Uint8Array, name = 'png'): DecodedPng {
   let h = 0;
   let depth = 8;
   let ctype = 6;
+  let sawIhdr = false;
+  let sawEnd = false;
   let palette: Uint8Array = new Uint8Array(0);
   let trns: Uint8Array = new Uint8Array(0);
   const idat: Uint8Array[] = [];
-  while (pos + 8 <= buf.length) {
+  while (pos < buf.length) {
+    if (pos + 12 > buf.length) throw new Error(`${name}: truncated chunk header at ${pos}`);
     const len = dv.getUint32(pos);
     const type = String.fromCharCode(...buf.subarray(pos + 4, pos + 8));
     const start = pos + 8;
+    if (start + len + 4 > buf.length) throw new Error(`${name}: truncated ${type} chunk`);
     const data = buf.subarray(start, start + len);
     pos += 12 + len;
+    if (!sawIhdr && type !== 'IHDR') throw new Error(`${name}: first chunk is ${type}, not IHDR`);
     if (type === 'IHDR') {
+      if (sawIhdr) throw new Error(`${name}: duplicate IHDR`);
+      if (len !== 13) throw new Error(`${name}: IHDR length ${len}`);
+      sawIhdr = true;
       w = dv.getUint32(start);
       h = dv.getUint32(start + 4);
       depth = data[8] ?? 8;
@@ -46,23 +58,42 @@ export function decodePng(buf: Uint8Array, name = 'png'): DecodedPng {
     } else if (type === 'PLTE') palette = data;
     else if (type === 'tRNS') trns = data;
     else if (type === 'IDAT') idat.push(data);
-    else if (type === 'IEND') break;
+    else if (type === 'IEND') {
+      sawEnd = true;
+      break;
+    }
   }
+  if (!sawIhdr) throw new Error(`${name}: missing IHDR`);
+  if (idat.length === 0) throw new Error(`${name}: missing IDAT`);
+  if (!sawEnd) throw new Error(`${name}: missing IEND (truncated file)`);
+  if (w === 0 || h === 0) throw new Error(`${name}: empty image ${w}x${h}`);
+  if (w * h > MAX_PIXELS) throw new Error(`${name}: ${w}x${h} exceeds ${MAX_PIXELS} pixels`);
   const channels: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
   const ch = channels[ctype];
   if (ch === undefined) throw new Error(`${name}: colour type ${ctype}`);
   if (depth !== 8 && !(depth < 8 && (ctype === 3 || ctype === 0))) {
     throw new Error(`${name}: bit depth ${depth} with colour type ${ctype}`);
   }
-  const raw = inflateSync(Buffer.concat(idat));
-  const bpp = Math.max(1, (ch * depth) >> 3);
+  if (ctype === 3 && palette.length === 0) throw new Error(`${name}: palette image without PLTE`);
   const stride = Math.ceil((w * ch * depth) / 8);
+  const expected = h * (stride + 1);
+  let raw: Buffer;
+  try {
+    raw = inflateSync(Buffer.concat(idat), { maxOutputLength: expected + 1 });
+  } catch (err) {
+    throw new Error(`${name}: bad image data (${(err as Error).message})`, { cause: err });
+  }
+  if (raw.length !== expected) {
+    throw new Error(`${name}: image data is ${raw.length} bytes, expected ${expected}`);
+  }
+  const bpp = Math.max(1, (ch * depth) >> 3);
   const cur = new Uint8Array(stride);
   const prev = new Uint8Array(stride);
   const out = new Uint8Array(w * h * 4);
   let rp = 0;
   for (let y = 0; y < h; y++) {
     const ft = raw[rp++] ?? 0;
+    if (ft > 4) throw new Error(`${name}: filter type ${ft} on row ${y}`);
     for (let i = 0; i < stride; i++) {
       const x = raw[rp++] ?? 0;
       const a = i >= bpp ? (cur[i - bpp] ?? 0) : 0;
@@ -86,6 +117,8 @@ export function decodePng(buf: Uint8Array, name = 'png'): DecodedPng {
         const s = cur[bit >> 3] ?? 0;
         const v = (s >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
         if (ctype === 3) {
+          if (v * 3 + 2 >= palette.length)
+            throw new Error(`${name}: palette index ${v} out of range`);
           r = palette[v * 3] ?? 0;
           g = palette[v * 3 + 1] ?? 0;
           bl = palette[v * 3 + 2] ?? 0;
@@ -95,6 +128,8 @@ export function decodePng(buf: Uint8Array, name = 'png'): DecodedPng {
         }
       } else if (ctype === 3) {
         const v = cur[x] ?? 0;
+        if (v * 3 + 2 >= palette.length)
+          throw new Error(`${name}: palette index ${v} out of range`);
         r = palette[v * 3] ?? 0;
         g = palette[v * 3 + 1] ?? 0;
         bl = palette[v * 3 + 2] ?? 0;

@@ -79,6 +79,8 @@ func test_background_skips_ambient_sounds_but_not_events() -> void:
 	assert_bool(Sfx.play("hit")).is_false()
 	assert_bool(Sfx.play("coin")).is_false()
 	assert_bool(Sfx.play("card_drop")).is_true()
+	assert_bool(Sfx.play("mvp_spawn")).is_false()
+	assert_bool(Sfx.play("mvp_win")).is_false()
 	assert_bool(Sfx.music_paused()).is_true()
 	Sfx.set_background(false)
 	assert_bool(Sfx.play("hit")).is_true()
@@ -141,12 +143,23 @@ func test_audio_window_saves_changes() -> void:
 	var w: AudioSettingsWindow = AudioSettingsWindow.new()
 	w.setup(s, 1.0, func(x: AudioSettings) -> void: applied.append(x))
 	add_child(w)
+	var before: float = AudioSettings.load_from(CFG).get_volume("SFX")
 	var sl: HSlider = w.sliders["SFX"]
 	sl.value = 40
+	sl.value = 45
+	# slider steps apply at once but are not written on every step
+	assert_int(applied.size()).is_equal(2)
+	assert_bool(w.dirty).is_true()
+	assert_float(AudioSettings.load_from(CFG).get_volume("SFX")).is_equal_approx(before, 0.001)
+	sl.drag_ended.emit(true)
+	assert_bool(w.dirty).is_false()
+	assert_float(AudioSettings.load_from(CFG).get_volume("SFX")).is_equal_approx(0.45, 0.001)
 	var idle: CheckBox = w.idle_box
 	idle.button_pressed = true
-	assert_int(applied.size()).is_equal(2)
+	assert_int(applied.size()).is_equal(3)
 	var r: AudioSettings = AudioSettings.load_from(CFG)
-	assert_float(r.get_volume("SFX")).is_equal_approx(0.4, 0.001)
 	assert_bool(r.idle_music).is_true()
+	# a pending step is saved when the window goes away
+	sl.value = 60
 	w.free()
+	assert_float(AudioSettings.load_from(CFG).get_volume("SFX")).is_equal_approx(0.6, 0.001)

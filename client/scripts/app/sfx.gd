@@ -50,6 +50,9 @@ const GAIN_DB: Dictionary = {
 const DEFAULT_GAIN_DB: float = -4.0
 ## Strip sounds that are skipped while the strip is in the background.
 const AMBIENT: Array[String] = ["hit", "crit", "kill", "coin", "drop"]
+## Boss playback jingles: the playback runs on the strip, so they are skipped in the
+## background too (a hidden / covered strip makes no fight sounds).
+const PLAYBACK: Array[String] = ["mvp_spawn", "mvp_win", "mvp_lose"]
 const MUSIC_GAIN_DB: float = -6.0
 const SILENT_DB: float = -60.0
 const FADE_S: float = 1.2
@@ -144,7 +147,7 @@ func apply_settings(s: AudioSettings) -> void:
 
 ## Plays an effect; false when it was skipped (background, rate limit, disabled, unknown).
 func play(sound: String) -> bool:
-	if background and AMBIENT.has(sound):
+	if background and (AMBIENT.has(sound) or PLAYBACK.has(sound)):
 		return false
 	if not throttle.allow(sound, Time.get_ticks_msec()):
 		return false

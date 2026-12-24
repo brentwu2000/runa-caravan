@@ -34,6 +34,19 @@ func test_fps_policy() -> void:
 	assert_int(FpsGovernor.target_fps(false, true, false)).is_equal(5)
 	assert_int(FpsGovernor.target_fps(true, false, false)).is_equal(5)
 	assert_int(FpsGovernor.target_fps(true, true, true)).is_equal(5)
+	# calm strip: idle loops only; routine combat; input / headline moments
+	assert_int(FpsGovernor.target_fps(true, true, false, FpsGovernor.Activity.CALM)).is_equal(6)
+	assert_int(FpsGovernor.target_fps(true, true, false, FpsGovernor.Activity.BURST)).is_equal(12)
+	assert_int(FpsGovernor.target_fps(true, true, false, FpsGovernor.Activity.ACTIVE)).is_equal(30)
+	assert_int(FpsGovernor.target_fps(false, true, false, FpsGovernor.Activity.ACTIVE)).is_equal(5)
+	assert_int(FpsGovernor.target_fps(true, true, true, FpsGovernor.Activity.CALM)).is_equal(5)
+	# the calm loop runs a whole multiple of the idle clock: every idle step lands on a loop
+	assert_int(FpsGovernor.CALM_FPS % roundi(FpsGovernor.IDLE_ANIM_FPS)).is_equal(0)
+	assert_int(FpsGovernor.idle_tick(0)).is_equal(0)
+	assert_int(FpsGovernor.idle_tick(333)).is_equal(0)
+	assert_int(FpsGovernor.idle_tick(334)).is_equal(1)
+	assert_bool(FpsGovernor.is_background(true, false, false)).is_true()
+	assert_bool(FpsGovernor.is_background(true, true, false)).is_false()
 
 
 func test_journal_lists_rarities_high_to_low() -> void:

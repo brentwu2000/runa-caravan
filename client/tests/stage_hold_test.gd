@@ -67,3 +67,42 @@ func test_flip_fx_turns_a_control_over() -> void:
 	assert_float(l.scale.x).is_less(0.6)
 	await await_millis(int(FlipFx.HALF_SEC * 1000) + 120)
 	assert_float(l.scale.x).is_equal_approx(1.0, 0.01)
+
+
+func test_wide_boss_takes_neighbouring_slots() -> void:
+	assert_int(Stage.slot_span(16)).is_equal(1)
+	assert_int(Stage.slot_span(32)).is_equal(1)
+	assert_int(Stage.slot_span(55)).is_equal(2)
+	for id: String in ["hollow_owl", "bark_beetle", "hollow_warden", "fern_sprite"]:
+		stage.play_event({"kind": "spawn", "monsterId": id})
+	await await_millis(700)
+	# sprites (bottom-centred, px 2) must not overlap their neighbours by more than the
+	# allowed overhang
+	var spans: Array[Vector2] = []
+	for id: String in ["hollow_owl", "bark_beetle", "hollow_warden", "fern_sprite"]:
+		for c: Node in stage.get_children():
+			var s: AnimatedSprite2D = c as AnimatedSprite2D
+			if s != null and s.sprite_frames == stage.art.sprite_frames("monster/" + id):
+				var w: float = stage.art.frame_size("monster/" + id).x * 2.0
+				spans.append(Vector2(s.position.x - w / 2.0, s.position.x + w / 2.0))
+	assert_int(spans.size()).is_equal(4)
+	for i: int in range(1, spans.size()):
+		assert_float(spans[i].x - spans[i - 1].y).override_failure_message("monster %d overlaps %d" % [i, i - 1]).is_greater_equal(-2.0 * Stage.SLOT_OVERHANG)
+
+
+func test_idle_frames_follow_the_shared_clock() -> void:
+	stage.set_party(["blade_guard", "arcanist"] as Array[String])
+	stage.play_event({"kind": "spawn", "monsterId": "hollow_owl"})
+	await await_millis(800)
+	# every idle actor shows the frame of the stage's last shared tick
+	var checked: int = 0
+	for c: Node in stage.get_children():
+		var s: AnimatedSprite2D = c as AnimatedSprite2D
+		if s == null or s.animation != &"idle":
+			continue
+		var n: int = s.sprite_frames.get_frame_count("idle")
+		assert_float(s.speed_scale).is_equal(0.0)
+		if n > 1:
+			assert_int(s.frame).is_equal(stage._idle_tick % n)
+			checked += 1
+	assert_int(checked).is_greater_equal(2)

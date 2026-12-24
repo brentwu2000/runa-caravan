@@ -78,14 +78,66 @@ describe('art-map (CC0 sprites)', () => {
       }
       expect(pink / opaque, `${key} pink share`).toBeLessThan(0.02);
     }
+    // red caps: any strongly saturated red hue (not one exact palette entry), and
+    // white dots: near-white pixels touching a red pixel
+    const isRed = (r: number, g: number, b: number): boolean => {
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      if (max < 110 || max - min < 0.45 * max) return false;
+      let hue: number;
+      if (max === r) hue = (60 * (g - b)) / (max - min);
+      else if (max === g) hue = 120 + (60 * (b - r)) / (max - min);
+      else hue = 240 + (60 * (r - g)) / (max - min);
+      hue = (hue + 360) % 360;
+      return hue <= 20 || hue >= 335;
+    };
+    const isWhite = (r: number, g: number, b: number): boolean =>
+      Math.min(r, g, b) >= 200 && Math.max(r, g, b) - Math.min(r, g, b) <= 40;
+    const capStats = (img: {
+      w: number;
+      h: number;
+      px: Uint8Array;
+    }): { red: number; dots: number } => {
+      const at = (x: number, y: number): [number, number, number] | null => {
+        if (x < 0 || y < 0 || x >= img.w || y >= img.h) return null;
+        const o = (y * img.w + x) * 4;
+        if ((img.px[o + 3] ?? 0) === 0) return null;
+        return [img.px[o] ?? 0, img.px[o + 1] ?? 0, img.px[o + 2] ?? 0];
+      };
+      const red = (x: number, y: number): boolean => {
+        const c = at(x, y);
+        return c !== null && isRed(...c);
+      };
+      let reds = 0;
+      let opaque = 0;
+      let dots = 0;
+      for (let y = 0; y < img.h; y++) {
+        for (let x = 0; x < img.w; x++) {
+          const c = at(x, y);
+          if (c === null) continue;
+          opaque++;
+          if (isRed(...c)) reds++;
+          else if (
+            isWhite(...c) &&
+            (red(x - 1, y) || red(x + 1, y) || red(x, y - 1) || red(x, y + 1))
+          )
+            dots++;
+        }
+      }
+      return { red: opaque === 0 ? 0 : reds / opaque, dots };
+    };
     for (const key of ['monster/toxic_parasol', 'monster/spore_puff', 'monster/mushroom_elder']) {
       const e = art.map.sprites[key];
       if (e === undefined) throw new Error(`${key} unmapped`);
-      const { img } = compose(key, e, art.load);
-      for (let i = 0; i < img.px.length; i += 4) {
-        const red = img.px[i] === 0xe0 && img.px[i + 1] === 0x39 && img.px[i + 2] === 0x4c;
-        expect(red && (img.px[i + 3] ?? 0) > 0, `${key} keeps the source red cap`).toBe(false);
+      if (key === 'monster/mushroom_elder') {
+        // the check itself must catch the untouched red-capped source sheet
+        const raw = capStats(compose(key, { ...e, ops: [] }, art.load).img);
+        expect(raw.red, `${key} source cap is detected as red`).toBeGreaterThan(0.1);
+        expect(raw.dots, `${key} source white dots are detected`).toBeGreaterThan(0);
       }
+      const out = capStats(compose(key, e, art.load).img);
+      expect(out.red, `${key} red share`).toBeLessThan(0.02);
+      expect(out.dots, `${key} white dots on a red cap`).toBe(0);
     }
   });
 

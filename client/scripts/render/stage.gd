@@ -28,6 +28,9 @@ const BANNER_FADE_MS: int = 800
 ## The MVP result banner appears this long after the script's last event.
 const MVP_END_DELAY_MS: int = 400
 const SCRIPT_WINDOW_MS: int = 30000
+## Monster slot width and the overhang a sprite may have past it (texels, before px scale).
+const SLOT_W: int = 26
+const SLOT_OVERHANG: int = 6
 
 var art: ArtLibrary
 var data: ClientData
@@ -38,10 +41,12 @@ var lane: Rect2 = Rect2(0, 0, 640, 96)
 var px: float = 2.0
 
 var _party: Array[AnimatedSprite2D] = []
-## Alive monsters: {"id", "node", "slot", "born"}.
+## Alive monsters: {"id", "node", "slot", "span", "born"} (slots slot .. slot + span - 1).
 var _monsters: Array[Dictionary] = []
 var _last_death_pos: Dictionary = {}
 var _swing: int = 0
+## Last shared idle-clock tick the idle frames were set for.
+var _idle_tick: int = -1
 ## MVP playback: settle scripts are skipped until this local time (ms).
 var _exclusive_until: int = 0
 var _mvp_id: String = ""
@@ -67,7 +72,7 @@ func set_party(class_ids: Array[String]) -> void:
 		m.queue_free()
 	_party.clear()
 	for id: String in class_ids:
-		var s: AnimatedSprite2D = _make_actor("class/%s" % id, 2.5)
+		var s: AnimatedSprite2D = _make_actor("class/%s" % id, FpsGovernor.IDLE_ANIM_FPS)
 		add_child(s)
 		_party.append(s)
 	_layout_party()
@@ -136,6 +141,10 @@ func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_msec()
 	if paused:
 		return
+	var tick: int = FpsGovernor.idle_tick(now)
+	if tick != _idle_tick:
+		_idle_tick = tick
+		_step_idle_all(tick)
 	for ev: Dictionary in queue.pop_due(now):
 		play_event(ev)
 	for i: int in range(_monsters.size() - 1, -1, -1):
@@ -164,7 +173,7 @@ func play_event(ev: Dictionary) -> void:
 		"death":
 			var d: AnimatedSprite2D = _member(Js.i(ev, "member"))
 			if d != null:
-				d.play("down")
+				_play_once(d, "down")
 				get_tree().create_timer(2.0).timeout.connect(_play_idle.bind(d))
 		"bossHp":
 			_show_boss_bar(Js.f(ev, "hpPct"))
@@ -209,39 +218,56 @@ func _party_front_x() -> float:
 
 func _slot_x(slot: int) -> float:
 	var first: float = _party_front_x() + 34 * px
-	return first + slot * 26 * px
+	return first + slot * SLOT_W * px
 
 
 func _max_slots() -> int:
-	return clampi(int((lane.end.x - _party_front_x() - 40 * px) / (26 * px)), 1, 8)
+	return clampi(int((lane.end.x - _party_front_x() - 40 * px) / (SLOT_W * px)), 1, 8)
 
 
 func _spawn(monster_id: String) -> Dictionary:
-	var used: Array[int] = []
-	for mon: Dictionary in _monsters:
-		used.append(Js.i(mon, "slot"))
-	var slot: int = 0
-	while used.has(slot):
-		slot += 1
-	if slot >= _max_slots():
+	# a wide sprite (a boss) takes as many neighbouring slots as it needs, so it never
+	# stands on top of the monsters beside it
+	var span: int = slot_span(art.frame_size("monster/%s" % monster_id).x)
+	var slot: int = _free_slot(span)
+	while slot < 0 and not _monsters.is_empty():
 		_despawn(0, false)
-		slot = 0
-		used.clear()
-		for mon: Dictionary in _monsters:
-			used.append(Js.i(mon, "slot"))
-		while used.has(slot):
-			slot += 1
-	var node: AnimatedSprite2D = _make_actor("monster/%s" % monster_id, 3.0)
-	var target: Vector2 = Vector2(_slot_x(slot), lane.end.y - 2).round()
+		slot = _free_slot(span)
+	slot = maxi(0, slot)
+	var node: AnimatedSprite2D = _make_actor("monster/%s" % monster_id, FpsGovernor.IDLE_ANIM_FPS)
+	var target: Vector2 = Vector2(_slot_x(slot) + (span - 1) * SLOT_W * 0.5 * px, lane.end.y - 2).round()
 	node.position = Vector2(minf(lane.end.x - 8, target.x + 40 * px), target.y).round()
 	node.modulate = Color(1, 1, 1, 0)
 	add_child(node)
 	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(node, "position", target, 0.7)
+	tw.tween_property(node, "position", target, 0.5)
 	tw.tween_property(node, "modulate:a", 1.0, 0.3)
-	var mon: Dictionary = {"id": monster_id, "node": node, "slot": slot, "born": Time.get_ticks_msec()}
+	var mon: Dictionary = {"id": monster_id, "node": node, "slot": slot, "span": span, "born": Time.get_ticks_msec()}
 	_monsters.append(mon)
 	return mon
+
+
+## Slots a sprite `frame_w` texels wide needs (one slot is SLOT_W texels; sprites may
+## overhang a slot by SLOT_OVERHANG on each side, as the 16-24 px monsters do).
+static func slot_span(frame_w: int) -> int:
+	return maxi(1, ceili((frame_w - SLOT_OVERHANG) / float(SLOT_W)))
+
+
+## First slot of a free run of `span` slots, or -1 when the lane has none.
+func _free_slot(span: int) -> int:
+	var used: Dictionary = {}
+	for mon: Dictionary in _monsters:
+		for k: int in maxi(1, Js.i(mon, "span", 1)):
+			used[Js.i(mon, "slot") + k] = true
+	for first: int in range(0, _max_slots() - span + 1):
+		var ok: bool = true
+		for k: int in span:
+			if used.has(first + k):
+				ok = false
+				break
+		if ok:
+			return first
+	return -1
 
 
 func _find(monster_id: String) -> int:
@@ -261,7 +287,7 @@ func _kill(monster_id: String) -> void:
 	var attacker: AnimatedSprite2D = _member(_swing % maxi(1, _party.size()))
 	_swing += 1
 	if attacker != null:
-		attacker.play("attack")
+		_play_once(attacker, "attack")
 		get_tree().create_timer(0.3).timeout.connect(_play_idle.bind(attacker))
 	var hit_pos: Vector2 = node.position + Vector2(0, -art.frame_size("monster/%s" % monster_id).y * px * 0.5)
 	_spark(hit_pos)
@@ -269,7 +295,7 @@ func _kill(monster_id: String) -> void:
 	# decorative number only: the kill itself was decided by the server
 	var shown: int = maxi(1, level) * randi_range(9, 15)
 	_float_text(hit_pos + Vector2(randf_range(-6, 6), -8), str(shown), Color.WHITE, 12)
-	node.play("hurt")
+	_play_once(node, "hurt")
 	_last_death_pos[monster_id] = node.position
 	_despawn(idx, true)
 
@@ -280,8 +306,8 @@ func _despawn(idx: int, killed: bool) -> void:
 	var node: AnimatedSprite2D = mon["node"]
 	var tw: Tween = create_tween()
 	if killed:
-		tw.tween_interval(0.15)
-		tw.tween_property(node, "modulate", Color(1, 0.4, 0.4, 0), 0.45)
+		tw.tween_interval(0.1)
+		tw.tween_property(node, "modulate", Color(1, 0.4, 0.4, 0), 0.35)
 	else:
 		tw.tween_property(node, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(node.queue_free)
@@ -293,16 +319,39 @@ func _member(i: int) -> AnimatedSprite2D:
 	return _party[i]
 
 
-## Idle loops share one clock, so all actors change frame on the same tick: an idle strip
-## then asks for a redraw a few times a second instead of once per actor per frame.
+## Idle loops do not run on their own: every actor's idle frame is set from one shared
+## clock (FpsGovernor.idle_tick, in _process), so an idle strip redraws exactly once per
+## tick, on the same frame as the HUD's countdown and the guide pulse, however many actors
+## stand on it and whenever they arrived.
 func _play_idle(s: AnimatedSprite2D) -> void:
 	if not is_instance_valid(s):
 		return
 	s.play("idle")
+	s.speed_scale = 0.0
+	_step_idle(s, FpsGovernor.idle_tick(Time.get_ticks_msec()))
+
+
+## A one-shot animation (attack, hurt, down) plays at its own speed.
+func _play_once(s: AnimatedSprite2D, anim: String) -> void:
+	s.speed_scale = 1.0
+	s.play(anim)
+
+
+func _step_idle(s: AnimatedSprite2D, tick: int) -> void:
+	if s.animation != &"idle":
+		return
 	var n: int = s.sprite_frames.get_frame_count("idle")
-	var t: float = Time.get_ticks_msec() / 1000.0 * s.sprite_frames.get_animation_speed("idle")
-	if n > 0:
-		s.set_frame_and_progress(int(t) % n, t - floorf(t))
+	if n > 1:
+		s.frame = tick % n
+
+
+func _step_idle_all(tick: int) -> void:
+	for m: AnimatedSprite2D in _party:
+		_step_idle(m, tick)
+	for mon: Dictionary in _monsters:
+		var node: AnimatedSprite2D = mon["node"]
+		if is_instance_valid(node):
+			_step_idle(node, tick)
 
 
 func _focus_pos() -> Vector2:
@@ -327,7 +376,7 @@ func _hit_boss(idx: int) -> void:
 	var attacker: AnimatedSprite2D = _member(_swing % maxi(1, _party.size()))
 	_swing += 1
 	if attacker != null:
-		attacker.play("attack")
+		_play_once(attacker, "attack")
 		get_tree().create_timer(0.3).timeout.connect(_play_idle.bind(attacker))
 	_spark(node.position + Vector2(randf_range(-8, 8), -art.frame_size("monster/%s" % _mvp_id).y * px * 0.5))
 	_monsters[idx]["born"] = Time.get_ticks_msec()
@@ -374,12 +423,16 @@ func _show_banner(text: String, color: Color) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	_banner = l
-	var tw: Tween = create_tween()
-	# runs even while the strip is held (panel open): a banner never freezes on screen
-	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_interval(BANNER_MS / 1000.0)
-	tw.tween_property(l, "modulate:a", 0.0, BANNER_FADE_MS / 1000.0)
-	tw.tween_callback(l.queue_free)
+	# a still banner waits on a timer, not a tween (a running tween keeps the frame rate
+	# up: FpsGovernor); both run while the strip is held (panel open): a banner never
+	# freezes on screen
+	get_tree().create_timer(BANNER_MS / 1000.0).timeout.connect(func() -> void:
+		if not is_instance_valid(l):
+			return
+		var tw: Tween = create_tween()
+		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_property(l, "modulate:a", 0.0, BANNER_FADE_MS / 1000.0)
+		tw.tween_callback(l.queue_free))
 
 
 # ------------------------------------------------------------------ effects
@@ -412,9 +465,17 @@ func _beam(monster_id: String, rarity: String, action: String) -> void:
 	var hold: float = 0.8 + 0.4 * rank
 	var tw: Tween = create_tween()
 	tw.tween_property(b, "modulate:a", alpha, 0.15)
-	tw.tween_interval(hold)
-	tw.tween_property(b, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(b.queue_free)
+	# the beam stands still while it holds: a timer, not a tween interval (FpsGovernor)
+	tw.tween_callback(func() -> void: get_tree().create_timer(hold, false).timeout.connect(_fade_out.bind(b, 0.4)))
+
+
+## Fades a still effect out and frees it (no-op when it is already gone).
+func _fade_out(node: CanvasItem, seconds: float) -> void:
+	if not is_instance_valid(node) or not is_inside_tree():
+		return
+	var tw: Tween = create_tween()
+	tw.tween_property(node, "modulate:a", 0.0, seconds)
+	tw.tween_callback(node.queue_free)
 
 
 func _card(monster_id: String) -> void:
@@ -466,6 +527,7 @@ func _float_text(pos: Vector2, text: String, color: Color, size: int) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y - 14, 0.9)
-	tw.tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.4)
+	# short and snappy: every running tween keeps the strip at its burst frame rate
+	tw.tween_property(l, "position:y", l.position.y - 14, 0.7)
+	tw.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.3)
 	tw.chain().tween_callback(l.queue_free)

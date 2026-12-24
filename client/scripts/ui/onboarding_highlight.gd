@@ -2,20 +2,20 @@ class_name OnboardingHighlight
 extends Control
 ## A pulsing frame around the controls (and panel tab titles) the current guide step
 ## points at (M13). A full-rect overlay that ignores the mouse. It does not redraw every
-## frame (low-processor mode): only when a target rect moves, or at the 4 Hz pulse.
+## frame (low-processor mode): only when a target rect moves, or when the pulse steps.
+## The pulse steps on the strip's shared idle clock (FpsGovernor.IDLE_ANIM_FPS, aligned
+## to whole ticks), so its redraws fall on the same frames as the sprites' idle loops.
 
 const COLOR: Color = Color("ffd24a")
 const PAD: float = 3.0
 const PULSE_MS: float = 900.0
-## Pulse redraw period (4 Hz).
-const TICK_SEC: float = 0.25
 
 var targets: Array[Control] = []
 ## Tab titles to frame: indices of `tabs`.
 var tab_indices: Array[int] = []
 var tabs: TabContainer = null
 var _drawn: Array[Rect2] = []
-var _tick: float = 0.0
+var _tick_index: int = -1
 
 
 func _ready() -> void:
@@ -36,16 +36,17 @@ func clear() -> void:
 	set_targets([])
 
 
-func _process(delta: float) -> void:
-	if visible and needs_redraw(delta):
+func _process(_delta: float) -> void:
+	if visible and needs_redraw(Time.get_ticks_msec()):
 		queue_redraw()
 
 
-## Whether `delta` more seconds call for a redraw: the pulse tick or a moved target.
-func needs_redraw(delta: float) -> bool:
-	_tick += delta
-	if _tick >= TICK_SEC or rects() != _drawn:
-		_tick = 0.0
+## Whether the frame at local time `now_ms` calls for a redraw: a new pulse step on the
+## shared idle clock, or a moved target.
+func needs_redraw(now_ms: int) -> bool:
+	var k: int = FpsGovernor.idle_tick(now_ms)
+	if k != _tick_index or rects() != _drawn:
+		_tick_index = k
 		return true
 	return false
 

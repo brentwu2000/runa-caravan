@@ -107,6 +107,7 @@ VPS 開好後照 `docs/ops/DEPLOY_VPS.md` 第 6 節重跑一次。
 | 修正後面板開著 | CPU 15.8% → 2.8% 單核（面板開著時 strip 停止動畫） | DECISIONS 2026-12-23 |
 | 修正後 strip 記憶體 | 約 210–226 MB；空白的 Godot 置頂視窗本身就有約 144 MB | DECISIONS 2026-12-23 |
 | 最終回歸：只開 strip | CPU 1.7% 單核；footprint 248 MB（峰值 420）。**更正（2026-12-24）**：視窗可見時重測 HEAD 為 5.9%，1.7% 推測是被遮住降到 5 FPS 時量的（未驗證）；約 3.4 個百分點是重繪 | playtest `-final`、M14 重測 |
+| M14 之後：只開 strip（三檔 FPS） | CPU 1.4–1.9% 單核（同條件改前 3.6–6.6%）；footprint 218–219 MB | 2026-12-24 實測 + 獨立驗證 |
 | 最終回歸：面板開著 | CPU 1.2% 單核；footprint 267 MB | 同上 |
 
 結論：閒置 CPU 已符合 < 2%。macOS 上記憶體達不到 < 200 MB（footprint 248–267 MB；空白的 Godot 無邊框置頂視窗在 macOS 就約 144 MB）。決定以 Windows 的數字為準，**Windows 尚未量測**。

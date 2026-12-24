@@ -80,10 +80,22 @@ func _fresh(map_id: String) -> Stage:
 	holder.add_child(stage)
 	stage.configure(lane, 2.0)
 	stage.set_party(PARTY)
+	# map name and id on two lines inside the 160 px handle area (never past the edge)
 	var name_label: Label = Label.new()
-	name_label.text = "%s（%s）" % [data.name_of("maps", map_id), map_id]
-	name_label.position = Vector2(W - 156, 8)
+	name_label.text = data.name_of("maps", map_id)
+	name_label.add_theme_font_size_override("font_size", 13)
+	name_label.position = Vector2(W - 156, 10)
+	name_label.size = Vector2(152, 20)
+	name_label.clip_text = true
 	holder.add_child(name_label)
+	var id_label: Label = Label.new()
+	id_label.text = map_id
+	id_label.add_theme_font_size_override("font_size", 10)
+	id_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
+	id_label.position = Vector2(W - 156, 32)
+	id_label.size = Vector2(152, 16)
+	id_label.clip_text = true
+	holder.add_child(id_label)
 	return stage
 
 
@@ -126,7 +138,7 @@ func _gallery() -> void:
 		holder.queue_free()
 	var monsters: Array[Dictionary] = data.rows("monsters")
 	var cols: int = 14
-	var cell: Vector2 = Vector2(90, 150)
+	var cell: Vector2 = Vector2(92, 200)
 	var rows: int = ceili((monsters.size() + PARTY.size() + 4) / float(cols))
 	root.size = Vector2i(roundi(cols * cell.x), roundi(rows * cell.y))
 	holder = Control.new()
@@ -153,18 +165,22 @@ func _gallery() -> void:
 			t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			t.size = Vector2(sz)
 			t.scale = Vector2(2, 2) if sz.x <= 40 else Vector2(1, 1)
-			t.position = origin + Vector2(4, 4 + j * 64)
+			t.position = origin + Vector2(4, 14 + j * 84)
 			holder.add_child(t)
+		# a long id wraps onto a second line inside its own cell
 		var l: Label = Label.new()
 		l.text = key.get_slice("/", 1)
 		l.add_theme_font_size_override("font_size", 9)
-		l.position = origin + Vector2(2, cell.y - 18)
+		l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		l.max_lines_visible = 2
+		l.size = Vector2(cell.x - 4, 26)
+		l.position = origin + Vector2(2, cell.y - 28)
 		holder.add_child(l)
 		var src: Label = Label.new()
 		src.text = "CC0" if Js.s(art.entry(key), "source") == "cc0" else "佔位"
 		src.add_theme_font_size_override("font_size", 9)
 		src.add_theme_color_override("font_color", Color("8fdc6a") if src.text == "CC0" else Color("ffb347"))
-		src.position = origin + Vector2(60, cell.y - 30)
+		src.position = origin + Vector2(cell.x - 26, 2)
 		holder.add_child(src)
 	await _wait(0.3)
 	await _capture("gallery")

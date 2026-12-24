@@ -1,0 +1,27 @@
+extends GdUnitTestSuite
+## WindowTracker: a popup menu nested under a MenuButton counts as an open window.
+
+
+func test_nested_popup_counts_as_open() -> void:
+	var host: Control = auto_free(Control.new())
+	var t: WindowTracker = WindowTracker.new()
+	t.watch(get_tree(), host)
+	add_child(host)
+	var mb: MenuButton = MenuButton.new()
+	host.add_child(mb)
+	var p: PopupMenu = mb.get_popup()
+	p.add_item("x")
+	assert_bool(t.windows.has(p)).is_true()
+	assert_bool(t.has_open()).is_false()
+	p.popup(Rect2i(0, 0, 50, 30))
+	assert_bool(t.has_open()).is_true()
+	p.hide()
+	assert_bool(t.has_open()).is_false()
+	# a window added later, anywhere in the tree, is picked up too
+	var w: Window = Window.new()
+	w.visible = false
+	add_child(w)
+	assert_bool(t.windows.has(w)).is_true()
+	var n: int = t.windows.size()
+	w.free()
+	assert_int(t.windows.size()).is_equal(n - 1)

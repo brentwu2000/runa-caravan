@@ -242,3 +242,6 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-24 | 閒置音樂預設關、戰鬥音樂預設開；主 80% / 音效 60% / 音樂 35%，設定存 user://audio.cfg；背景（5 FPS）時暫停音樂、靜音環境音效 | 常駐工作列的遊戲 |
 | 2026-12-24 | GDD 12 規定 MVP 出現不出聲，所以 mvp_spawn 改在挑戰演出開始時播 | 符合 GDD |
 | 2026-12-24 | 出處記在 client/assets/art/CREDITS.md 與 client/assets/audio/CREDITS.md，client/assets/CREDITS.md 為總索引 | 對應 CLAUDE.md 規則 2 的路徑 |
+| 2026-12-24 | strip 畫面更新分三檔：CALM 6 / BURST 12（戰鬥補間）/ ACTIVE 30（滑鼠在上、任何可見視窗含 PopupMenu 與 tooltip、MVP 演出、閃光、跑馬燈），被遮住時 5；待機動畫、引導脈動、MVP 倒數共用 3 Hz 時鐘；WindowTracker 追蹤整棵樹的視窗 | macOS 每次重繪約 3 ms，這樣閒置 CPU 才能壓到 2% 以下（實測 1.4–1.9%，改前 3.6–6.6%）；CALM 時第一個滑鼠事件最多延遲約 170 ms |
+| 2026-12-24 | 寬怪物依精靈寬度佔用多個欄位 | 避免 Boss 壓到旁邊的怪物 |
+| 2026-12-24 | 音效設定在放開滑桿、停 0.6 秒或關窗時才寫檔 | 避免拖動時每格寫檔 |

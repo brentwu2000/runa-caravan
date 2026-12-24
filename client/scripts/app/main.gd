@@ -61,6 +61,19 @@ var _capture_path: String = ""
 var _capture_times: Array[int] = []
 var _capture_index: int = 0
 var _fps: int = 0
+## `--perf-log`: every PERF_LOG_MS print loop iterations / drawn frames / fps (dev runs).
+var _perf_log: bool = false
+## The mouse is over the strip / mini window (input answers at full rate).
+var _hovered: bool = false
+## OS windows under the strip (popups, tooltips, panel...).
+var _windows: WindowTracker = WindowTracker.new()
+var _perf_at_ms: int = 0
+var _perf_frames: int = 0
+var _perf_drawn: int = 0
+const PERF_LOG_MS: int = 10000
+var _perf_busy_s: float = 0.0
+var _perf_busy_draws: int = 0
+var _perf_last_drawn: int = 0
 var _open_panel_on_me: bool = false
 var _acceptance: String = ""
 var _open_audio: bool = false
@@ -82,7 +95,7 @@ var _toast_until_ms: int = 0
 const TOAST_MS: int = 8000
 var _hud_box: StyleBoxFlat
 var _session_state: SessionMachine.State = SessionMachine.State.STOPPED
-var _mvp_tick: float = 0.0
+var _mvp_tick: int = -1
 ## A failed MVP challenge's message stays on the MVP line until this local monotonic ms.
 var _mvp_error_until_ms: int = 0
 const MVP_ERROR_SHOW_MS: int = 5000
@@ -117,6 +130,7 @@ const MVP_CARD_SHOT_MS: int = 1200
 ## not show through it.
 const TOAST_BG: Color = Color(0.06, 0.05, 0.1, 1.0)
 const TOAST_OK: Color = Color("8fdc6a")
+const MVP_LABEL_COLOR: Color = Color("ffd24a")
 const TOAST_WARN: Color = Color("ffb35c")
 const TOAST_ERROR: Color = Color("ff7a6b")
 ## The stage's MVP result banner is gone by script end + this (stage.gd timings); the
@@ -132,6 +146,11 @@ func _ready() -> void:
 	get_viewport().transparent_bg = true
 	OS.low_processor_usage_mode = true
 	_parse_args()
+	get_window().mouse_entered.connect(_on_mouse_entered)
+	get_window().mouse_exited.connect(func() -> void: _hovered = false)
+	# every OS window below the strip (popup menus, tooltips, panel, journal, dialogs),
+	# wherever it sits in the tree: an open one runs the loop at full rate (_activity)
+	_windows.watch(get_tree(), get_tree().root, get_window())
 	_build()
 	_build_tray()
 	_apply_mode()
@@ -198,6 +217,8 @@ func _parse_args() -> void:
 			_open_panel_on_me = true
 		elif arg == "--open-audio":
 			_open_audio = true
+		elif arg == "--perf-log":
+			_perf_log = true
 		elif arg.begins_with("--acceptance="):
 			_acceptance = arg.trim_prefix("--acceptance=")
 		elif arg.begins_with("--capture-after="):
@@ -877,11 +898,15 @@ func _on_play_guild_boss(attack: Dictionary) -> void:
 ## A boss playback's audio: the spawn alert now, the fight music for the playback, and
 ## the result jingle when the stage's result banner comes up (never earlier: the outcome
 ## is revealed by the playback, GDD 10).
+## A strip in the background (hidden, covered, paused) plays none of these: Sfx skips the
+## jingles there, and the end sound is checked again when it falls due.
 func _fight_audio(window_ms: int, end_sound: String) -> void:
 	Sfx.play("mvp_spawn")
 	var banner_ms: int = window_ms - STAGE_RESULT_MS + Stage.MVP_END_DELAY_MS
 	Sfx.fight_for(banner_ms)
-	get_tree().create_timer(maxi(0, banner_ms) / 1000.0).timeout.connect(func() -> void: Sfx.play(end_sound))
+	get_tree().create_timer(maxi(0, banner_ms) / 1000.0).timeout.connect(func() -> void:
+		if not Sfx.background:
+			Sfx.play(end_sound))
 
 
 ## Strip notices wait until a playback's script and result banner have ended; a later
@@ -934,9 +959,13 @@ func _update_mvp_row() -> void:
 		# keep the challenge error readable; the button may be pressed again
 		_mvp_btn.disabled = not Js.b(ev, "canChallenge")
 		return
-	_mvp_label.add_theme_color_override("font_color", Color("ffd24a"))
+	# only touch what changed: a theme override set every tick redraws the strip twice a second
+	if _mvp_label.get_theme_color("font_color") != MVP_LABEL_COLOR:
+		_mvp_label.add_theme_color_override("font_color", MVP_LABEL_COLOR)
 	_mvp_label.text = "MVP %s%s" % [MvpModel.countdown(ev, online.server_ms()), " 已挑戰" if done else ""]
-	_mvp_label.tooltip_text = "「%s」出現在「%s」" % [online.mvp.monster(Js.s(ev, "mvpId")), online.mvp.map_name(Js.s(ev, "mapId"))]
+	var tip: String = "「%s」出現在「%s」" % [online.mvp.monster(Js.s(ev, "mvpId")), online.mvp.map_name(Js.s(ev, "mapId"))]
+	if _mvp_label.tooltip_text != tip:
+		_mvp_label.tooltip_text = tip
 	_mvp_btn.visible = not done
 	_mvp_btn.disabled = not Js.b(ev, "canChallenge")
 
@@ -1007,23 +1036,76 @@ func _update_marquee() -> void:
 
 func _process(delta: float) -> void:
 	var w: Window = get_window()
-	var target: int = FpsGovernor.target_fps(w.can_draw(), w.visible, paused)
+	var activity: FpsGovernor.Activity = _activity()
+	var target: int = FpsGovernor.target_fps(w.can_draw(), w.visible, paused, activity)
+	if _perf_log:
+		_perf_note(delta, activity)
 	if target != _fps:
 		_fps = target
 		Engine.max_fps = target
-		Sfx.set_background(target == FpsGovernor.BACKGROUND_FPS)
+	Sfx.set_background(FpsGovernor.is_background(w.can_draw(), w.visible, paused))
 	_stage.set_held(_panel != null and is_instance_valid(_panel))
 	if online != null:
 		_update_marquee()
 		_pump_toasts()
-		_mvp_tick += delta
-		if _mvp_tick >= 0.5:
-			_mvp_tick = 0.0
+		# the countdown changes on the shared idle tick, i.e. on a frame the idle loops
+		# redraw anyway (never a redraw of its own)
+		var tick: int = FpsGovernor.idle_tick(Time.get_ticks_msec())
+		if tick != _mvp_tick:
+			_mvp_tick = tick
 			_update_mvp_row()
+	if _perf_log:
+		_log_perf()
 	if not _capture_path.is_empty() and _capture_index < _capture_times.size() \
 			and Time.get_ticks_msec() >= _capture_times[_capture_index]:
 		_capture_index += 1
 		_capture()
+
+
+## How much is moving on the strip right now (FpsGovernor.Activity): input and headline
+## moments (mouse over the window, an open UI window such as the panel / journal / audio
+## settings / a popup menu, an MVP or guild boss playback, the gold flash, the marquee)
+## run at full rate; any other running tween (combat decoration) is a burst.
+func _activity() -> FpsGovernor.Activity:
+	if _hovered or _marquee_clip.visible or _stage.is_playing_mvp() \
+			or (_flash_tween != null and _flash_tween.is_running()) or _windows.has_open():
+		return FpsGovernor.Activity.ACTIVE
+	if not get_tree().get_processed_tweens().is_empty():
+		return FpsGovernor.Activity.BURST
+	return FpsGovernor.Activity.CALM
+
+
+## The OS reports the pointer over the strip: answer at full rate from this frame on
+## (the calm loop would otherwise wait for the next poll to notice).
+func _on_mouse_entered() -> void:
+	_hovered = true
+	if _fps != FpsGovernor.ACTIVE_FPS and not FpsGovernor.is_background(get_window().can_draw(), get_window().visible, paused):
+		_fps = FpsGovernor.ACTIVE_FPS
+		Engine.max_fps = _fps
+
+
+func _perf_note(delta: float, activity: FpsGovernor.Activity) -> void:
+	var d: int = Engine.get_frames_drawn()
+	if activity != FpsGovernor.Activity.CALM:
+		_perf_busy_s += delta
+		_perf_busy_draws += d - _perf_last_drawn
+	_perf_last_drawn = d
+
+
+func _log_perf() -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _perf_at_ms < PERF_LOG_MS:
+		return
+	var frames: int = Engine.get_process_frames()
+	var drawn: int = Engine.get_frames_drawn()
+	if _perf_at_ms > 0:
+		var sec: float = (now - _perf_at_ms) / 1000.0
+		print("perf: %.1f loops/s %.1f draws/s (%.1f in bursts) busy=%d%% fps_cap=%d" % [(frames - _perf_frames) / sec, (drawn - _perf_drawn) / sec, _perf_busy_draws / sec, roundi(_perf_busy_s * 100.0 / sec), Engine.max_fps])
+	_perf_busy_s = 0.0
+	_perf_busy_draws = 0
+	_perf_at_ms = now
+	_perf_frames = frames
+	_perf_drawn = drawn
 
 
 func _capture() -> void:
