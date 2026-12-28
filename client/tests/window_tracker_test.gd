@@ -47,3 +47,60 @@ func test_passive_card_counts_only_when_hovered_or_focused() -> void:
 	card.set_meta(WindowTracker.HOVER_META, false)
 	assert_bool(t.has_open()).is_false()
 	card.free()
+
+
+## The offline journal pops up on its own at launch: left unread it does not hold the strip
+## at the full frame rate; the pointer over it does.
+func test_journal_is_passive_until_hovered() -> void:
+	var host: Control = auto_free(Control.new())
+	var t: WindowTracker = WindowTracker.new()
+	t.watch(get_tree(), host)
+	add_child(host)
+	var j: JournalWindow = JournalWindow.new()
+	j.visible = false
+	host.add_child(j)
+	j.show_summary({}, ClientData.new(), 1.0)
+	j.unfocusable = true  # headless: no OS focus to hand around
+	j.show()
+	assert_bool(j.get_meta(WindowTracker.PASSIVE_META, false)).is_true()
+	assert_bool(t.has_open()).is_false()
+	j.mouse_entered.emit()
+	assert_bool(t.has_open()).is_true()
+	j.mouse_exited.emit()
+	assert_bool(t.has_open()).is_false()
+	j.free()
+
+
+## Menus, dialogs and the panel answer input: they stay active whenever they show.
+func test_dialog_is_not_passive() -> void:
+	var host: Control = auto_free(Control.new())
+	var t: WindowTracker = WindowTracker.new()
+	t.watch(get_tree(), host)
+	add_child(host)
+	var d: ConfirmationDialog = ConfirmationDialog.new()
+	host.add_child(d)
+	d.popup_centered()
+	assert_bool(WindowTracker.is_idle_passive(d)).is_false()
+	assert_bool(t.has_open()).is_true()
+	d.free()
+
+
+## Focus the OS hands over on its own (launch, show) is not use: a passive window counts
+## through its focus only after a key or button press in it, and forgets it on focus loss.
+func test_passive_focus_counts_only_after_input() -> void:
+	var w: Window = auto_free(Window.new())
+	WindowTracker.make_passive(w)
+	assert_bool(w.get_meta(WindowTracker.INPUT_META, false)).is_false()
+	var move: InputEventMouseMotion = InputEventMouseMotion.new()
+	w.window_input.emit(move)
+	assert_bool(w.get_meta(WindowTracker.INPUT_META, false)).is_false()
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = true
+	w.window_input.emit(key)
+	assert_bool(w.get_meta(WindowTracker.INPUT_META, false)).is_true()
+	w.focus_exited.emit()
+	assert_bool(w.get_meta(WindowTracker.INPUT_META, false)).is_false()
+	# without the focus a past press does not count
+	w.set_meta(WindowTracker.INPUT_META, true)
+	assert_bool(WindowTracker.is_idle_passive(w)).is_true()

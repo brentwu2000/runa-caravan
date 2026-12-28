@@ -15,6 +15,9 @@ func show_summary(summary: Dictionary, names: ClientData, ui_scale: float, party
 	transient = false
 	wrap_controls = false
 	close_requested.connect(queue_free)
+	# it pops up on its own at launch and can sit there unread: only the pointer over it or
+	# its focus asks for the full frame rate (WindowTracker)
+	WindowTracker.make_passive(self)
 	var bg: PanelContainer = PanelContainer.new()
 	bg.add_theme_stylebox_override("panel", UiTheme.frame_box(-4))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)

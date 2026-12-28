@@ -1120,6 +1120,15 @@ func _perf_note(delta: float, activity: FpsGovernor.Activity) -> void:
 	_perf_last_drawn = d
 
 
+## Titles of the OS windows showing besides the strip (perf log only).
+func _visible_window_names() -> Array[String]:
+	var out: Array[String] = []
+	for win: Window in _windows.windows:
+		if is_instance_valid(win) and win.visible:
+			out.append(win.name if win.title.is_empty() else win.title)
+	return out
+
+
 func _log_perf() -> void:
 	var now: int = Time.get_ticks_msec()
 	if now - _perf_at_ms < PERF_LOG_MS:
@@ -1128,7 +1137,7 @@ func _log_perf() -> void:
 	var drawn: int = Engine.get_frames_drawn()
 	if _perf_at_ms > 0:
 		var sec: float = (now - _perf_at_ms) / 1000.0
-		print("perf: %.1f loops/s %.1f draws/s (%.1f in bursts) busy=%d%% fps_cap=%d active=%s" % [(frames - _perf_frames) / sec, (drawn - _perf_drawn) / sec, _perf_busy_draws / sec, roundi(_perf_busy_s * 100.0 / sec), Engine.max_fps, JSON.stringify(_perf_reasons)])
+		print("perf: %.1f loops/s %.1f draws/s (%.1f in bursts) busy=%d%% fps_cap=%d active=%s windows=%s" % [(frames - _perf_frames) / sec, (drawn - _perf_drawn) / sec, _perf_busy_draws / sec, roundi(_perf_busy_s * 100.0 / sec), Engine.max_fps, JSON.stringify(_perf_reasons), JSON.stringify(_visible_window_names())])
 	_perf_reasons = {}
 	_perf_busy_s = 0.0
 	_perf_busy_draws = 0

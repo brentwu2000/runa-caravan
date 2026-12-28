@@ -5,11 +5,15 @@ extends RefCounted
 ## child, a tooltip is the viewport's. `has_open()` tells the frame-rate policy that a
 ## window answering input is showing (FpsGovernor ACTIVE).
 
-## A window with this meta set to true only shows something (the onboarding card): it counts
+## A window with this meta set to true only shows something (the onboarding card, the
+## offline journal that pops up on launch): it counts
 ## as open only while the pointer is over it (HOVER_META, kept by the window) or it has the
-## focus, so a card left on screen does not hold the strip at the full frame rate.
+## focus after the player pressed a key or button in it (INPUT_META), so a card left on
+## screen does not hold the strip at the full frame rate. The OS hands a freshly shown window
+## the focus on its own (launch makes the app active), which is not the player using it.
 const PASSIVE_META: StringName = &"fps_passive"
 const HOVER_META: StringName = &"fps_hover"
+const INPUT_META: StringName = &"fps_input"
 
 var windows: Array[Window] = []
 var _ignore: Window = null
@@ -50,4 +54,16 @@ func has_open() -> bool:
 static func is_idle_passive(win: Window) -> bool:
 	var passive: bool = win.get_meta(PASSIVE_META, false) == true
 	var hovered: bool = win.get_meta(HOVER_META, false) == true
-	return passive and not hovered and not win.has_focus()
+	var used: bool = win.get_meta(INPUT_META, false) == true and win.has_focus()
+	return passive and not hovered and not used
+
+
+## Marks `win` passive (PASSIVE_META) and keeps HOVER_META in step with the pointer.
+static func make_passive(win: Window) -> void:
+	win.set_meta(PASSIVE_META, true)
+	win.mouse_entered.connect(func() -> void: win.set_meta(HOVER_META, true))
+	win.mouse_exited.connect(func() -> void: win.set_meta(HOVER_META, false))
+	win.window_input.connect(func(e: InputEvent) -> void:
+		if (e is InputEventKey or e is InputEventMouseButton) and e.is_pressed():
+			win.set_meta(INPUT_META, true))
+	win.focus_exited.connect(func() -> void: win.set_meta(INPUT_META, false))
