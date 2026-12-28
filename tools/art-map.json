@@ -1505,7 +1505,7 @@
     },
     "monster/hel_queen": {
       "still": {
-        "src": "dcss/monster/unique/ereshkigal_small.png",
+        "src": "dcss/monster/unique/ereshkigal.png",
         "rect": [0, 0, 32, 32]
       },
       "attackDx": -4,

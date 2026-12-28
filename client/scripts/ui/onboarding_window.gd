@@ -30,6 +30,11 @@ func setup(ui_scale: float) -> void:
 	# shown without activation (Onboarding hands the focus back), still clickable
 	unfocusable = false
 	close_requested.connect(func() -> void: skip_pressed.emit())
+	# a card on screen is not activity: only the pointer over it or its focus asks for the
+	# full frame rate (WindowTracker)
+	set_meta(WindowTracker.PASSIVE_META, true)
+	mouse_entered.connect(func() -> void: set_meta(WindowTracker.HOVER_META, true))
+	mouse_exited.connect(func() -> void: set_meta(WindowTracker.HOVER_META, false))
 	var bg: PanelContainer = PanelContainer.new()
 	bg.add_theme_stylebox_override("panel", UiTheme.frame_box(6))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -193,4 +193,4 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 | `monster/raven.png` | monster/hollow_owl |
 | `monster/spriggan/spriggan.png` | monster/fern_sprite |
 | `monster/unique/asmodeus_small.png` | monster/ash_bishop |
-| `monster/unique/ereshkigal_small.png` | monster/hel_queen |
+| `monster/unique/ereshkigal.png` | monster/hel_queen (replaced `ereshkigal_small.png` 2026-12-28: the full-size tile reads clearly on a dark taskbar) |

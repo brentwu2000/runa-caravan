@@ -25,9 +25,12 @@ const solid = (img: Img, x: number, y: number): boolean =>
 // ------------------------------------------------------------------ downscale
 
 /**
- * Takes out a creature tile's baked ground shadow (a pure black blob under the feet): black
- * pixels in the lower 40 % whose eight neighbours are all black or empty. The source's black
- * contour touches colour, so it stays; the stage draws its own shadow.
+ * Takes out a creature tile's baked ground shadow (a pure black blob under the feet). Candidate
+ * pixels are black pixels in the lower 40 % whose eight neighbours are all black or empty (so
+ * the source's black contour, which touches colour, and lines under 3 px wide never qualify);
+ * in a connected group of them only the wide rows (at least half the widest row) count, and
+ * they are removed only when shadow-shaped: at least 4 px wide and at least 1.5 times as wide
+ * as tall. The stage draws its own shadow.
  */
 export function dropShadow(img: Img): Img {
   const black = (x: number, y: number): boolean => {
@@ -43,9 +46,8 @@ export function dropShadow(img: Img): Img {
         top = Math.min(top, y);
         bottom = Math.max(bottom, y);
       }
-  const out = new Img(img.w, img.h);
-  out.blit(img, 0, 0);
   const from = Math.ceil(top + (bottom - top + 1) * 0.6);
+  const cand = new Uint8Array(img.w * img.h);
   for (let y = from; y <= bottom; y++)
     for (let x = 0; x < img.w; x++) {
       if (!solid(img, x, y) || !black(x, y)) continue;
@@ -56,15 +58,70 @@ export function dropShadow(img: Img): Img {
             alone = false;
             break;
           }
-      if (alone) out.set(x, y, [0, 0, 0, 0]);
+      if (alone) cand[y * img.w + x] = 1;
     }
+  const out = new Img(img.w, img.h);
+  out.blit(img, 0, 0);
+  const seen = new Uint8Array(img.w * img.h);
+  for (let i = 0; i < cand.length; i++) {
+    if (cand[i] !== 1 || seen[i] === 1) continue;
+    const group: number[] = [];
+    const stack = [i];
+    seen[i] = 1;
+    while (stack.length > 0) {
+      const j = stack.pop() ?? 0;
+      group.push(j);
+      const jx = j % img.w;
+      const jy = Math.floor(j / img.w);
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = jx + dx;
+          const ny = jy + dy;
+          if (nx < 0 || ny < 0 || nx >= img.w || ny >= img.h) continue;
+          const k = ny * img.w + nx;
+          if (cand[k] === 1 && seen[k] === 0) {
+            seen[k] = 1;
+            stack.push(k);
+          }
+        }
+    }
+    // only the group's wide rows: a black leg standing in the shadow joins the group, but
+    // its rows are narrow, so it stays
+    const perRow = new Map<number, number>();
+    for (const j of group) {
+      const y = Math.floor(j / img.w);
+      perRow.set(y, (perRow.get(y) ?? 0) + 1);
+    }
+    const widest = Math.max(...perRow.values());
+    const flat = group.filter((j) => (perRow.get(Math.floor(j / img.w)) ?? 0) >= widest * 0.5);
+    const xs = flat.map((j) => j % img.w);
+    const ys = flat.map((j) => Math.floor(j / img.w));
+    const gw = Math.max(...xs) - Math.min(...xs) + 1;
+    const gh = Math.max(...ys) - Math.min(...ys) + 1;
+    if (gw < 4 || gw < gh * 1.5) continue;
+    for (const j of flat) out.set(j % img.w, Math.floor(j / img.w), [0, 0, 0, 0]);
+  }
   return out;
 }
 
 /**
+ * True when the opaque pixel (x, y) belongs to a thin stroke: at most 4 px across between
+ * transparent pixels horizontally or vertically (a vine, a leg, an antenna with its contour).
+ */
+function thin(img: Img, x: number, y: number): boolean {
+  const run = (dx: number, dy: number): number => {
+    let n = 0;
+    while (n < 5 && solid(img, x + dx * (n + 1), y + dy * (n + 1))) n++;
+    return n;
+  };
+  return run(-1, 0) + run(1, 0) + 1 <= 4 || run(0, -1) + run(0, 1) + 1 <= 4;
+}
+
+/**
  * Shrinks a figure so its box fits `maxW` x `maxH` (never enlarges). Each output pixel covers
- * a block of source pixels: it is opaque when about half the block is, and takes the block's
- * medoid colour (a colour that exists in the source, so no blur and no new tones).
+ * a block of source pixels: it is opaque when about half the block is (a fifth is enough when
+ * the block holds part of a thin stroke, so vines and legs stay connected), and takes the
+ * block's medoid colour (a colour that exists in the source, so no blur and no new tones).
  */
 export function fitDown(img: Img, maxW: number, maxH: number): Img {
   let x0 = img.w;
@@ -95,13 +152,16 @@ export function fitDown(img: Img, maxW: number, maxH: number): Img {
       const sy1 = y0 + Math.max(Math.floor(((oy + 1) * bh) / oh), Math.floor((oy * bh) / oh) + 1);
       const cs: Rgba[] = [];
       let n = 0;
+      let stroke = false;
       for (let y = sy0; y < sy1; y++)
         for (let x = sx0; x < sx1; x++) {
           n++;
           const c = get(img, x, y);
-          if (c[3] > 0) cs.push(c);
+          if (c[3] === 0) continue;
+          cs.push(c);
+          if (!stroke && thin(img, x, y)) stroke = true;
         }
-      if (cs.length === 0 || cs.length / n < 0.45) continue;
+      if (cs.length === 0 || cs.length / n < (stroke ? 0.2 : 0.45)) continue;
       let best = cs[0] ?? [0, 0, 0, 255];
       let bestD = Infinity;
       for (const a of cs) {
@@ -151,9 +211,9 @@ function hueToward(h: number, to: number, t: number): number {
 }
 
 /**
- * The shared palette: twelve hues at a strong and a muted saturation, seven steps each,
- * shadows leaning blue-violet and lights leaning yellow (hue-shifted ramps), plus a cool
- * neutral ramp and the outline ink.
+ * The shared palette (283 colours): thirteen hues at three saturations (strong, muted,
+ * greyed), seven steps each (13 x 3 x 7 = 273), shadows leaning blue-violet and lights leaning
+ * yellow (hue-shifted ramps), plus a nine-step cool neutral ramp and the outline ink.
  */
 export const INK: Rgba = [26, 18, 38, 255];
 export const PALETTE: readonly Rgba[] = (() => {

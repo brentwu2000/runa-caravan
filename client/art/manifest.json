@@ -101,7 +101,7 @@
     },
     "monster/boarman_grunt": {
       "file": "res://art/generated/monsters/boarman_grunt.png",
-      "frameW": 16,
+      "frameW": 18,
       "frameH": 21,
       "frames": 7,
       "anims": {
@@ -123,7 +123,7 @@
     },
     "monster/bog_frog": {
       "file": "res://art/generated/monsters/bog_frog.png",
-      "frameW": 20,
+      "frameW": 21,
       "frameH": 18,
       "frames": 7,
       "anims": {
@@ -167,7 +167,7 @@
     },
     "monster/dandelion_hare": {
       "file": "res://art/generated/monsters/dandelion_hare.png",
-      "frameW": 19,
+      "frameW": 20,
       "frameH": 18,
       "frames": 7,
       "anims": {
@@ -189,7 +189,7 @@
     },
     "monster/fern_sprite": {
       "file": "res://art/generated/monsters/fern_sprite.png",
-      "frameW": 15,
+      "frameW": 16,
       "frameH": 18,
       "frames": 7,
       "anims": {
@@ -255,7 +255,7 @@
     },
     "monster/glow_moth": {
       "file": "res://art/generated/monsters/glow_moth.png",
-      "frameW": 24,
+      "frameW": 19,
       "frameH": 18,
       "frames": 7,
       "anims": {
@@ -607,7 +607,7 @@
     },
     "monster/pinecone_squirrel": {
       "file": "res://art/generated/monsters/pinecone_squirrel.png",
-      "frameW": 19,
+      "frameW": 20,
       "frameH": 18,
       "frames": 7,
       "anims": {

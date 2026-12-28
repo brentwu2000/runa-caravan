@@ -5,6 +5,12 @@ extends RefCounted
 ## child, a tooltip is the viewport's. `has_open()` tells the frame-rate policy that a
 ## window answering input is showing (FpsGovernor ACTIVE).
 
+## A window with this meta set to true only shows something (the onboarding card): it counts
+## as open only while the pointer is over it (HOVER_META, kept by the window) or it has the
+## focus, so a card left on screen does not hold the strip at the full frame rate.
+const PASSIVE_META: StringName = &"fps_passive"
+const HOVER_META: StringName = &"fps_hover"
+
 var windows: Array[Window] = []
 var _ignore: Window = null
 
@@ -36,6 +42,12 @@ func track_under(n: Node) -> void:
 
 func has_open() -> bool:
 	for win: Window in windows:
-		if is_instance_valid(win) and win.visible:
+		if is_instance_valid(win) and win.visible and not is_idle_passive(win):
 			return true
 	return false
+
+
+static func is_idle_passive(win: Window) -> bool:
+	var passive: bool = win.get_meta(PASSIVE_META, false) == true
+	var hovered: bool = win.get_meta(HOVER_META, false) == true
+	return passive and not hovered and not win.has_focus()

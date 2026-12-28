@@ -63,6 +63,8 @@ var _capture_index: int = 0
 var _fps: int = 0
 ## `--perf-log`: every PERF_LOG_MS print loop iterations / drawn frames / fps (dev runs).
 var _perf_log: bool = false
+## ACTIVE frames per reason since the last perf line (hover, marquee, window:<name>, ...).
+var _perf_reasons: Dictionary = {}
 ## The mouse is over the strip / mini window (input answers at full rate).
 var _hovered: bool = false
 ## OS windows under the strip (popups, tooltips, panel...).
@@ -1072,6 +1074,8 @@ func _process(delta: float) -> void:
 func _activity() -> FpsGovernor.Activity:
 	if _hovered or _marquee_clip.visible or _stage.is_playing_mvp() \
 			or (_flash_tween != null and _flash_tween.is_running()) or _windows.has_open():
+		if _perf_log:
+			_perf_reason(_active_reason())
 		return FpsGovernor.Activity.ACTIVE
 	if not get_tree().get_processed_tweens().is_empty():
 		return FpsGovernor.Activity.BURST
@@ -1085,6 +1089,27 @@ func _on_mouse_entered() -> void:
 	if _fps != FpsGovernor.ACTIVE_FPS and not FpsGovernor.is_background(get_window().can_draw(), get_window().visible, paused):
 		_fps = FpsGovernor.ACTIVE_FPS
 		Engine.max_fps = _fps
+
+
+## Why the strip is ACTIVE (perf log only): the first reason that holds.
+func _active_reason() -> String:
+	if _hovered:
+		return "hover"
+	if _marquee_clip.visible:
+		return "marquee"
+	if _stage.is_playing_mvp():
+		return "mvp"
+	if _flash_tween != null and _flash_tween.is_running():
+		return "flash"
+	for win: Window in _windows.windows:
+		if is_instance_valid(win) and win.visible and not WindowTracker.is_idle_passive(win):
+			return "window:%s" % (win.name if win.title.is_empty() else win.title)
+	return "?"
+
+
+func _perf_reason(reason: String) -> void:
+	var n: int = Js.i(_perf_reasons, reason, 0)
+	_perf_reasons[reason] = n + 1
 
 
 func _perf_note(delta: float, activity: FpsGovernor.Activity) -> void:
@@ -1103,7 +1128,8 @@ func _log_perf() -> void:
 	var drawn: int = Engine.get_frames_drawn()
 	if _perf_at_ms > 0:
 		var sec: float = (now - _perf_at_ms) / 1000.0
-		print("perf: %.1f loops/s %.1f draws/s (%.1f in bursts) busy=%d%% fps_cap=%d" % [(frames - _perf_frames) / sec, (drawn - _perf_drawn) / sec, _perf_busy_draws / sec, roundi(_perf_busy_s * 100.0 / sec), Engine.max_fps])
+		print("perf: %.1f loops/s %.1f draws/s (%.1f in bursts) busy=%d%% fps_cap=%d active=%s" % [(frames - _perf_frames) / sec, (drawn - _perf_drawn) / sec, _perf_busy_draws / sec, roundi(_perf_busy_s * 100.0 / sec), Engine.max_fps, JSON.stringify(_perf_reasons)])
+	_perf_reasons = {}
 	_perf_busy_s = 0.0
 	_perf_busy_draws = 0
 	_perf_at_ms = now

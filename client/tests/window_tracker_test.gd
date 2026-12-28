@@ -29,3 +29,21 @@ func test_nested_popup_counts_as_open() -> void:
 	var n: int = t.windows.size()
 	w.free()
 	assert_int(t.windows.size()).is_equal(n - 1)
+
+
+func test_passive_card_counts_only_when_hovered_or_focused() -> void:
+	var host: Control = auto_free(Control.new())
+	var t: WindowTracker = WindowTracker.new()
+	t.watch(get_tree(), host)
+	add_child(host)
+	var card: Window = Window.new()
+	card.set_meta(WindowTracker.PASSIVE_META, true)
+	card.unfocusable = true
+	host.add_child(card)
+	card.show()
+	assert_bool(t.has_open()).is_false()
+	card.set_meta(WindowTracker.HOVER_META, true)
+	assert_bool(t.has_open()).is_true()
+	card.set_meta(WindowTracker.HOVER_META, false)
+	assert_bool(t.has_open()).is_false()
+	card.free()
