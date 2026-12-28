@@ -21,7 +21,7 @@ var skip_step_button: Button
 
 func setup(ui_scale: float) -> void:
 	title = "新手引導"
-	theme = UiTheme.get_theme()
+	UiTheme.apply(self)
 	content_scale_factor = ui_scale
 	size = Vector2i(roundi(SIZE.x * ui_scale), roundi(SIZE.y * ui_scale))
 	always_on_top = true
@@ -31,7 +31,7 @@ func setup(ui_scale: float) -> void:
 	unfocusable = false
 	close_requested.connect(func() -> void: skip_pressed.emit())
 	var bg: PanelContainer = PanelContainer.new()
-	bg.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG, UiTheme.ACCENT, 2, 10))
+	bg.add_theme_stylebox_override("panel", UiTheme.frame_box(6))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var box: VBoxContainer = VBoxContainer.new()

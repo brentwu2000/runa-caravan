@@ -25,7 +25,7 @@ func setup(s: AudioSettings, ui_scale: float, apply_fn: Callable = Callable()) -
 	settings = s
 	apply = apply_fn
 	title = "音效設定"
-	theme = UiTheme.get_theme()
+	UiTheme.apply(self)
 	content_scale_factor = ui_scale
 	size = Vector2i(roundi(360 * ui_scale), roundi(290 * ui_scale))
 	always_on_top = true
@@ -37,6 +37,7 @@ func setup(s: AudioSettings, ui_scale: float, apply_fn: Callable = Callable()) -
 	_save_timer.timeout.connect(flush)
 	add_child(_save_timer)
 	var bg: PanelContainer = PanelContainer.new()
+	bg.add_theme_stylebox_override("panel", UiTheme.frame_box(-4))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var margin: MarginContainer = MarginContainer.new()

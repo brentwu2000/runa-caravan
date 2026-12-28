@@ -28,9 +28,10 @@ const BANNER_FADE_MS: int = 800
 ## The MVP result banner appears this long after the script's last event.
 const MVP_END_DELAY_MS: int = 400
 const SCRIPT_WINDOW_MS: int = 30000
-## Monster slot width and the overhang a sprite may have past it (texels, before px scale).
-const SLOT_W: int = 26
-const SLOT_OVERHANG: int = 6
+## Monster slot width and the overhang a sprite may have past it (texels, before px scale):
+## the creature tiles are up to 32 wide (+ a tier ring), so a slot holds one without overlap.
+const SLOT_W: int = 34
+const SLOT_OVERHANG: int = 2
 ## Distance between party members (texels): the side-view heroes are 16 wide plus a weapon.
 const MEMBER_GAP: int = 22
 
@@ -236,7 +237,7 @@ func _party_front_x() -> float:
 
 
 func _slot_x(slot: int) -> float:
-	var first: float = _party_front_x() + 34 * px
+	var first: float = _party_front_x() + 38 * px
 	return first + slot * SLOT_W * px
 
 
@@ -267,7 +268,7 @@ func _spawn(monster_id: String) -> Dictionary:
 
 
 ## Slots a sprite `frame_w` texels wide needs (one slot is SLOT_W texels; sprites may
-## overhang a slot by SLOT_OVERHANG on each side, as the 16-24 px monsters do).
+## overhang a slot by SLOT_OVERHANG on each side).
 static func slot_span(frame_w: int) -> int:
 	return maxi(1, ceili((frame_w - SLOT_OVERHANG) / float(SLOT_W)))
 
@@ -477,8 +478,10 @@ func _beam(monster_id: String, rarity: String, action: String) -> void:
 	b.centered = false
 	var tex_h: float = art.frame_size("fx/beam_%s" % rarity).y
 	var height: float = minf(lane.size.y - 4, (0.35 + 0.11 * rank) * lane.size.y)
-	b.scale = Vector2(px * 0.5, height / tex_h)
-	b.offset = Vector2(-4, -tex_h)
+	# one beam texel is one sprite texel across (pixel grid); stretched only along its length
+	var tex_w: int = art.frame_size("fx/beam_%s" % rarity).x
+	b.scale = Vector2(px, height / tex_h)
+	b.offset = Vector2(-floori(tex_w / 2.0), -tex_h)
 	b.position = pos.round() + Vector2(randf_range(-4, 4), 0).round()
 	var alpha: float = 1.0 if action == "keep" else 0.45
 	b.modulate = Color(1, 1, 1, 0)
@@ -505,19 +508,20 @@ func _card(monster_id: String) -> void:
 	g.texture = art.texture("fx/card_glow")
 	g.position = pos.round()
 	g.scale = Vector2(px, px)
-	g.modulate = Color(1, 0.85, 0.3, 0.0)
+	g.modulate = Color(1, 1, 1, 0.0)
 	add_child(g)
 	var icon: Sprite2D = Sprite2D.new()
 	icon.texture = art.texture("icon/card")
 	icon.position = pos.round()
-	# GDD 10: the card turns over (back, then its gold face) before it floats up
+	# GDD 10: the card turns over (its back, then its face: gold for an MVP) before it floats up
 	icon.scale = Vector2(0.0, px)
-	icon.modulate = Color(0.55, 0.5, 0.7)
 	add_child(icon)
+	var mvp: bool = data != null and Js.s(data.record("monsters", monster_id), "tier") == "mvp"
+	var face: Texture2D = art.texture("icon/card_face_mvp" if mvp else "icon/card_face")
 	var flip: Tween = create_tween()
 	flip.tween_property(icon, "scale:x", px, 0.15)
 	flip.tween_property(icon, "scale:x", 0.0, 0.15)
-	flip.tween_callback(func() -> void: icon.modulate = Color(1, 0.9, 0.45))
+	flip.tween_callback(func() -> void: icon.texture = face)
 	flip.tween_property(icon, "scale:x", px, 0.15)
 	card_shown.emit(monster_id)
 	var tw: Tween = create_tween()

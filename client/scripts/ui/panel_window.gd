@@ -44,7 +44,7 @@ func setup(api: ApiClient, me: Dictionary, client_data: ClientData, library: Art
 	if not model.party.is_empty():
 		selected_member = Js.s(model.party[0], "id")
 	title = "符文旅團 — 管理面板"
-	theme = UiTheme.get_theme()
+	UiTheme.apply(self)
 	content_scale_factor = ui_scale
 	size = Vector2i(roundi(WindowModes.PANEL_SIZE.x * ui_scale), roundi(WindowModes.PANEL_SIZE.y * ui_scale))
 	min_size = size / 2
@@ -66,7 +66,7 @@ func _load_me() -> void:
 
 func _build() -> void:
 	var bg: PanelContainer = PanelContainer.new()
-	bg.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG, UiTheme.FRAME, 2, 8))
+	bg.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG, UiTheme.WOOD_DARK, 2, 8))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var root: VBoxContainer = VBoxContainer.new()

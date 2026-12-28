@@ -8,7 +8,7 @@ extends Window
 ## `notices`: texts of the notices that came with the resume (GET /me), may be empty.
 func show_summary(summary: Dictionary, names: ClientData, ui_scale: float, party: Array[Dictionary] = [], bag: Dictionary = {}, notices: Array[String] = []) -> void:
 	title = "旅團日誌"
-	theme = UiTheme.get_theme()
+	UiTheme.apply(self)
 	content_scale_factor = ui_scale
 	size = Vector2i(roundi(440 * ui_scale), roundi(280 * ui_scale))
 	always_on_top = true
@@ -16,6 +16,7 @@ func show_summary(summary: Dictionary, names: ClientData, ui_scale: float, party
 	wrap_controls = false
 	close_requested.connect(queue_free)
 	var bg: PanelContainer = PanelContainer.new()
+	bg.add_theme_stylebox_override("panel", UiTheme.frame_box(-4))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var margin: MarginContainer = MarginContainer.new()

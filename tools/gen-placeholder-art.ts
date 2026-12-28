@@ -533,21 +533,241 @@ export const RARITY_COLORS: Record<string, string> = {
   ancient: '#3fffd0',
 };
 
+const WHITE: Rgba = [255, 255, 255, 255];
+const mixRgb = (a: Rgba, b: Rgba, t: number, alpha = a[3]): Rgba => [
+  Math.round(a[0] + (b[0] - a[0]) * t),
+  Math.round(a[1] + (b[1] - a[1]) * t),
+  Math.round(a[2] + (b[2] - a[2]) * t),
+  alpha,
+];
+
+/**
+ * A rarity light pillar (stage.gd stretches it vertically, so every row band stays a band):
+ * a white core, a light and a full ring of the rarity colour, a dim fringe; opacity rises in
+ * four steps toward the ground, with a brighter ground splash and a few sparkles in the fade.
+ */
 export function beam(color: string): Img {
-  const w = 8;
-  const h = 64;
+  const w = 7;
+  const h = 48;
   const img = new Img(w, h);
   const c = hex(color);
+  const cols: Rgba[] = [
+    shade(c, 0.7),
+    c,
+    mixRgb(c, WHITE, 0.5),
+    WHITE,
+    mixRgb(c, WHITE, 0.5),
+    c,
+    shade(c, 0.7),
+  ];
+  const colAlpha = [0.35, 0.75, 1, 1, 1, 0.75, 0.35];
   for (let y = 0; y < h; y++) {
-    const a = Math.round(255 * Math.pow(y / (h - 1), 1.6));
+    const step = Math.min(4, Math.floor((y / h) * 5)); // 0..4, top to bottom
+    const a = [0, 0.25, 0.5, 0.75, 1][step] ?? 1;
     for (let x = 0; x < w; x++) {
-      const edge = x === 0 || x === w - 1 ? 0.35 : x === 1 || x === w - 2 ? 0.7 : 1;
-      const core = x >= 3 && x <= 4;
-      const col = core ? shade(c, 1.25) : c;
-      img.set(x, y, [col[0], col[1], col[2], Math.round(a * edge)]);
+      const base = cols[x] ?? c;
+      const ground = y >= h - 3;
+      const col = ground && x > 0 && x < w - 1 ? mixRgb(base, WHITE, 0.35) : base;
+      const alpha = Math.round(255 * a * (colAlpha[x] ?? 1) * (ground ? 1 : 0.9));
+      if (alpha > 0) img.set(x, y, [col[0], col[1], col[2], alpha]);
     }
   }
+  // sparkles rising out of the faded top
+  for (const [x, y] of [
+    [1, 3],
+    [5, 7],
+    [3, 1],
+    [0, 12],
+    [6, 16],
+    [2, 20],
+  ] as const)
+    img.set(x, y, [255, 255, 255, 230]);
   return img;
+}
+
+/** The light behind a dropped soul card: a ring with four long and four short rays. */
+function cardGlow(color: string): Img {
+  const size = 24;
+  const img = new Img(size, size);
+  const c = hex(color);
+  const light = mixRgb(c, WHITE, 0.55);
+  const r = size / 2;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const dx = x + 0.5 - r;
+      const dy = y + 0.5 - r;
+      const d = Math.hypot(dx, dy) / r;
+      if (d >= 1) continue;
+      const axis = Math.min(Math.abs(dx), Math.abs(dy)) < 1 ? 1 : 0;
+      const diag = Math.abs(Math.abs(dx) - Math.abs(dy)) < 1 && d < 0.7 ? 1 : 0;
+      const ring = Math.abs(d - 0.55) < 0.08 ? 1 : 0;
+      const core = d < 0.3 ? 1 : 0;
+      let a = 0;
+      let col = c;
+      if (core) {
+        a = 0.9;
+        col = d < 0.15 ? WHITE : light;
+      } else if (axis) {
+        a = d < 0.6 ? 0.85 : 0.5;
+        col = d < 0.6 ? light : c;
+      } else if (diag) {
+        a = 0.6;
+      } else if (ring) {
+        a = 0.45;
+      } else if (d < 0.5) {
+        a = 0.2;
+      }
+      if (a > 0) img.set(x, y, [col[0], col[1], col[2], Math.round(255 * a)]);
+    }
+  return img;
+}
+
+/** Card palettes: back (unknown card), face (a soul card), MVP face. */
+const CARD = {
+  outline: hex('#1d1424'),
+  back: [hex('#2b2140'), hex('#3d2f5c'), hex('#574384')],
+  gold: [hex('#8a5a14'), hex('#d49a2a'), hex('#f5c542'), hex('#fff1b0')],
+  silver: [hex('#4a5468'), hex('#8592ab'), hex('#c3cddf'), hex('#f2f6ff')],
+  parchment: [hex('#b89a6a'), hex('#dcc596'), hex('#f2e4bf')],
+  gem: [hex('#7a0f22'), hex('#d6283f'), hex('#ff8a9a')],
+};
+
+/** A bevelled 1 px frame: light on the top / left, dark on the bottom / right. */
+function bevel(img: Img, x: number, y: number, w: number, h: number, ramp: Rgba[]): void {
+  const [d = WHITE, m = WHITE, l = WHITE, hl = WHITE] = ramp;
+  img.rect(x, y, w, 1, l);
+  img.rect(x, y, 1, h, l);
+  img.rect(x, y + h - 1, w, 1, d);
+  img.rect(x + w - 1, y, 1, h, d);
+  img.set(x, y, hl);
+  img.set(x + w - 1, y, m);
+  img.set(x, y + h - 1, m);
+}
+
+/** The card back (16 x 16 icon): violet with a gold frame and a rune diamond. */
+function cardBack(img: Img): void {
+  const [b0 = WHITE, b1 = WHITE, b2 = WHITE] = CARD.back;
+  img.rect(3, 1, 10, 14, b1);
+  for (let y = 2; y < 14; y++)
+    for (let x = 4; x < 12; x++) if ((x + y) % 4 === 0) img.set(x, y, b0);
+  bevel(img, 3, 1, 10, 14, CARD.gold);
+  bevel(img, 4, 2, 8, 12, [b0, b1, b2, b2]);
+  const g = CARD.gold;
+  for (const [x, y, k] of [
+    [7, 5, 2],
+    [8, 5, 1],
+    [6, 6, 2],
+    [9, 6, 1],
+    [6, 7, 3],
+    [9, 7, 0],
+    [6, 8, 2],
+    [9, 8, 0],
+    [7, 9, 1],
+    [8, 9, 0],
+    [7, 7, 3],
+    [8, 7, 2],
+    [7, 8, 2],
+    [8, 8, 1],
+  ] as const)
+    img.set(x, y, g[k] ?? WHITE);
+  img.outline(CARD.outline);
+}
+
+/** A turned-over soul card on the strip (16 x 16): parchment in a gold or silver frame. */
+function cardFace(img: Img, mvp: boolean): void {
+  const metal = mvp ? CARD.gold : CARD.silver;
+  const [p0 = WHITE, p1 = WHITE, p2 = WHITE] = CARD.parchment;
+  img.rect(3, 1, 10, 14, p1);
+  img.rect(5, 3, 6, 6, p2);
+  img.rect(5, 9, 6, 1, p0);
+  img.rect(5, 11, 6, 1, p0);
+  img.rect(5, 12, 4, 1, p0);
+  bevel(img, 3, 1, 10, 14, metal);
+  // a star in the picture window
+  const s = mvp ? CARD.gem : [metal[0] ?? WHITE, metal[1] ?? WHITE, metal[3] ?? WHITE];
+  for (const [x, y, k] of [
+    [7, 3, 1],
+    [8, 3, 1],
+    [7, 4, 2],
+    [8, 4, 1],
+    [5, 5, 1],
+    [6, 5, 2],
+    [7, 5, 2],
+    [8, 5, 1],
+    [9, 5, 1],
+    [10, 5, 0],
+    [6, 6, 1],
+    [7, 6, 2],
+    [8, 6, 1],
+    [9, 6, 0],
+    [6, 7, 1],
+    [9, 7, 0],
+    [5, 8, 0],
+    [10, 8, 0],
+  ] as const)
+    img.set(x, y, s[k] ?? WHITE);
+  if (mvp) {
+    const g = CARD.gold;
+    for (const [x, y] of [
+      [2, 0],
+      [13, 0],
+      [2, 15],
+      [13, 15],
+    ] as const)
+      img.set(x, y, g[2] ?? WHITE);
+  }
+  img.outline(CARD.outline);
+}
+
+export const CARD_W = 28;
+export const CARD_H = 36;
+/** The picture window of the card frame (the client draws the monster's portrait in it). */
+export const CARD_WINDOW = { x: 4, y: 4, w: 20, h: 22 } as const;
+
+/** The cards-tab card frame: a metal border, a dark picture window and a name plate. */
+function cardFrame(mvp: boolean): Img {
+  const img = new Img(CARD_W, CARD_H);
+  const metal = mvp ? CARD.gold : CARD.silver;
+  const [m0 = WHITE, m1 = WHITE, m2 = WHITE, m3 = WHITE] = metal;
+  const [p0 = WHITE, p1 = WHITE, p2 = WHITE] = CARD.parchment;
+  img.rect(1, 1, CARD_W - 2, CARD_H - 2, m1);
+  bevel(img, 1, 1, CARD_W - 2, CARD_H - 2, metal);
+  bevel(img, 2, 2, CARD_W - 4, CARD_H - 4, [m1, m2, m3, m3]);
+  const { x, y, w, h } = CARD_WINDOW;
+  // the window: a dusk gradient in three bands, recessed by a dark rim
+  const sky = mvp
+    ? [hex('#3a1c3c'), hex('#5a2a48'), hex('#7a3a50')]
+    : [hex('#1c2a3c'), hex('#26384e'), hex('#304860')];
+  for (let j = 0; j < h; j++)
+    img.rect(x, y + j, w, 1, sky[Math.min(2, Math.floor((j / h) * 3))] ?? WHITE);
+  bevel(img, x - 1, y - 1, w + 2, h + 2, [m3, m2, m0, m0]);
+  // name plate
+  const py = y + h + 2;
+  img.rect(4, py, CARD_W - 8, 5, p1);
+  img.rect(4, py, CARD_W - 8, 1, p2);
+  img.rect(4, py + 4, CARD_W - 8, 1, p0);
+  img.rect(7, py + 2, CARD_W - 14, 1, p0);
+  if (mvp) {
+    const [g0 = WHITE, g1 = WHITE, g2 = WHITE] = CARD.gem;
+    const cx = CARD_W / 2 - 1;
+    img.rect(cx, py + 1, 2, 3, g1);
+    img.set(cx, py + 1, g2);
+    img.set(cx + 1, py + 3, g0);
+    for (const [cxk, cyk] of [
+      [0, 0],
+      [CARD_W - 3, 0],
+      [0, CARD_H - 3],
+      [CARD_W - 3, CARD_H - 3],
+    ] as const) {
+      img.rect(cxk, cyk, 3, 3, m2);
+      img.set(cxk + 1, cyk + 1, m3);
+    }
+  }
+  // the window stays clear for the portrait; ring the card
+  const out = new Img(CARD_W, CARD_H);
+  out.blit(img, 0, 0);
+  out.outline(CARD.outline);
+  return out;
 }
 
 /** A soft ground shadow under every actor (stage.gd scales it to the sprite's width). */
@@ -555,22 +775,6 @@ function groundShadow(): Img {
   const img = new Img(16, 5);
   img.ellipse(8, 2.5, 8, 2.5, [18, 14, 30, 70]);
   img.ellipse(8, 2.5, 6, 1.8, [18, 14, 30, 110]);
-  return img;
-}
-
-function glow(size: number, color: string): Img {
-  const img = new Img(size, size);
-  const c = hex(color);
-  const r = size / 2;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const d = Math.hypot(x + 0.5 - r, y + 0.5 - r) / r;
-      if (d >= 1) continue;
-      // stepped falloff keeps it pixel-art instead of a smooth gradient
-      const a = Math.round(4 * (1 - d)) / 4;
-      img.set(x, y, [c[0], c[1], c[2], Math.round(220 * a)]);
-    }
-  }
   return img;
 }
 
@@ -608,13 +812,9 @@ const ICONS: Record<string, (img: Img) => void> = {
     img.ellipse(8, 8, 3, 3, hex('#e0a800'));
     img.outline(hex('#6b4a00'));
   },
-  card: (img) => {
-    img.rect(4, 2, 8, 12, hex('#f5e6b8'));
-    img.rect(5, 3, 6, 6, hex('#c9a227'));
-    img.rect(5, 10, 6, 1, hex('#8a6d1a'));
-    img.rect(5, 12, 4, 1, hex('#8a6d1a'));
-    img.outline(hex('#5a4510'));
-  },
+  card: cardBack,
+  card_face: (img) => cardFace(img, false),
+  card_face_mvp: (img) => cardFace(img, true),
   hit: (img) => {
     const c: Rgba = hex('#fff2a8');
     img.line(8, 1, 8, 15, c);
@@ -728,8 +928,12 @@ export function buildArt(
     const b = beam(col);
     add(`fx/beam_${r}`, `fx/beam_${r}.png`, b, b.w, b.h);
   }
-  const g = glow(24, '#ffd966');
+  const g = cardGlow('#ffd966');
   add('fx/card_glow', 'fx/card_glow.png', g, 24, 24);
+  for (const mvp of [false, true]) {
+    const id = mvp ? 'card_frame_mvp' : 'card_frame';
+    add(`icon/${id}`, `icons/${id}.png`, cardFrame(mvp), CARD_W, CARD_H);
+  }
   const sh = groundShadow();
   add('fx/shadow', 'fx/shadow.png', sh, sh.w, sh.h);
   for (const [id, draw] of Object.entries(ICONS)) {

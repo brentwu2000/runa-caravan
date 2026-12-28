@@ -44,8 +44,7 @@ func _build() -> void:
 	hp_bar.max_value = 1.0
 	hp_bar.step = 0.0
 	hp_bar.show_percentage = false
-	hp_bar.add_theme_stylebox_override("background", UiTheme.box(UiTheme.PANEL_DARK, UiTheme.FRAME_DIM, 2, 0))
-	hp_bar.add_theme_stylebox_override("fill", UiTheme.box(Color("c0392b"), Color("e74c3c"), 1, 0))
+	hp_bar.add_theme_stylebox_override("fill", UiTheme.bar_fill(Color("d0453a")))
 	top.add_child(hp_bar)
 	hp_label = UiTheme.label("", 13)
 	hp_label.set_anchors_preset(Control.PRESET_FULL_RECT)

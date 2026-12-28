@@ -36,7 +36,7 @@ func show_pending(text: String) -> void:
 
 
 func _style(border: Color) -> void:
-	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_DARK if enabled else Color(0.12, 0.11, 0.15), border, 2, 3))
+	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_DARK if enabled else Color("1e1915"), border, 2, 3))
 
 
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:

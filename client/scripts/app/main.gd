@@ -128,7 +128,7 @@ const MVP_CARD_SHOT_DIR: String = "user://screenshots"
 const MVP_CARD_SHOT_MS: int = 1200
 ## Opaque: the stage's float texts ("魂卡！", level-ups) rise behind the toast and must
 ## not show through it.
-const TOAST_BG: Color = Color(0.06, 0.05, 0.1, 1.0)
+const HUD_BG: Color = Color(0.1, 0.08, 0.065, 0.88)
 const TOAST_OK: Color = Color("8fdc6a")
 const MVP_LABEL_COLOR: Color = Color("ffd24a")
 const TOAST_WARN: Color = Color("ffb35c")
@@ -269,7 +269,7 @@ func _build() -> void:
 
 	_toast = PanelContainer.new()
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.add_theme_stylebox_override("panel", UiTheme.box(TOAST_BG, TOAST_OK, 1, 3))
+	_toast.add_theme_stylebox_override("panel", UiTheme.toast_box(TOAST_OK))
 	_toast.visible = false
 	add_child(_toast)
 	_toast_label = _small_label("")
@@ -280,9 +280,12 @@ func _build() -> void:
 
 	_hud = PanelContainer.new()
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.09, 0.14, 0.85)
-	sb.border_color = Color(0.85, 0.75, 0.55, 0.9)
+	sb.bg_color = HUD_BG
+	sb.border_color = Color(0.85, 0.63, 0.4, 0.9)
 	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(1)
+	sb.corner_detail = 1
+	sb.anti_aliasing = false
 	sb.set_content_margin_all(4)
 	_hud_box = sb
 	_hud.add_theme_stylebox_override("panel", sb)
@@ -826,7 +829,7 @@ func _on_card_shown(_monster_id: String) -> void:
 func _flash_strip(times: int) -> void:
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
-	var base: Color = Color(0.1, 0.09, 0.14, 0.85)
+	var base: Color = HUD_BG
 	var hot: Color = Color(0.75, 0.5, 0.08, 0.95)
 	_flash_tween = create_tween()
 	for _k: int in times:
@@ -1010,7 +1013,7 @@ func _pump_toasts() -> void:
 
 func _put_toast(text: String, color: Color) -> void:
 	_toast_label.add_theme_color_override("font_color", color)
-	_toast.add_theme_stylebox_override("panel", UiTheme.box(TOAST_BG, color, 1, 3))
+	_toast.add_theme_stylebox_override("panel", UiTheme.toast_box(color))
 	_toast_label.text = text
 	_toast.tooltip_text = text
 	_toast.visible = true

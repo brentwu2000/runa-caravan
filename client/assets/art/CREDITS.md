@@ -9,9 +9,10 @@ Monster and class names, ids and game data are original to this project; only pi
 Licence: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/ . Attribution is not
 required by the licence; it is given here anyway. Added 2026-12-24 (CLAUDE.md rule 2: CC0 only).
 
-IP notes (CLAUDE.md rule 2): the rice-cake (mochi) family is recoloured to off-white / food colours
-with toppings (strawberry, matcha dust, sesame, gold leaf, kinako) and a flat dome shape, never a pink
-jelly; the mushroom family has recoloured caps without white dots on red.
+IP notes (CLAUDE.md rule 2): the rice-cake (mochi) family is code-drawn in tools/art-compose.ts (no
+source sheet): off-white / food colours with toppings (strawberry, matcha dust, sesame, gold leaf) and a
+flat-bottomed dome, never a pink jelly; the mushroom family has recoloured caps without white dots on red.
+The soul-card back, faces and frames, the rarity beams and the card glow are code-drawn as well.
 
 ## Ninja Adventure - Asset Pack
 
@@ -25,38 +26,6 @@ jelly; the mushroom family has recoloured caps without white dots on red.
 | File | Used for (manifest keys) |
 | --- | --- |
 | `Actor/Animal/Chicken/SpriteSheetWhite.png` | monster/straw_chick |
-| `Actor/Animal/Frog/SpriteSheet.png` | monster/bog_frog |
-| `Actor/Animal/WildBoar/SpriteSheet.png` | monster/boarman_grunt |
-| `Actor/Boss/DemonCyclop/Idle.png` | monster/nian_beast |
-| `Actor/Boss/GiantBlueSamurai/Idle.png` | monster/hrimthurs_king |
-| `Actor/Boss/GiantFrog/Idle40x40.png` | monster/ancient_mossking |
-| `Actor/Boss/GiantSlime/Idle.png` | monster/great_mochi |
-| `Actor/Boss/TenguBlue/Idle.png` | monster/hollow_warden |
-| `Actor/Character/ShamanLion/SeparateAnim/Attack.png` | monster/tiger_granny |
-| `Actor/Character/ShamanLion/SeparateAnim/Idle.png` | monster/tiger_granny |
-| `Actor/Character/ShamanLion/SeparateAnim/Walk.png` | monster/tiger_granny |
-| `Actor/Character/SorcererBlack/SeparateAnim/Attack.png` | monster/ash_bishop |
-| `Actor/Character/SorcererBlack/SeparateAnim/Idle.png` | monster/ash_bishop |
-| `Actor/Character/SorcererBlack/SeparateAnim/Walk.png` | monster/ash_bishop |
-| `Actor/Monster/Bamboo/SpriteSheet.png` | monster/mossling |
-| `Actor/Monster/Beast/Beast.png` | monster/skoll_sunchaser |
-| `Actor/Monster/Butterfly/SpriteSheet.png` | monster/glow_moth |
-| `Actor/Monster/ButterflyBlue/SpriteSheet.png` | monster/windmill_moth |
-| `Actor/Monster/Cyclope/SpriteSheet.png` | monster/one_eyed_boar_captain |
-| `Actor/Monster/Dragon/SpriteSheet.png` | monster/nidr_shadow |
-| `Actor/Monster/Fish/SpriteSheet.png` | monster/sand_whale_saha |
-| `Actor/Monster/FishRed/SpriteSheet.png` | monster/abyssal_angler |
-| `Actor/Monster/HeartGreen/SpriteSheet.png` | monster/vine_snapper |
-| `Actor/Monster/LanternRed/SpriteSheet.png` | monster/clay_jar_slime |
-| `Actor/Monster/Mollusc/Mollusc.png` | monster/bark_beetle |
-| `Actor/Monster/Mollusc2/Mollusc2.png` | monster/wheat_beetle |
-| `Actor/Monster/Mouse/SpriteSheet.png` | monster/field_mouse_thief |
-| `Actor/Monster/Mushroom/mushroom.png` | monster/mushroom_elder, monster/spore_puff |
-| `Actor/Monster/Mushroom2/mushroom2.png` | monster/toxic_parasol |
-| `Actor/Monster/Owl/Owl.png` | monster/hollow_owl |
-| `Actor/Monster/Racoon/SpriteSheet.png` | monster/pinecone_squirrel, monster/windmill_keeper |
-| `Actor/Monster/Slime/Slime.png` | monster/gilded_mochi, monster/mini_mochi, monster/mochi_matcha, monster/mochi_sesame, monster/mochi_strawberry |
-| `Actor/Monster/Spirit/SpriteSheet.png` | monster/fern_sprite, monster/hel_queen |
 | `Items/Equipment/Armor/ArmorIron.png` | icon/item_body |
 | `Items/Equipment/Belt/BeltLeather.png` | icon/item_belt |
 | `Items/Equipment/Hand/GlovesLeather.png` | icon/item_gloves |
@@ -182,3 +151,46 @@ jelly; the mushroom family has recoloured caps without white dots on red.
 | `frames/wizzard_m_idle_anim_f3.png` | class/arcanist |
 | `frames/wizzard_m_run_anim_f1.png` | class/arcanist |
 | `frames/wizzard_m_run_anim_f2.png` | class/arcanist |
+
+## Dungeon Crawl Stone Soup 32x32 tiles
+
+- Folder: `dcss/`
+- Authors: the Dungeon Crawl Stone Soup tile artists (rltiles and the Crawl team; the full artist list is in the pack's README, e.g. Eino Keskitalo, David Lawrence Ramsey, Enne Walker, Denzi and others)
+- Source: https://opengameart.org/content/dungeon-crawl-32x32-tiles (download `Dungeon Crawl Stone Soup Full_0.zip`); also https://github.com/crawl/tiles
+- Licence: CC0 1.0 Universal
+- Evidence: the OpenGameArt page (fetched 2026-12-28) has the licence field "License(s): CC0"; the bundled README says the artists "have signed off their copyrights on the tiles enclosed in here, returning them back to a state similar to public domain (CC Zero, see LICENSE.TXT). They are free to use for any purpose"; the bundled `LICENSE.txt` (CC0 1.0 text) is copied here as `dcss/LICENSE.txt`.
+- Files keep their path inside the pack, minus the top folder "Dungeon Crawl Stone Soup Full/". They were re-saved as non-interlaced 32-bit PNG (same pixels) because the build's decoder reads no interlaced files. Added 2026-12-28 (M16 art pass): single 32x32 creature tiles, animated in code (`still` in tools/art-map.json) and palette-remapped per map.
+
+| File | Used for (manifest keys) |
+| --- | --- |
+| `item/book/book_of_the_dead_new.png` | monster/nameless_codex |
+| `monster/amorphous/acid_blob.png` | monster/clay_jar_slime |
+| `monster/animals/boring_beetle.png` | monster/bark_beetle |
+| `monster/animals/boulder_beetle.png` | monster/rusty_millstone |
+| `monster/animals/ghost_moth_new.png` | monster/windmill_moth |
+| `monster/animals/giant_beetle.png` | monster/wheat_beetle |
+| `monster/animals/giant_firefly.png` | monster/glow_moth |
+| `monster/animals/giant_frog.png` | monster/bog_frog |
+| `monster/animals/quokka_new.png` | monster/dandelion_hare, monster/pinecone_squirrel |
+| `monster/animals/rat.png` | monster/field_mouse_thief |
+| `monster/animals/warg.png` | monster/skoll_sunchaser |
+| `monster/aquatic/kraken_head_new.png` | monster/abyssal_angler |
+| `monster/aquatic/shark_new.png` | monster/sand_whale_saha |
+| `monster/cyclops_new.png` | monster/one_eyed_boar_captain |
+| `monster/demons/beast.png` | monster/nian_beast |
+| `monster/demons/rakshasa.png` | monster/tiger_granny |
+| `monster/dragons/shadow_dragon.png` | monster/nidr_shadow |
+| `monster/dryad.png` | monster/mossling |
+| `monster/frost_giant_new.png` | monster/hrimthurs_king |
+| `monster/fungi_plants/deathcap.png` | monster/mushroom_elder |
+| `monster/fungi_plants/giant_spore.png` | monster/spore_puff |
+| `monster/fungi_plants/thorn_hunter.png` | monster/vine_snapper |
+| `monster/fungi_plants/treant.png` | monster/ancient_mossking |
+| `monster/fungi_plants/wandering_mushroom_new.png` | monster/toxic_parasol |
+| `monster/nonliving/iron_golem.png` | monster/windmill_keeper |
+| `monster/nonliving/wood_golem.png` | monster/hollow_warden |
+| `monster/orc_warrior_new.png` | monster/boarman_grunt |
+| `monster/raven.png` | monster/hollow_owl |
+| `monster/spriggan/spriggan.png` | monster/fern_sprite |
+| `monster/unique/asmodeus_small.png` | monster/ash_bishop |
+| `monster/unique/ereshkigal_small.png` | monster/hel_queen |

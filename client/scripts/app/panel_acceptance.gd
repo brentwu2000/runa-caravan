@@ -11,7 +11,9 @@ extends Node
 ## clock), and one epic sword, one soul card and one rune are granted.
 ## Writes client/reports/m9-acceptance.json and docs/screenshots/M9-*.png, then quits
 ## (exit code 0 = every check passed). `--shots=<prefix>` renames the screenshots
-## (default M9-; e.g. --shots=M14-art- for the art review).
+## (default M9-; e.g. --shots=M14-art- for the art review). `--ui-gallery` also saves every
+## tab and the dialogs (rename, paid respec, card extract, audio settings, guide card, a long
+## status line, a toast) for the UI art review.
 
 const SESSION_FILE: String = "user://acceptance_session.cfg"
 const SHOTS: Array[String] = ["bag", "equip", "skills", "cards", "smithy", "maps"]
@@ -23,6 +25,7 @@ var repo_root: String = ""
 var checks: Array[Dictionary] = []
 var _started: bool = false
 var shot_prefix: String = "M9-"
+var ui_gallery: bool = false
 
 
 func begin(m: Node) -> void:
@@ -30,6 +33,8 @@ func begin(m: Node) -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			shot_prefix = a.trim_prefix("--shots=")
+		elif a == "--ui-gallery":
+			ui_gallery = true
 	repo_root = ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SESSION_FILE))
 	Session.machine.store = TokenStore.new(SESSION_FILE)
@@ -256,7 +261,81 @@ func _run() -> void:
 			panel.select_member(_member_id(0))
 		await _frames(4)
 		panel.capture(repo_root.path_join("docs/screenshots/%s%s.png" % [shot_prefix, t]))
+	if ui_gallery:
+		await _gallery(sword)
 	_finish()
+
+
+## Every remaining tab, then each dialog in its own image (dialogs are separate OS windows).
+func _gallery(sword: String) -> void:
+	for t: String in PanelWindow.TAB_NAMES:
+		if SHOTS.has(t):
+			continue
+		panel.select_tab(t)
+		await _wait(0.6)
+		panel.capture(_shot(t))
+	# a long error in the status line (trimmed with an ellipsis, full text in the tooltip)
+	panel.select_tab("bag")
+	await _frames(4)
+	panel.show_status(ErrorMessages.text("MARKET_ITEM_RARITY") + "；" + ErrorMessages.text("RARITY_TOO_LOW"), false)
+	await _frames(4)
+	panel.capture(_shot("status"))
+	# rename
+	panel.open_rename()
+	await _frames(6)
+	if panel.name_dialog != null:
+		_save(panel.name_dialog, "dialog-rename")
+		panel.name_dialog.hide()
+	# paid respec confirm (equip page) and card extract confirm (bag page)
+	var equip: EquipTab = panel.pages["equip"]
+	panel.select_tab("equip")
+	equip.ask_confirm(ConfirmText.paid_respec(equip.member_text(equip.selected()), "屬性點", 1000 * _min_level()), func() -> void: pass)
+	await _frames(6)
+	_save(equip._ask_dialog, "dialog-respec")
+	equip._ask_dialog.hide()
+	var bag: PanelTab = panel.pages["bag"]
+	panel.select_tab("bag")
+	var it: Dictionary = panel.model.find_item(sword)
+	bag.ask_confirm(ConfirmText.extract(PanelModel.item_title(it, panel.names), ConfirmText.card_names(it, panel.names), panel.model.material("cardTongs")), func() -> void: pass)
+	await _frames(6)
+	_save(bag._ask_dialog, "dialog-extract")
+	bag._ask_dialog.hide()
+	# audio settings
+	var audio: Variant = main.call("open_audio_settings")
+	await _frames(6)
+	if audio is Window:
+		var aw: Window = audio
+		_save(aw, "dialog-audio")
+		aw.queue_free()
+	# the guide card (step 1 and step 3 texts)
+	var guide: OnboardingWindow = OnboardingWindow.new()
+	main.add_child(guide)
+	guide.setup(1.0)
+	var om: OnboardingModel = OnboardingModel.new("user://ui_gallery_onboarding.cfg")
+	for st: int in [OnboardingModel.Step.WELCOME, OnboardingModel.Step.ATTRIBUTES]:
+		om.step = st
+		guide.show_step(om)
+		guide.show()
+		await _frames(6)
+		_save(guide, "onboarding-%d" % st)
+	guide.queue_free()
+	# a toast on the strip
+	main.call("_put_toast", "已拾取 鐵劍【史詩】iLv 10 — 背包 58 / 60", UiTheme.ACCENT)
+	await _frames(6)
+	var strip: Image = main.get_viewport().get_texture().get_image()
+	strip.convert(Image.FORMAT_RGBA8)
+	strip.save_png(_shot("toast-strip"))
+
+
+func _shot(name: String) -> String:
+	return repo_root.path_join("docs/screenshots/%s%s.png" % [shot_prefix, name])
+
+
+func _save(w: Window, name: String) -> void:
+	var img: Image = w.get_texture().get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	img.save_png(_shot(name))
+	print("capture: %s %dx%d" % [_shot(name), img.get_width(), img.get_height()])
 
 
 func _finish() -> void:

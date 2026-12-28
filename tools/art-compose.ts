@@ -18,6 +18,10 @@ export interface FrameSpec {
   rot?: number;
   /** Pictures drawn over the frame (a hero's weapon), in source pixels from its top-left. */
   over?: readonly Overlay[];
+  /** Rows taken out of the body's middle (an idle breath: the top sinks by that many px). */
+  squash?: number;
+  /** Code-drawn frame (`draw` shorthand); `src` and `rect` are then unused. */
+  drawn?: Img;
 }
 
 /** A picture cut from a source and drawn over a frame; may reach outside the frame. */
@@ -56,6 +60,8 @@ export interface CharSpec {
 export interface HeroSpec {
   dir: string;
   name: string;
+  /** Frame width in the files (default 16; the large figures are 32). */
+  w?: number;
   /** Rows cut from every frame file: [top, height] (drops the empty rows above the head). */
   rows?: readonly [number, number];
   weapon?: {
@@ -72,6 +78,29 @@ export interface HeroSpec {
   };
   /** The pack has no hit frame for this figure: use idle f0 with the flash. */
   noHit?: boolean;
+}
+
+/**
+ * Shorthand: one still picture (a single-frame creature tile) animated in code: a breathing
+ * idle (the body's middle loses a row), a wind-up and a lunge, and a hurt flash.
+ */
+export interface StillSpec {
+  src: string;
+  rect: readonly [number, number, number, number];
+}
+
+/** Shorthand: a code-drawn rice-cake dome (the mochi family), quantised to its palette. */
+export interface MochiSpec {
+  kind: 'mochi';
+  w: number;
+  h: number;
+  /** Outline, then the body's tones from shade to light (4), then the highlight. */
+  colors: readonly string[];
+  eye?: string;
+  blush?: string;
+  topping?: 'strawberry' | 'matcha' | 'sesame' | 'gold' | 'none';
+  /** A cloth crown (the floured sack the great mochi wears). */
+  crown?: boolean;
 }
 
 /** A tiled picture: tiles of a packed tilemap placed at pixel positions. */
@@ -94,13 +123,28 @@ export type Op =
   /** Pixels relative to the top of the content's centre column (per frame). */
   | { op: 'stamp'; pixels: readonly (readonly [number, number, string])[] }
   /** Deterministic sprinkle of `color` on pixels currently coloured one of `on`. */
-  | { op: 'speckle'; on: readonly string[]; color: string; every: number };
+  | { op: 'speckle'; on: readonly string[]; color: string; every: number }
+  /**
+   * Palette remap: pixels (optionally only those whose hue is in `hue` [from, to] degrees,
+   * wrapping, with saturation >= `minSat`) take the colour of `colors` (dark to light) at their
+   * brightness. Outlines darker than `keepDark` (luma) stay. Recolours a detailed sheet to a
+   * map palette without listing every source colour.
+   */
+  | {
+      op: 'ramp';
+      colors: readonly string[];
+      hue?: readonly [number, number];
+      minSat?: number;
+      keepDark?: number;
+    };
 
 export interface SpriteMapEntry {
   frames?: readonly FrameSpec[];
   grid?: GridSpec;
   char?: CharSpec;
   hero?: HeroSpec;
+  still?: StillSpec;
+  draw?: MochiSpec;
   layout?: TileLayout;
   /** Integer nearest-neighbour upscale. */
   scale?: number;
@@ -162,7 +206,7 @@ function heroFrames(e: SpriteMapEntry, h: HeroSpec): FrameSpec[] {
   const [top, height] = h.rows ?? [0, 28];
   const f = (anim: string, n: number): FrameSpec => ({
     src: `${h.dir}/${h.name}_${anim}_anim_f${n}.png`,
-    rect: [0, top, 16, height],
+    rect: [0, top, h.w ?? 16, height],
   });
   const w = h.weapon;
   const weapon = (dx: number, dy: number, rot: number): Overlay[] =>
@@ -219,6 +263,19 @@ export function frameList(e: SpriteMapEntry): FrameSpec[] {
     ];
   }
   if (e.hero !== undefined) return heroFrames(e, e.hero);
+  if (e.still !== undefined) {
+    const at: FrameSpec = { src: e.still.src, rect: e.still.rect };
+    return [
+      at,
+      at,
+      { ...at, squash: 1 },
+      { ...at, squash: 1 },
+      { ...at, squash: 1, dx: 1 },
+      { ...at, dx: e.attackDx ?? -3 },
+      { ...at, flash: e.hurtFlash ?? 0.55, dx: 1 },
+    ];
+  }
+  if (e.draw !== undefined) return mochiFrames(e, e.draw);
   if (e.char !== undefined) {
     const { dir, col } = e.char;
     const x = col * 16;
@@ -234,7 +291,11 @@ export function frameList(e: SpriteMapEntry): FrameSpec[] {
 
 /** Every source file an entry reads (for the credits / existence checks). */
 export function sourcesOf(e: SpriteMapEntry): string[] {
-  const s = new Set(frameList(e).flatMap((f) => [f.src, ...(f.over ?? []).map((o) => o.src)]));
+  const s = new Set(
+    frameList(e)
+      .filter((f) => f.drawn === undefined)
+      .flatMap((f) => [f.src, ...(f.over ?? []).map((o) => o.src)]),
+  );
   for (const p of e.layout?.parts ?? []) s.add(p.src);
   return [...s];
 }
@@ -299,6 +360,8 @@ export function applyOp(img: Img, op: Op): void {
     let top = b.y0;
     while (top < img.h && img.alpha(cx, top) === 0) top++;
     for (const [dx, dy, c] of op.pixels) img.set(cx + dx, top + dy, hex(c));
+  } else if (op.op === 'ramp') {
+    ramp(img, op);
   } else {
     const on = new Set(op.on.map((s) => s.toLowerCase()));
     const b = bbox(img);
@@ -316,6 +379,223 @@ export function applyOp(img: Img, op: Op): void {
       }
     }
   }
+}
+
+function copyOf(img: Img): Img {
+  const out = new Img(img.w, img.h);
+  out.blit(img, 0, 0);
+  return out;
+}
+
+/** Hue in degrees and saturation (HSV) of a colour. */
+function hueSat(c: Rgba): [number, number] {
+  const [r, g, b] = [c[0] / 255, c[1] / 255, c[2] / 255];
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const d = mx - mn;
+  if (d === 0) return [0, 0];
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  if (h < 0) h += 360;
+  return [h, mx === 0 ? 0 : d / mx];
+}
+
+function ramp(img: Img, op: Extract<Op, { op: 'ramp' }>): void {
+  const cols = op.colors.map((c) => hex(c));
+  const keep = op.keepDark ?? 28;
+  const pick = (c: Rgba): boolean => {
+    if (c[3] === 0 || lum(c) < keep) return false;
+    if (op.hue === undefined) return true;
+    const [h, sat] = hueSat(c);
+    if (sat < (op.minSat ?? 0.15)) return false;
+    const [a, b] = op.hue;
+    return a <= b ? h >= a && h <= b : h >= a || h <= b;
+  };
+  let lo = 255;
+  let hi = 0;
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.w; x++) {
+      const c = get(img, x, y);
+      if (!pick(c)) continue;
+      lo = Math.min(lo, lum(c));
+      hi = Math.max(hi, lum(c));
+    }
+  if (hi < lo) return;
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.w; x++) {
+      const c = get(img, x, y);
+      if (!pick(c)) continue;
+      const t = hi - lo < 1 ? 0.5 : (lum(c) - lo) / (hi - lo);
+      const to = cols[Math.min(cols.length - 1, Math.floor(t * cols.length))] ?? c;
+      img.set(x, y, [to[0], to[1], to[2], c[3]]);
+    }
+}
+
+/**
+ * One code-drawn mochi frame: a flat-bottomed dome lit from the upper left, its body
+ * quantised to four tones, a darker selective outline, a highlight, eyes looking left (at the
+ * party) and the variety's topping. `sx` / `sy` stretch it (idle squash, attack lunge).
+ */
+function mochiPic(m: MochiSpec, sx: number, sy: number): Img {
+  const w = m.w + sx;
+  const h = m.h + sy;
+  const crownH = m.crown === true ? Math.max(4, Math.round(m.h * 0.2)) : 0;
+  const top = m.topping === 'strawberry' ? 2 : 0;
+  const img = new Img(w, h + crownH + top);
+  const oy = crownH + top;
+  const [
+    outline = '#3a2f2a',
+    c0 = '#b8a88e',
+    c1 = '#d8c9ae',
+    c2 = '#efe4cf',
+    c3 = '#fbf6ea',
+    hl = '#ffffff',
+  ] = m.colors;
+  const tone = [c0, c1, c2, c3].map((c) => hex(c));
+  const cx = w / 2;
+  const cy = h * 0.58;
+  const rx = w / 2;
+  const inside = (x: number, y: number): boolean => {
+    const u = (x + 0.5 - cx) / rx;
+    const py = y + 0.5;
+    if (py < cy) {
+      const v = (py - cy) / cy;
+      return u * u + v * v <= 1;
+    }
+    const k = (py - cy) / (h - cy);
+    return Math.abs(u) <= 1 - 0.22 * k ** 3;
+  };
+  const L = [-0.45, -0.75, 0.5];
+  const ln = Math.hypot(L[0] ?? 0, L[1] ?? 0, L[2] ?? 0);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (!inside(x, y)) continue;
+      const nx = (x + 0.5 - cx) / rx;
+      const ny = Math.max(-1, Math.min(1, (y + 0.5 - cy) / (y + 0.5 < cy ? cy : (h - cy) * 2.2)));
+      const nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny));
+      const d = (nx * (L[0] ?? 0) + ny * (L[1] ?? 0) + nz * (L[2] ?? 0)) / ln;
+      let t = Math.floor((d + 0.15) * 3.2);
+      if (y >= h - 2) t = Math.min(t, y === h - 1 ? 0 : 1); // contact shade on the floor
+      img.set(x, y + oy, tone[Math.max(0, Math.min(3, t))] ?? [0, 0, 0, 255]);
+    }
+  // selective outline: the border pixels take the outline colour (darker at the bottom)
+  const border: [number, number][] = [];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (!inside(x, y)) continue;
+      if (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1))
+        border.push([x, y]);
+    }
+  for (const [x, y] of border) img.set(x, y + oy, hex(outline));
+  // highlight: a short arc on the upper left
+  const hx = Math.round(cx - rx * 0.45);
+  const hy = Math.round(cy * 0.42);
+  const hc = hex(hl);
+  img.set(hx, hy + oy, hc);
+  img.set(hx + 1, hy - 1 + oy, hc);
+  if (w >= 18) {
+    img.set(hx + 2, hy - 1 + oy, hc);
+    img.set(hx, hy + 1 + oy, hex(c3));
+  }
+  // face, a little left of centre
+  const eye = hex(m.eye ?? '#2a1f1c');
+  const ey = Math.round(cy + (h - cy) * 0.05);
+  const gap = Math.max(2, Math.round(w * 0.2));
+  const ex = Math.round(cx - w * 0.08);
+  const big = h >= 20;
+  for (const x of [ex - gap, ex + gap - 1]) {
+    img.set(x, ey + oy, eye);
+    img.set(x, ey - 1 + oy, eye);
+    if (big) {
+      img.set(x + 1, ey + oy, eye);
+      img.set(x + 1, ey - 1 + oy, eye);
+      img.set(x, ey - 1 + oy, [255, 255, 255, 255]);
+    }
+  }
+  if (m.topping === 'sesame') {
+    // a cross little frown in the brows
+    img.set(ex - gap - 1, ey - 3 + oy, eye);
+    img.set(ex - gap, ey - 2 + oy, eye);
+    img.set(ex + gap, ey - 2 + oy, eye);
+    img.set(ex + gap + (big ? 1 : 0), ey - 3 + oy, eye);
+  }
+  if (m.blush !== undefined) {
+    const b = hex(m.blush);
+    img.set(ex - gap - 2, ey + 1 + oy, b);
+    img.set(ex - gap - 1, ey + 1 + oy, b);
+    img.set(ex + gap + (big ? 1 : 0), ey + 1 + oy, b);
+    img.set(ex + gap + (big ? 2 : 1), ey + 1 + oy, b);
+  }
+  const dot = (x: number, y: number, c: string): void => {
+    if (inside(x, y) && !border.some(([bx, by]) => bx === x && by === y))
+      img.set(x, y + oy, hex(c));
+  };
+  const hash = (x: number, y: number): number =>
+    (Math.imul((x * 73856093) ^ ((y + 64) * 19349663), 0x27d4eb2d) >>> 7) % 9;
+  if (m.topping === 'strawberry') {
+    // a strawberry half pressed into the top, with its leaf
+    const tx = Math.round(cx) - 1;
+    for (const [dx, dy, c] of [
+      [-1, 0, '#a8233a'],
+      [0, 0, '#e8475f'],
+      [1, 0, '#e8475f'],
+      [2, 0, '#a8233a'],
+      [-1, 1, '#c4304a'],
+      [0, 1, '#f26b7f'],
+      [1, 1, '#e8475f'],
+      [2, 1, '#c4304a'],
+      [0, -1, '#5a9a3a'],
+      [1, -1, '#3f7a2a'],
+      [1, -2, '#5a9a3a'],
+    ] as const)
+      img.set(tx + dx, dy + oy, hex(c));
+    img.set(tx, 1 + oy, hex('#ffd0d8'));
+  } else if (m.topping === 'matcha' || m.topping === 'sesame' || m.topping === 'gold') {
+    const c = m.topping === 'matcha' ? '#e3efc6' : m.topping === 'sesame' ? '#bfb8a8' : '#fff4b0';
+    for (let y = 1; y < h - 2; y++)
+      for (let x = 1; x < w - 1; x++) if (hash(x, y) === 0 && Math.abs(y - ey) > 1) dot(x, y, c);
+  }
+  if (m.crown === true) {
+    // a floured-sack crown: a cloth band with three points, tied with a red cord
+    const cw = Math.max(9, Math.round(w * 0.42));
+    const x0 = Math.round(cx - cw / 2);
+    const band = hex('#e9dcc0');
+    const dark = hex('#a8936a');
+    const base = crownH + top;
+    for (let x = 0; x < cw; x++) {
+      img.set(x0 + x, base - 1, x === 0 || x === cw - 1 ? dark : band);
+      img.set(
+        x0 + x,
+        base - 2,
+        x === 0 || x === cw - 1 ? dark : x % 3 === 1 ? hex('#c43a3a') : band,
+      );
+    }
+    for (const px of [0, Math.floor(cw / 2), cw - 1]) {
+      for (let k = 2; k < crownH; k++)
+        img.set(x0 + px, base - 1 - k, k === crownH - 1 ? dark : band);
+      img.set(x0 + px, base - crownH, hex('#f5c542'));
+    }
+    for (let x = 0; x < cw; x++) img.set(x0 + x, base, dark);
+  }
+  return img;
+}
+
+function mochiFrames(e: SpriteMapEntry, m: MochiSpec): FrameSpec[] {
+  const at = (sx: number, sy: number, rest: Partial<FrameSpec> = {}): FrameSpec => ({
+    src: '',
+    rect: [0, 0, 0, 0],
+    drawn: mochiPic(m, sx, sy),
+    ...rest,
+  });
+  return [
+    at(0, 0),
+    at(0, 0),
+    at(1, -1),
+    at(1, -1),
+    at(-2, 1, { dx: 1 }),
+    at(2, -1, { dx: e.attackDx ?? -3 }),
+    at(0, 0, { flash: e.hurtFlash ?? 0.55, dx: 1 }),
+  ];
 }
 
 function flipped(img: Img): Img {
@@ -494,7 +774,15 @@ export function compose(id: string, e: SpriteMapEntry, load: Loader): Composed {
   const pad = ringColor !== undefined ? 1 : 0;
   const legacy = specs.length === 4 && e.grid === undefined && e.hero === undefined;
   const frames = specs.map((f, i) => {
-    let img = cut(load(f.src), f.rect, `${id} (${f.src})`);
+    let img =
+      f.drawn !== undefined ? copyOf(f.drawn) : cut(load(f.src), f.rect, `${id} (${f.src})`);
+    if ((f.squash ?? 0) > 0) {
+      const b = bbox(img);
+      if (b !== null) {
+        const mid = Math.floor((b.y0 + b.y1) * 0.5);
+        img = withoutRows(img, mid, mid + (f.squash ?? 0));
+      }
+    }
     for (const op of e.ops ?? []) applyOp(img, op);
     if (doShade) img = shade(img);
     let { img: full, ax } = withOverlays(img, f.over ?? [], load, id);
@@ -527,7 +815,11 @@ export function compose(id: string, e: SpriteMapEntry, load: Loader): Composed {
     sheet.blit(clip, i * fw, 0);
   });
   const anims =
-    e.hero !== undefined ? HERO_ANIMS : e.grid?.rows.length === 4 ? GRID_ANIMS : undefined;
+    e.hero !== undefined
+      ? HERO_ANIMS
+      : e.grid?.rows.length === 4 || e.still !== undefined || e.draw !== undefined
+        ? GRID_ANIMS
+        : undefined;
   const bodyW = Math.max(...frames.map((f) => f.bodyW)) + pad * 2;
   const out: Composed = { img: sheet, frameW: fw, frameH: fh, frames: frames.length, bodyW };
   if (anims !== undefined) out.anims = anims;

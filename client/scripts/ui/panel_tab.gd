@@ -77,6 +77,7 @@ static func clear(node: Node) -> void:
 func ask_confirm(text: String, run: Callable) -> void:
 	if _ask_dialog == null:
 		_ask_dialog = ConfirmationDialog.new()
+		UiTheme.apply(_ask_dialog)
 		_ask_dialog.title = "確認"
 		_ask_dialog.ok_button_text = "確定"
 		_ask_dialog.cancel_button_text = "取消"

@@ -1,5 +1,5 @@
 {
-  "note": "Manifest key -> CC0 source frames (paths under client/assets/art/, credits in CREDITS.md there). Read by `pnpm gen-art`; keys not listed keep procedural placeholders. Monster sheets: frames idle, idle, attack, hurt; classes: idle, idle, attack, down.",
+  "note": "Manifest key -> CC0 source frames (paths under client/assets/art/, credits in CREDITS.md there). Read by `pnpm gen-art`; keys not listed keep procedural placeholders. Monster sheets: 7 frames (idle 0-3, attack 4-5, hurt 6) from `grid`, `still` (one tile, breathing in code), `hero` (0x72 figures) or `draw` (code-drawn mochi); legacy 4-frame lists idle, idle, attack, hurt; classes: idle, idle, attack, down.",
   "sprites": {
     "bg/bg_mossgrove_1": {
       "layout": {
@@ -1337,733 +1337,398 @@
       "align": "center"
     },
     "monster/abyssal_angler": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/FishRed/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/aquatic/kraken_head_new.png",
+        "rect": [0, 4, 32, 28]
       },
       "attackDx": -4,
-      "hurtFlash": 0.55,
-      "scale": 2,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#e0394c": "#415a77",
-            "#8f3e56": "#1b263b",
-            "#fce2ca": "#ffd166"
-          }
+          "op": "ramp",
+          "colors": ["#0d1424", "#1b263b", "#2c3e5a", "#415a77", "#6a86a8"],
+          "hue": [340, 40],
+          "minSat": 0.15
         }
-      ]
+      ],
+      "hurtFlash": 0.55
     },
     "monster/ancient_mossking": {
-      "frames": [
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantFrog/Idle40x40.png",
-          "rect": [3, 7, 34, 26]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantFrog/Idle40x40.png",
-          "rect": [83, 7, 34, 26]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantFrog/Idle40x40.png",
-          "rect": [3, 7, 34, 26],
-          "dx": -3
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantFrog/Idle40x40.png",
-          "rect": [3, 7, 34, 26],
-          "flash": 0.55
-        }
-      ],
+      "still": {
+        "src": "dcss/monster/fungi_plants/treant.png",
+        "rect": [0, 0, 31, 32]
+      },
+      "attackDx": -4,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#adbc3a": "#588157",
-            "#74a334": "#3a5a40",
-            "#56864c": "#344e41",
-            "#e3f1f5": "#a3b18a"
-          }
+          "op": "ramp",
+          "colors": ["#2e4a32", "#4f7a4a", "#7fa860", "#b8cf8a"],
+          "hue": [60, 180]
         }
-      ]
+      ],
+      "hurtFlash": 0.55
     },
     "monster/ash_bishop": {
-      "frames": [
-        {
-          "src": "ninja-adventure/Actor/Character/SorcererBlack/SeparateAnim/Idle.png",
-          "rect": [32, 0, 16, 16]
-        },
-        {
-          "src": "ninja-adventure/Actor/Character/SorcererBlack/SeparateAnim/Walk.png",
-          "rect": [32, 16, 16, 16]
-        },
-        {
-          "src": "ninja-adventure/Actor/Character/SorcererBlack/SeparateAnim/Attack.png",
-          "rect": [32, 0, 16, 16],
-          "dx": -4
-        },
-        {
-          "src": "ninja-adventure/Actor/Character/SorcererBlack/SeparateAnim/Idle.png",
-          "rect": [32, 0, 16, 16],
-          "flash": 0.55
-        }
-      ],
-      "scale": 2,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#8f3e56": "#3c3c3c",
-            "#e0394c": "#8b0000",
-            "#5f7160": "#d4d4d4"
-          }
-        }
-      ]
+      "still": {
+        "src": "dcss/monster/unique/asmodeus_small.png",
+        "rect": [0, 1, 31, 31]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55
     },
     "monster/bark_beetle": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Mollusc/Mollusc.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/animals/boring_beetle.png",
+        "rect": [0, 1, 32, 30]
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#8f3e56": "#4a3426",
-            "#e0394c": "#6f4e37",
-            "#e46d3a": "#8a6448",
-            "#ffad5d": "#a1887f"
-          }
-        }
-      ]
-    },
-    "monster/boarman_grunt": {
-      "frames": [
-        {
-          "src": "ninja-adventure/Actor/Animal/WildBoar/SpriteSheet.png",
-          "rect": [0, 0, 17, 16]
-        },
-        {
-          "src": "ninja-adventure/Actor/Animal/WildBoar/SpriteSheet.png",
-          "rect": [17, 0, 17, 16]
-        },
-        {
-          "src": "ninja-adventure/Actor/Animal/WildBoar/SpriteSheet.png",
-          "rect": [17, 0, 17, 16],
-          "dx": -2
-        },
-        {
-          "src": "ninja-adventure/Actor/Animal/WildBoar/SpriteSheet.png",
-          "rect": [0, 0, 17, 16],
-          "flash": 0.55
+          "op": "ramp",
+          "colors": ["#2e1f14", "#4a3426", "#6f4e37", "#8a6448", "#a1887f"]
         }
       ],
-      "flipX": true
+      "attackDx": -3,
+      "hurtFlash": 0.55
+    },
+    "monster/boarman_grunt": {
+      "still": {
+        "src": "dcss/monster/orc_warrior_new.png",
+        "rect": [3, 0, 27, 32]
+      },
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#4a3728", "#6b4e36", "#8a6448", "#a0785a", "#c09a78"],
+          "hue": [0, 35],
+          "minSat": 0.2
+        }
+      ],
+      "note": "tusked boar-faced soldier"
     },
     "monster/bog_frog": {
-      "frames": [
-        {
-          "src": "ninja-adventure/Actor/Animal/Frog/SpriteSheet.png",
-          "rect": [0, 0, 16, 16]
-        },
-        {
-          "src": "ninja-adventure/Actor/Animal/Frog/SpriteSheet.png",
-          "rect": [16, 0, 16, 16]
-        },
-        {
-          "src": "ninja-adventure/Actor/Animal/Frog/SpriteSheet.png",
-          "rect": [16, 0, 16, 16],
-          "dx": -2
-        },
-        {
-          "src": "ninja-adventure/Actor/Animal/Frog/SpriteSheet.png",
-          "rect": [0, 0, 16, 16],
-          "flash": 0.55
-        }
-      ]
+      "still": {
+        "src": "dcss/monster/animals/giant_frog.png",
+        "rect": [1, 5, 31, 27]
+      },
+      "attackDx": -3,
+      "hurtFlash": 0.55
     },
     "monster/clay_jar_slime": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/LanternRed/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/amorphous/acid_blob.png",
+        "rect": [2, 6, 29, 24]
       },
-      "attackDx": -2,
+      "attackDx": -3,
       "hurtFlash": 0.55,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#e0394c": "#c0703a",
-            "#8f3e56": "#7f4512"
-          }
-        },
-        {
-          "op": "stamp",
-          "pixels": [
-            [-1, 0, "#8fbf6a"],
-            [0, 0, "#8fbf6a"],
-            [1, 0, "#6a994e"],
-            [0, 1, "#6a994e"]
-          ]
+          "op": "ramp",
+          "colors": ["#5a2e0e", "#7f4512", "#b5651d", "#8fbf6a", "#c8e6a0"]
         }
-      ]
+      ],
+      "note": "clay-coloured ooze with a slime sheen"
+    },
+    "monster/dandelion_hare": {
+      "still": {
+        "src": "dcss/monster/animals/quokka_new.png",
+        "rect": [2, 4, 28, 25]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#6b5638", "#a88b62", "#c9ad80", "#e9dcc4", "#fffbe8"]
+        }
+      ],
+      "note": "cream rodent-hare",
+      "attackDx": -3,
+      "hurtFlash": 0.55
     },
     "monster/fern_sprite": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Spirit/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/spriggan/spriggan.png",
+        "rect": [4, 6, 23, 26]
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#ffffff": "#c7f5d2",
-            "#79b8ce": "#38a3a5"
-          }
+          "op": "ramp",
+          "colors": ["#1d4a3a", "#2f7a5a", "#38a3a5", "#80ed99", "#d8f8de"]
         }
-      ]
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55
     },
     "monster/field_mouse_thief": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Mouse/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/animals/rat.png",
+        "rect": [3, 6, 28, 18]
       },
-      "attackDx": -2,
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#3a2c22", "#5e4b3c", "#7d6858", "#9c8a7a", "#c8b8a0"]
+        }
+      ],
+      "attackDx": -3,
       "hurtFlash": 0.55
     },
     "monster/gilded_mochi": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "draw": {
+        "kind": "mochi",
+        "w": 24,
+        "h": 17,
+        "colors": ["#6b4e0a", "#c9a227", "#e0b83a", "#f2cf5a", "#ffe58a", "#fffbe0"],
+        "blush": "#f4a68a",
+        "topping": "gold"
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#79b8ce": "#f2c94c",
-            "#548789": "#c9a227",
-            "#f2eaf1": "#fff1a8",
-            "#ffffff": "#fffbe0",
-            "#141b1b": "#5a4510",
-            "#4e484a": "#5b4b40"
-          }
-        },
-        {
-          "op": "speckle",
-          "on": ["#f2c94c", "#c9a227"],
-          "color": "#fffbe0",
-          "every": 5
-        }
-      ],
-      "note": "gold-leaf rice cake"
+      "note": "code-drawn rice-cake dome (flat bottom, food colours, no pink jelly)"
     },
     "monster/glow_moth": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Butterfly/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 0,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/animals/giant_firefly.png",
+        "rect": [1, 2, 31, 30]
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#e0394c": "#9cc94a",
-            "#ffad5d": "#e9ff70",
-            "#fce2ca": "#f8ffd0"
-          }
-        }
-      ]
-    },
-    "monster/great_mochi": {
-      "frames": [
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantSlime/Idle.png",
-          "rect": [7, 14, 48, 33]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantSlime/Idle.png",
-          "rect": [69, 14, 48, 33]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantSlime/Idle.png",
-          "rect": [193, 14, 48, 33],
-          "dx": -3
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantSlime/Idle.png",
-          "rect": [7, 14, 48, 33],
-          "flash": 0.55
-        }
-      ],
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#79b8ce": "#f4ecdc",
-            "#548789": "#d8c6a6",
-            "#f2eaf1": "#faf5ea",
-            "#ffffff": "#fffaf0",
-            "#141b1b": "#5b4636",
-            "#4e484a": "#5b4b40",
-            "#4a5270": "#4a3a2c",
-            "#d3a2c0": "#e2c9a0"
-          }
-        },
-        {
-          "op": "speckle",
-          "on": ["#f4ecdc", "#d8c6a6"],
-          "color": "#c8a96a",
-          "every": 9
-        },
-        {
-          "op": "stamp",
-          "pixels": [
-            [0, -6, "#5fa04e"],
-            [-1, -5, "#3f7d3a"],
-            [1, -5, "#3f7d3a"],
-            [0, -5, "#5fa04e"],
-            [-2, -4, "#e0394c"],
-            [-1, -4, "#e0394c"],
-            [0, -4, "#e0394c"],
-            [1, -4, "#c42a3d"],
-            [2, -4, "#c42a3d"],
-            [-2, -3, "#e0394c"],
-            [-1, -3, "#ffd9a0"],
-            [0, -3, "#e0394c"],
-            [1, -3, "#e0394c"],
-            [2, -3, "#c42a3d"],
-            [-1, -2, "#c42a3d"],
-            [0, -2, "#e0394c"],
-            [1, -2, "#ffd9a0"],
-            [-1, -1, "#8f2333"],
-            [0, -1, "#c42a3d"],
-            [1, -1, "#8f2333"]
-          ]
-        }
-      ],
-      "note": "flat cream rice cake, kinako dust, strawberry on top (IP: not a pink jelly)"
-    },
-    "monster/hel_queen": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Spirit/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
-      },
-      "attackDx": -4,
-      "hurtFlash": 0.55,
-      "scale": 2,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#ffffff": "#e9ecef",
-            "#79b8ce": "#6c757d",
-            "#8f3e56": "#212529"
-          }
-        }
-      ]
-    },
-    "monster/hollow_owl": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Owl/Owl.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 0,
-        "rows": [0, 1, 2, 3]
-      },
-      "attackDx": -2,
+      "attackDx": -3,
       "hurtFlash": 0.55
     },
-    "monster/hollow_warden": {
-      "frames": [
-        {
-          "src": "ninja-adventure/Actor/Boss/TenguBlue/Idle.png",
-          "rect": [6, 18, 55, 33]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/TenguBlue/Idle.png",
-          "rect": [142, 18, 55, 33]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/TenguBlue/Idle.png",
-          "rect": [6, 18, 55, 33],
-          "dx": -3
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/TenguBlue/Idle.png",
-          "rect": [6, 18, 55, 33],
-          "flash": 0.55
-        }
-      ],
+    "monster/great_mochi": {
+      "draw": {
+        "kind": "mochi",
+        "w": 40,
+        "h": 30,
+        "colors": ["#6b5a4a", "#d9cbb0", "#ebe0cb", "#f7f1e4", "#fffdf6", "#ffffff"],
+        "blush": "#f4a6b4",
+        "topping": "none",
+        "crown": true
+      },
+      "note": "code-drawn rice-cake dome (flat bottom, food colours, no pink jelly)"
+    },
+    "monster/hel_queen": {
+      "still": {
+        "src": "dcss/monster/unique/ereshkigal_small.png",
+        "rect": [0, 0, 32, 32]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55
+    },
+    "monster/hollow_owl": {
+      "still": {
+        "src": "dcss/monster/raven.png",
+        "rect": [1, 0, 31, 32]
+      },
+      "attackDx": -3,
+      "hurtFlash": 0.55,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#79b8ce": "#2d6a4f",
-            "#5f7160": "#4a3b2a",
-            "#c8966b": "#e9c46a"
-          }
+          "op": "ramp",
+          "colors": ["#2a2018", "#3e3226", "#5e503f", "#8a7458", "#b89a70"],
+          "keepDark": 18
         }
-      ]
+      ],
+      "note": "hollow-dwelling night bird"
+    },
+    "monster/hollow_warden": {
+      "still": {
+        "src": "dcss/monster/nonliving/wood_golem.png",
+        "rect": [0, 0, 32, 32]
+      },
+      "attackDx": -4,
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#2a1e12", "#4a3b2a", "#6b5236", "#8a6e48", "#b09060"]
+        },
+        {
+          "op": "speckle",
+          "on": ["#6b5236", "#8a6e48"],
+          "color": "#4f7a3a",
+          "every": 4
+        }
+      ],
+      "hurtFlash": 0.55
     },
     "monster/hrimthurs_king": {
-      "frames": [
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantBlueSamurai/Idle.png",
-          "rect": [13, 5, 70, 39]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantBlueSamurai/Idle.png",
-          "rect": [301, 5, 70, 39]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantBlueSamurai/Idle.png",
-          "rect": [13, 5, 70, 39],
-          "dx": -3
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/GiantBlueSamurai/Idle.png",
-          "rect": [13, 5, 70, 39],
-          "flash": 0.55
-        }
-      ],
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#5f7160": "#90e0ef",
-            "#79b8ce": "#caf0f8",
-            "#3b3643": "#023e8a",
-            "#f1c471": "#e0fbfc",
-            "#ef914f": "#48cae4",
-            "#d3a2c0": "#ade8f4",
-            "#d14b34": "#0077b6"
-          }
-        }
-      ]
+      "still": {
+        "src": "dcss/monster/frost_giant_new.png",
+        "rect": [1, 0, 31, 32]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55
     },
     "monster/mini_mochi": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "draw": {
+        "kind": "mochi",
+        "w": 14,
+        "h": 10,
+        "colors": ["#6b5a4a", "#d9cbb0", "#ebe0cb", "#f7f1e4", "#fffdf6", "#ffffff"],
+        "blush": "#f4a6b4",
+        "topping": "none"
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#79b8ce": "#f4ecdc",
-            "#548789": "#d8c6a6",
-            "#f2eaf1": "#faf5ea",
-            "#ffffff": "#fffaf0",
-            "#141b1b": "#5b4636",
-            "#4e484a": "#5b4b40"
-          }
-        },
-        {
-          "op": "speckle",
-          "on": ["#f4ecdc"],
-          "color": "#dcc79f",
-          "every": 9
-        },
-        {
-          "op": "stamp",
-          "pixels": [
-            [0, -2, "#5fa04e"],
-            [1, -2, "#3f7d3a"],
-            [0, -1, "#3f7d3a"],
-            [-1, -1, "#5fa04e"]
-          ]
-        }
-      ],
-      "note": "small kinako-dusted rice cake with a leaf",
-      "cell": [16, 20]
+      "note": "code-drawn rice-cake dome (flat bottom, food colours, no pink jelly)"
     },
     "monster/mochi_matcha": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "draw": {
+        "kind": "mochi",
+        "w": 24,
+        "h": 17,
+        "colors": ["#3d5a28", "#6a994e", "#8fb85e", "#a7c957", "#c5dc8a", "#eef6d8"],
+        "blush": "#e8a0a0",
+        "topping": "matcha"
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#79b8ce": "#a7c957",
-            "#548789": "#6a994e",
-            "#f2eaf1": "#c5dc8a",
-            "#ffffff": "#e3efc6",
-            "#141b1b": "#2f4a22",
-            "#4e484a": "#5b4b40"
-          }
-        },
-        {
-          "op": "speckle",
-          "on": ["#a7c957"],
-          "color": "#d4e6a0",
-          "every": 7
-        }
-      ],
-      "note": "matcha-dusted rice cake"
+      "note": "code-drawn rice-cake dome (flat bottom, food colours, no pink jelly)"
     },
     "monster/mochi_sesame": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "draw": {
+        "kind": "mochi",
+        "w": 24,
+        "h": 17,
+        "colors": ["#0e0c0c", "#2a2626", "#3d3a3a", "#524c4c", "#6a6363", "#a8a0a0"],
+        "eye": "#f2e8cf",
+        "topping": "sesame"
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#79b8ce": "#4a4545",
-            "#548789": "#2f2b2b",
-            "#f2eaf1": "#686161",
-            "#ffffff": "#857d7d",
-            "#141b1b": "#141010",
-            "#4e484a": "#5b4b40"
-          }
-        },
-        {
-          "op": "speckle",
-          "on": ["#4a4545", "#2f2b2b"],
-          "color": "#efe6cf",
-          "every": 6
-        }
-      ],
-      "note": "black sesame rice cake with seeds"
+      "note": "code-drawn rice-cake dome (flat bottom, food colours, no pink jelly)"
     },
     "monster/mochi_strawberry": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Slime/Slime.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "draw": {
+        "kind": "mochi",
+        "w": 24,
+        "h": 17,
+        "colors": ["#6b5a4a", "#d9cbb0", "#ebe0cb", "#f7f1e4", "#fffdf6", "#ffffff"],
+        "blush": "#f4a6b4",
+        "topping": "strawberry"
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#79b8ce": "#f4ecdc",
-            "#548789": "#d8c6a6",
-            "#f2eaf1": "#faf5ea",
-            "#ffffff": "#fffaf0",
-            "#141b1b": "#5b4636",
-            "#4e484a": "#5b4b40"
-          }
-        },
-        {
-          "op": "speckle",
-          "on": ["#f4ecdc"],
-          "color": "#e9dcc2",
-          "every": 11
-        },
-        {
-          "op": "stamp",
-          "pixels": [
-            [0, -4, "#5fa04e"],
-            [-1, -3, "#3f7d3a"],
-            [1, -3, "#3f7d3a"],
-            [-1, -2, "#e0394c"],
-            [0, -2, "#e0394c"],
-            [1, -2, "#c42a3d"],
-            [-1, -1, "#c42a3d"],
-            [0, -1, "#e0394c"],
-            [1, -1, "#c42a3d"],
-            [0, 0, "#8f2333"]
-          ]
-        }
-      ],
-      "note": "cream rice cake with a strawberry on top (IP: not a pink jelly)",
-      "cell": [16, 20]
+      "note": "code-drawn rice-cake dome (flat bottom, food colours, no pink jelly)"
     },
     "monster/mossling": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Bamboo/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/dryad.png",
+        "rect": [1, 3, 29, 29]
       },
-      "attackDx": -2,
+      "attackDx": -3,
       "hurtFlash": 0.55
     },
     "monster/mushroom_elder": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Mushroom/mushroom.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/fungi_plants/deathcap.png",
+        "rect": [5, 0, 25, 32]
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#e0394c": "#6b8e23",
-            "#8f3e56": "#4b6319",
-            "#f2eaf1": "#8fae3c"
-          }
+          "op": "ramp",
+          "colors": ["#3c1a5a", "#6a2c9a", "#9d4edd", "#c08af0", "#e0aaff"],
+          "hue": [60, 160],
+          "minSat": 0.3
         }
       ],
-      "note": "mossy cap (IP: not red with white dots)"
+      "attackDx": -3,
+      "hurtFlash": 0.55
+    },
+    "monster/nameless_codex": {
+      "still": {
+        "src": "dcss/item/book/book_of_the_dead_new.png",
+        "rect": [0, 2, 32, 29]
+      },
+      "attackDx": -4,
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#14152a", "#2b2d42", "#4a4e69", "#8d99ae", "#d8dde6"]
+        }
+      ],
+      "note": "self-turning forbidden book"
     },
     "monster/nian_beast": {
-      "frames": [
-        {
-          "src": "ninja-adventure/Actor/Boss/DemonCyclop/Idle.png",
-          "rect": [5, 10, 39, 33]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/DemonCyclop/Idle.png",
-          "rect": [105, 10, 39, 33]
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/DemonCyclop/Idle.png",
-          "rect": [5, 10, 39, 33],
-          "dx": -3
-        },
-        {
-          "src": "ninja-adventure/Actor/Boss/DemonCyclop/Idle.png",
-          "rect": [5, 10, 39, 33],
-          "flash": 0.55
-        }
-      ],
+      "still": {
+        "src": "dcss/monster/demons/beast.png",
+        "rect": [2, 0, 28, 32]
+      },
+      "attackDx": -4,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#e46d3a": "#ffba08"
-          }
+          "op": "ramp",
+          "colors": ["#370617", "#6a040f", "#d00000", "#f48c06", "#ffba08"]
         }
-      ]
+      ],
+      "hurtFlash": 0.55
     },
     "monster/nidr_shadow": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Dragon/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/dragons/shadow_dragon.png",
+        "rect": [0, 0, 31, 32]
       },
       "attackDx": -4,
-      "hurtFlash": 0.55,
-      "scale": 2,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#adbc3a": "#5a189a",
-            "#74a334": "#3c096c",
-            "#56864c": "#240046",
-            "#ffffff": "#e0aaff"
-          }
-        }
-      ]
-    },
-    "monster/one_eyed_boar_captain": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Cyclope/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
-      },
-      "attackDx": -4,
-      "hurtFlash": 0.55,
-      "scale": 2
-    },
-    "monster/pinecone_squirrel": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Racoon/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
-      },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#d14b34": "#b5651d",
-            "#8f3e56": "#5c3a1e",
-            "#f2ad7d": "#e3a857"
-          }
-        }
-      ]
-    },
-    "monster/sand_whale_saha": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Fish/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
-      },
-      "attackDx": -4,
-      "hurtFlash": 0.55,
-      "scale": 2,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#adbc3a": "#c2955f",
-            "#548789": "#8a6239",
-            "#fce2ca": "#f4e1c1"
-          }
+          "op": "ramp",
+          "colors": ["#10002b", "#240046", "#3c096c", "#5a189a", "#9d4edd"]
         }
       ],
-      "note": "approximate (fish)"
+      "hurtFlash": 0.55
+    },
+    "monster/one_eyed_boar_captain": {
+      "still": {
+        "src": "dcss/monster/cyclops_new.png",
+        "rect": [0, 0, 32, 32]
+      },
+      "attackDx": -4,
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#3a2418", "#5c4033", "#7a5c3e", "#a0785a", "#c8a080"],
+          "hue": [0, 50],
+          "minSat": 0.2
+        }
+      ],
+      "hurtFlash": 0.55
+    },
+    "monster/pinecone_squirrel": {
+      "still": {
+        "src": "dcss/monster/animals/quokka_new.png",
+        "rect": [2, 4, 28, 25]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#3e2410", "#5c3a1e", "#8a5228", "#b5651d", "#e3a857"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55
+    },
+    "monster/rusty_millstone": {
+      "still": {
+        "src": "dcss/monster/animals/boulder_beetle.png",
+        "rect": [0, 5, 32, 27]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#3a3a3a", "#5a5a5a", "#7a7a7a", "#8d8d8d", "#b0b0b0"]
+        },
+        {
+          "op": "speckle",
+          "on": ["#7a7a7a", "#5a5a5a"],
+          "color": "#a0522d",
+          "every": 5
+        }
+      ],
+      "note": "rolling grindstone",
+      "attackDx": -3,
+      "hurtFlash": 0.55
+    },
+    "monster/sand_whale_saha": {
+      "still": {
+        "src": "dcss/monster/aquatic/shark_new.png",
+        "rect": [1, 0, 31, 32]
+      },
+      "attackDx": -4,
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#5a3c1e", "#8a6239", "#c2955f", "#e0bb88", "#f4e1c1"]
+        }
+      ],
+      "hurtFlash": 0.55
     },
     "monster/scarecrow_captain": {
       "hero": {
@@ -2106,48 +1771,32 @@
       "note": "pumpkin-head straw figure"
     },
     "monster/skoll_sunchaser": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Beast/Beast.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/animals/warg.png",
+        "rect": [1, 0, 31, 32]
       },
       "attackDx": -4,
-      "hurtFlash": 0.55,
-      "scale": 2,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#d14b34": "#f77f00",
-            "#8f3e56": "#b8461b",
-            "#ef914f": "#fcbf49"
-          }
-        }
-      ]
-    },
-    "monster/spore_puff": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Mushroom/mushroom.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
-      },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
-      "ops": [
-        {
-          "op": "recolor",
-          "map": {
-            "#e0394c": "#b298dc",
-            "#8f3e56": "#7b5ea7",
-            "#f2eaf1": "#c9b5ea"
-          }
+          "op": "ramp",
+          "colors": ["#5a1a0a", "#b8461b", "#f77f00", "#fcbf49", "#ffe8a0"]
         }
       ],
-      "note": "recoloured cap (IP: not red with white dots)"
+      "hurtFlash": 0.55
+    },
+    "monster/spore_puff": {
+      "still": {
+        "src": "dcss/monster/fungi_plants/giant_spore.png",
+        "rect": [5, 6, 20, 23]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#4a3a6a", "#7b5ea7", "#9d84c8", "#b298dc", "#e0d4f2"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55
     },
     "monster/straw_chick": {
       "frames": [
@@ -2182,114 +1831,79 @@
       ]
     },
     "monster/tiger_granny": {
-      "frames": [
-        {
-          "src": "ninja-adventure/Actor/Character/ShamanLion/SeparateAnim/Idle.png",
-          "rect": [32, 0, 16, 16]
-        },
-        {
-          "src": "ninja-adventure/Actor/Character/ShamanLion/SeparateAnim/Walk.png",
-          "rect": [32, 16, 16, 16]
-        },
-        {
-          "src": "ninja-adventure/Actor/Character/ShamanLion/SeparateAnim/Attack.png",
-          "rect": [32, 0, 16, 16],
-          "dx": -4
-        },
-        {
-          "src": "ninja-adventure/Actor/Character/ShamanLion/SeparateAnim/Idle.png",
-          "rect": [32, 0, 16, 16],
-          "flash": 0.55
-        }
-      ],
-      "scale": 2
+      "still": {
+        "src": "dcss/monster/demons/rakshasa.png",
+        "rect": [1, 0, 30, 32]
+      },
+      "attackDx": -4,
+      "hurtFlash": 0.55
     },
     "monster/toxic_parasol": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Mushroom2/mushroom2.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/fungi_plants/wandering_mushroom_new.png",
+        "rect": [5, 0, 25, 32]
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#79b8ce": "#7b2cbf",
-            "#548789": "#4a1a7a",
-            "#f2eaf1": "#a35bd6",
-            "#ffffff": "#f1e4c3"
-          }
+          "op": "ramp",
+          "colors": ["#3c1361", "#5a189a", "#7b2cbf", "#a35bd6", "#c77dff"],
+          "hue": [0, 45],
+          "minSat": 0.55
         }
       ],
-      "note": "recoloured cap, no white dots"
+      "attackDx": -3,
+      "hurtFlash": 0.55
     },
     "monster/vine_snapper": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/HeartGreen/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/fungi_plants/thorn_hunter.png",
+        "rect": [0, 0, 32, 32]
       },
-      "attackDx": -2,
+      "attackDx": -3,
       "hurtFlash": 0.55
     },
     "monster/wheat_beetle": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Mollusc2/Mollusc2.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/animals/giant_beetle.png",
+        "rect": [0, 3, 31, 26]
       },
-      "attackDx": -2,
-      "hurtFlash": 0.55,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#56864c": "#b8862f",
-            "#a8a129": "#e0b84a",
-            "#e0394c": "#8a6a26"
-          }
+          "op": "ramp",
+          "colors": ["#4a3a1a", "#8a6a26", "#b8902f", "#d4a64a", "#f0d080"]
         }
-      ]
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55
     },
     "monster/windmill_keeper": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/Racoon/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 2,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/nonliving/iron_golem.png",
+        "rect": [1, 1, 31, 31]
       },
       "attackDx": -4,
-      "hurtFlash": 0.55,
-      "scale": 2,
       "ops": [
         {
-          "op": "recolor",
-          "map": {
-            "#d14b34": "#8b5a2b",
-            "#8f3e56": "#5a3a1c",
-            "#f2ad7d": "#d2b48c"
-          }
+          "op": "ramp",
+          "colors": ["#3b2614", "#5a3a1c", "#8b5a2b", "#b07a44", "#d2b48c"]
         }
-      ]
+      ],
+      "note": "wooden machine man",
+      "hurtFlash": 0.55
     },
     "monster/windmill_moth": {
-      "grid": {
-        "src": "ninja-adventure/Actor/Monster/ButterflyBlue/SpriteSheet.png",
-        "fw": 16,
-        "fh": 16,
-        "col": 0,
-        "rows": [0, 1, 2, 3]
+      "still": {
+        "src": "dcss/monster/animals/ghost_moth_new.png",
+        "rect": [0, 0, 32, 32]
       },
-      "attackDx": -2,
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#3a4654", "#576574", "#8395a7", "#c8d6e5", "#eef4fa"],
+          "hue": [260, 340]
+        }
+      ],
+      "attackDx": -3,
       "hurtFlash": 0.55
     }
   }

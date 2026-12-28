@@ -156,7 +156,10 @@ func _draw_slots(m: Dictionary) -> void:
 		ic.texture = panel.art.item_icon({"slot": slot} if cur.is_empty() else cur, names)
 		if cur.is_empty():
 			ic.modulate = Color(1, 1, 1, 0.35)
-		head.add_child(ic)
+		var slot_frame: PanelContainer = PanelContainer.new()
+		slot_frame.add_theme_stylebox_override("panel", UiTheme.slot_box(UiTheme.FRAME_DIM if cur.is_empty() else panel.art.rarity_color(Js.s(cur, "rarity")), 0))
+		slot_frame.add_child(ic)
+		head.add_child(slot_frame)
 		head.add_child(UiTheme.label(PanelModel.slot_name(slot), 13, UiTheme.ACCENT))
 		slot_grid.add_child(head)
 		var cur_label: Label = UiTheme.label("—" if cur.is_empty() else PanelModel.item_title(cur, names), 13)

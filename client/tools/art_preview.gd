@@ -58,9 +58,15 @@ func _run() -> void:
 	if not only_map.is_empty():
 		quit(0)
 		return
-	await _mvp("great_mochi", "wheatfield_cellar")
-	await _mvp("ancient_mossking", "mossgrove_hollow")
+	# every MVP on the strip (the two region MVPs on their own maps)
+	var homes: Dictionary = {"great_mochi": "wheatfield_cellar", "ancient_mossking": "mossgrove_hollow"}
+	for m: Dictionary in data.rows("monsters"):
+		if Js.s(m, "tier") == "mvp":
+			var mid: String = Js.s(m, "id")
+			await _mvp(mid, Js.s(homes, mid, "mossgrove_2"))
+	await _drops("wheatfield_1")
 	await _gallery()
+	await _cards()
 	quit(0)
 
 
@@ -135,6 +141,75 @@ func _strip_map(mp: Dictionary) -> void:
 		stage.play_event({"kind": "drop", "monsterId": ids[0], "rarity": "rare"})
 	await _wait(0.35)
 	await _capture("strip-%s" % map_id)
+
+
+## Rarity beams of every grade and a soul card turning over, on a map strip.
+func _drops(map_id: String) -> void:
+	var stage: Stage = _fresh(map_id)
+	var ids: Array[String] = ["mochi_strawberry", "mochi_matcha", "straw_chick", "dandelion_hare", "mochi_strawberry", "mochi_sesame", "gilded_mochi"]
+	for id: String in ids:
+		stage.play_event({"kind": "spawn", "monsterId": id})
+	await _wait(0.8)
+	var grades: Array[String] = ["common", "magic", "rare", "epic", "legendary", "mythic", "ancient"]
+	for i: int in ids.size():
+		stage.play_event({"kind": "kill", "monsterId": ids[i]})
+		stage.play_event({"kind": "drop", "monsterId": ids[i], "rarity": grades[i], "action": "keep"})
+	stage.play_event({"kind": "card", "monsterId": ids[1]})
+	await _wait(0.7)
+	await _capture("drops-%s" % map_id)
+
+
+## Soul cards: the back, the two strip faces (4x), and the cards-tab card of every MVP and a
+## few normal monsters (portrait in the frame, 2x), with the rarity beams and the card glow.
+func _cards() -> void:
+	if holder != null:
+		holder.queue_free()
+	root.size = Vector2i(1280, 520)
+	holder = Control.new()
+	holder.size = Vector2(root.size)
+	root.add_child(holder)
+	var bg: ColorRect = ColorRect.new()
+	bg.color = BACKDROP
+	bg.size = holder.size
+	holder.add_child(bg)
+	var x: float = 12.0
+	for id: String in ["icon/card", "icon/card_face", "icon/card_face_mvp", "fx/card_glow"]:
+		_pic(art.texture(id), Vector2(x, 12), 4)
+		x += art.frame_size(id).x * 4 + 16
+	for r: String in ["common", "magic", "rare", "epic", "legendary", "mythic", "ancient"]:
+		_pic(art.texture("fx/beam_" + r), Vector2(x, 4), 2)
+		x += 7 * 2 + 10
+	var keys: Array[Array] = []
+	for m: Dictionary in data.rows("monsters"):
+		var tier: String = Js.s(m, "tier")
+		if tier == "mvp" or Js.s(m, "id") in ["mochi_strawberry", "bog_frog", "toxic_parasol", "boarman_grunt", "hollow_warden", "windmill_keeper"]:
+			keys.append([Js.s(m, "id"), tier == "mvp"])
+	var i: int = 0
+	for k: Array in keys:
+		var mid: String = k[0]
+		var mvp: bool = k[1]
+		var pos: Vector2 = Vector2(12 + (i % 18) * 70, 130 + floori(i / 18.0) * 100)
+		_pic(art.card_icon("monster/" + mid, mvp), pos, 2)
+		var l: Label = Label.new()
+		l.text = mid
+		l.add_theme_font_size_override("font_size", 8)
+		l.clip_text = true
+		l.size = Vector2(66, 12)
+		l.position = pos + Vector2(0, 74)
+		holder.add_child(l)
+		i += 1
+	await _wait(0.3)
+	await _capture("cards")
+
+
+func _pic(tex: Texture2D, pos: Vector2, scale: int) -> void:
+	var t: TextureRect = TextureRect.new()
+	t.texture = tex
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.size = tex.get_size()
+	t.scale = Vector2(scale, scale)
+	t.position = pos
+	holder.add_child(t)
 
 
 func _mvp(mvp_id: String, map_id: String) -> void:

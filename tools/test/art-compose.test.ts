@@ -65,8 +65,8 @@ describe('art-map (CC0 sprites)', () => {
         expect((e?.frameH ?? 0) * 2, key).toBeLessThanOrEqual(90);
       }
     }
-    // unmapped keys keep a placeholder
-    expect(manifest.sprites['monster/dandelion_hare']?.source).toBeUndefined();
+    // every monster has a composed sprite (no procedural placeholder left on the strip)
+    for (const m of monsters) expect(manifest.sprites[`monster/${m.id}`]?.source, m.id).toBe('cc0');
   });
 
   // 2026-12-24: the user allows a resemblance in style and monster types (CLAUDE.md rule 2), so
@@ -85,6 +85,10 @@ describe('art-map (CC0 sprites)', () => {
       expect(e?.bodyW ?? 0, c.id).toBeLessThanOrEqual(18);
     }
     expect(manifest.sprites['monster/mini_mochi']?.anims?.idle).toEqual([0, 1, 2, 3]);
+    // single-tile creatures breathe (frame 2 is a row shorter) and lunge
+    const still = manifest.sprites['monster/bog_frog'];
+    expect(still?.frames).toBe(7);
+    expect(still?.anims).toEqual({ idle: [0, 1, 2, 3], attack: [4, 5], hurt: [6] });
     expect(manifest.sprites['fx/shadow']).toBeDefined();
     // an MVP wears the gold ring: its outermost opaque pixels are the ring colour
     const e = art.map.sprites['monster/great_mochi'];

@@ -35,6 +35,7 @@ func _build() -> void:
 	body_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body_box)
 	confirm_dialog = ConfirmationDialog.new()
+	UiTheme.apply(confirm_dialog)
 	confirm_dialog.title = "確認"
 	confirm_dialog.ok_button_text = "確定"
 	confirm_dialog.cancel_button_text = "取消"

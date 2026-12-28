@@ -7,6 +7,8 @@ const MANIFEST: String = "res://art/manifest.json"
 ## One-shot animations (attack wind-up and lunge, hurt, down) play at least this fast; only
 ## the idle loop follows the caller's (shared idle clock) rate.
 const ONESHOT_FPS: float = 8.0
+## Picture window of icon/card_frame* (tools/gen-placeholder-art.ts CARD_WINDOW).
+const CARD_WINDOW: Rect2i = Rect2i(4, 4, 20, 22)
 
 var _sprites: Dictionary = {}
 var _rarity_colors: Dictionary = {}
@@ -123,6 +125,37 @@ func _load_texture(path: String) -> Texture2D:
 	if img == null or img.is_empty():
 		return null
 	return ImageTexture.create_from_image(img)
+
+
+## A soul card for the cards tab: the card frame (gold for an MVP) with the top of the
+## monster's idle figure in its picture window, cut at 1:1 (no scaling). Built once per id.
+func card_icon(monster_key: String, mvp: bool) -> Texture2D:
+	var key: String = "card:%s:%s" % [monster_key, "mvp" if mvp else "n"]
+	if _textures.has(key):
+		var cached: Texture2D = _textures[key]
+		return cached
+	var frame_tex: Texture2D = texture("icon/card_frame_mvp" if mvp else "icon/card_frame")
+	var card: Image = frame_tex.get_image()
+	var sheet_tex: Texture2D = texture(monster_key)
+	var sheet: Image = sheet_tex.get_image()
+	if card == null or sheet == null or not has(monster_key):
+		return frame_tex
+	card.convert(Image.FORMAT_RGBA8)
+	sheet.convert(Image.FORMAT_RGBA8)
+	var fs: Vector2i = frame_size(monster_key)
+	var fig: Image = sheet.get_region(Rect2i(Vector2i.ZERO, fs))
+	var used: Rect2i = fig.get_used_rect()
+	# the head and shoulders: centred across, from one pixel above the top (small figures
+	# sit centred in the window)
+	var src: Rect2i = Rect2i(used.position.x + (used.size.x - CARD_WINDOW.size.x) / 2, used.position.y - 1, CARD_WINDOW.size.x, CARD_WINDOW.size.y)
+	if used.size.y < CARD_WINDOW.size.y:
+		src.position.y = used.position.y - (CARD_WINDOW.size.y - used.size.y) / 2
+	var clip: Rect2i = src.intersection(Rect2i(Vector2i.ZERO, fs))
+	if clip.size.x > 0 and clip.size.y > 0:
+		card.blend_rect(fig, clip, CARD_WINDOW.position + clip.position - src.position)
+	var tex: ImageTexture = ImageTexture.create_from_image(card)
+	_textures[key] = tex
+	return tex
 
 
 func _placeholder() -> Texture2D:

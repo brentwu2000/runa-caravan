@@ -79,7 +79,8 @@ func refresh() -> void:
 		b.custom_minimum_size = Vector2(186, 44)
 		# registered cards show their monster (idle frame); unknown ones keep the card back
 		var mon_key: String = "monster/" + Js.s(c, "monsterId")
-		b.icon = panel.art.frame(mon_key, 0) if registered and panel.art.has(mon_key) else panel.art.texture("icon/card")
+		var mvp: bool = Js.s(names.record("monsters", Js.s(c, "monsterId")), "tier") == "mvp"
+		b.icon = panel.art.card_icon(mon_key, mvp) if registered and panel.art.has(mon_key) else panel.art.texture("icon/card")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.clip_text = true
 		b.text = "%s\n×%d　金 ×%d" % [Js.s(c, "name"), Js.i(rec, "count"), Js.i(rec, "gold")] if registered else "？？？\n未登錄"

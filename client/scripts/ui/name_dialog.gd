@@ -19,6 +19,7 @@ func setup(panel_actions: PanelActions, client_data: ClientData) -> void:
 	actions = panel_actions
 	names = client_data
 	title = "改名"
+	UiTheme.apply(self)
 	ok_button_text = "確定改名"
 	dialog_hide_on_ok = false
 	exclusive = false

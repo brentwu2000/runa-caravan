@@ -100,6 +100,7 @@ func _build() -> void:
 	views = {"search": search_view, "mine": mine_view, "list": list_view}
 
 	confirm_dialog = ConfirmationDialog.new()
+	UiTheme.apply(confirm_dialog)
 	confirm_dialog.title = "確認"
 	confirm_dialog.ok_button_text = "確定"
 	confirm_dialog.cancel_button_text = "取消"
