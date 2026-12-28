@@ -22,6 +22,10 @@ func track(n: Node) -> void:
 		return
 	windows.append(win)
 	win.tree_exiting.connect(func() -> void: windows.erase(win))
+	# popups the engine or a control makes on its own (OptionButton / MenuButton lists, the
+	# strip menu, tooltips) are their own viewports: give them the pixel theme and Nearest
+	if win is Popup:
+		UiTheme.apply(win)
 
 
 func track_under(n: Node) -> void:

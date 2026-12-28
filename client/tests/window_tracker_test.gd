@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
-## WindowTracker: a popup menu nested under a MenuButton counts as an open window.
+## WindowTracker: a popup menu nested under a MenuButton counts as an open window and wears
+## the pixel UI theme.
 
 
 func test_nested_popup_counts_as_open() -> void:
@@ -12,6 +13,9 @@ func test_nested_popup_counts_as_open() -> void:
 	var p: PopupMenu = mb.get_popup()
 	p.add_item("x")
 	assert_bool(t.windows.has(p)).is_true()
+	# popups get the pixel theme and the Nearest filter
+	assert_object(p.theme).is_same(UiTheme.get_theme())
+	assert_int(p.canvas_item_default_texture_filter).is_equal(Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST)
 	assert_bool(t.has_open()).is_false()
 	p.popup(Rect2i(0, 0, 50, 30))
 	assert_bool(t.has_open()).is_true()

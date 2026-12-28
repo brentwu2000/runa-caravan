@@ -884,6 +884,21 @@ export const TIER_RING: Record<string, string | undefined> = {
   mvp: '#f5c542',
 };
 
+/**
+ * Largest figure box [w, h] (source px) of a composed creature tile by tier and size, so the
+ * party (0x72 heroes, about 16 x 21 plus weapons) reads as the protagonists: regular monsters stand a
+ * little shorter than a hero, elites about as tall, bosses taller, and MVPs keep their full
+ * 32 px tile (the largest on the strip). Code-drawn and hero-sheet frames are not shrunk.
+ */
+export function fitBox(tier: string, size: string): readonly [number, number] | undefined {
+  if (tier === 'mvp') return undefined;
+  const h =
+    tier === 'boss'
+      ? 29
+      : ({ small: 18, medium: 21, large: 24 }[size] ?? 21) + (tier === 'elite' ? 3 : 0);
+  return [Math.round(h * 1.35), h];
+}
+
 export function buildArt(
   monsters: readonly MonsterArtInput[],
   classes: readonly ClassRec[],
@@ -943,6 +958,7 @@ export function buildArt(
   }
   if (mapped !== undefined) {
     const tierOf = new Map(monsters.map((m) => [m.id, m.tier ?? 'normal']));
+    const sizeOf = new Map(monsters.map((m) => [m.id, m.size]));
     for (const id of Object.keys(mapped.map.sprites).sort()) {
       const e = mapped.map.sprites[id];
       if (e === undefined) continue;
@@ -951,7 +967,17 @@ export function buildArt(
       if (sub === undefined || name === '') throw new Error(`art-map: bad key ${id}`);
       const tier = prefix === 'monster' ? tierOf.get(name) : undefined;
       const ringed = e.outline === undefined && tier !== undefined ? TIER_RING[tier] : undefined;
-      const c = compose(id, ringed !== undefined ? { ...e, outline: ringed } : e, mapped.load);
+      const fit =
+        e.fit ?? (tier !== undefined ? fitBox(tier, sizeOf.get(name) ?? 'medium') : undefined);
+      const c = compose(
+        id,
+        {
+          ...e,
+          ...(ringed !== undefined ? { outline: ringed } : {}),
+          ...(fit !== undefined ? { fit } : {}),
+        },
+        mapped.load,
+      );
       const defaults =
         prefix === 'monster' ? MONSTER_ANIMS : prefix === 'class' ? CLASS_ANIMS : undefined;
       const anims = e.anims ?? c.anims ?? (c.frames === 4 ? defaults : undefined);

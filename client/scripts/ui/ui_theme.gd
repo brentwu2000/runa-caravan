@@ -54,6 +54,10 @@ const INSET: Color = Color("17120f")
 static var _theme: Theme = null
 static var _art: Dictionary = {}
 static var _framed: Dictionary = {}
+## Scaled frame textures of slot_box / toast_box per colour key: rows and toasts ask for the
+## same few rims again and again, so each texture is built once (the StyleBox stays a fresh
+## object, callers may change its margins).
+static var _box_tex: Dictionary = {}
 static var _ornament: Texture2D = null
 
 
@@ -117,7 +121,11 @@ static func inset_box(pad: int = 4) -> StyleBoxTexture:
 
 ## Item slot with a rarity-coloured rim.
 static func slot_box(rim: Color, pad: int = 2) -> StyleBoxTexture:
-	return _tex_box(_slot_image(rim), 2, 2, 2, 2, pad)
+	var key: String = "slot:" + rim.to_html()
+	if not _box_tex.has(key):
+		_box_tex[key] = ImageTexture.create_from_image(_scaled(_slot_image(rim), PX))
+	var tex: Texture2D = _box_tex[key]
+	return _box_from(tex, 2, 2, 2, 2, pad, PX)
 
 
 ## ProgressBar fill in a colour (top highlight, bottom shade).
@@ -131,13 +139,17 @@ static func bar_fill(color: Color) -> StyleBoxTexture:
 
 ## Toast / small HUD frame (strip): 1-pixel rim in `rim`, dark fill, notched corners.
 static func toast_box(rim: Color, fill: Color = Color(0.07, 0.055, 0.045, 0.94), pad: int = 3) -> StyleBoxTexture:
-	var img: Image = _rounded(Vector2i(6, 6), OUTLINE, fill)
-	img.fill_rect(Rect2i(1, 1, 4, 1), rim)
-	img.fill_rect(Rect2i(1, 1, 1, 4), rim)
-	img.fill_rect(Rect2i(4, 1, 1, 4), rim.darkened(0.3))
-	img.fill_rect(Rect2i(1, 4, 4, 1), rim.darkened(0.3))
-	img.fill_rect(Rect2i(2, 2, 2, 2), fill)
-	return _tex_box(img, 2, 2, 2, 2, pad, 1)
+	var key: String = "toast:%s:%s" % [rim.to_html(), fill.to_html()]
+	if not _box_tex.has(key):
+		var img: Image = _rounded(Vector2i(6, 6), OUTLINE, fill)
+		img.fill_rect(Rect2i(1, 1, 4, 1), rim)
+		img.fill_rect(Rect2i(1, 1, 1, 4), rim)
+		img.fill_rect(Rect2i(4, 1, 1, 4), rim.darkened(0.3))
+		img.fill_rect(Rect2i(1, 4, 4, 1), rim.darkened(0.3))
+		img.fill_rect(Rect2i(2, 2, 2, 2), fill)
+		_box_tex[key] = ImageTexture.create_from_image(img)
+	var tex: Texture2D = _box_tex[key]
+	return _box_from(tex, 2, 2, 2, 2, pad, 1)
 
 
 ## An icon placed in a slot frame with a rarity rim (cached per icon and colour); used where
@@ -563,8 +575,13 @@ static func _nine(src: Image, dst: Image, m: int) -> void:
 ## StyleBoxTexture from an art-pixel image: scaled by `scale`, texture margins in art pixels,
 ## content margin = frame + `pad` screen pixels.
 static func _tex_box(img: Image, l: int, t: int, r: int, b: int, pad: int, scale: int = PX) -> StyleBoxTexture:
+	return _box_from(ImageTexture.create_from_image(_scaled(img, scale)), l, t, r, b, pad, scale)
+
+
+## A 9-slice StyleBox over an already scaled texture (margins in art pixels x `scale`).
+static func _box_from(tex: Texture2D, l: int, t: int, r: int, b: int, pad: int, scale: int) -> StyleBoxTexture:
 	var sb: StyleBoxTexture = StyleBoxTexture.new()
-	sb.texture = ImageTexture.create_from_image(_scaled(img, scale))
+	sb.texture = tex
 	sb.texture_margin_left = l * scale
 	sb.texture_margin_top = t * scale
 	sb.texture_margin_right = r * scale

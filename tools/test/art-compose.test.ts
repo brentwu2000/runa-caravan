@@ -3,6 +3,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { compose, sourcesOf } from '../art-compose.js';
+import { PALETTE } from '../art-finish.js';
+import { decodePng } from '../png-decode.js';
 import { buildArt, loadArtMap, type MonsterArtInput } from '../gen-placeholder-art.js';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -98,6 +100,59 @@ describe('art-map (CC0 sprites)', () => {
     for (let i = 0; i < img.px.length; i += 4)
       if (img.px[i] === 0xf5 && img.px[i + 1] === 0xc5 && img.px[i + 2] === 0x42) gold++;
     expect(gold).toBeGreaterThan(20);
+  });
+
+  it('sizes the party as protagonists: regular monsters shorter than heroes, MVPs the largest', () => {
+    const { files, manifest } = buildArt(monsters, classes, art);
+    const figureH = (key: string): number => {
+      const e = manifest.sprites[key];
+      const f = files.find((x) => e !== undefined && e.file.endsWith(x.path));
+      if (e === undefined || f === undefined) throw new Error(key);
+      const png = decodePng(f.png, key);
+      let top = e.frameH;
+      for (let y = 0; y < e.frameH; y++)
+        for (let x = 0; x < e.frameW; x++)
+          if ((png.px[(y * png.w + x) * 4 + 3] ?? 0) > 0) top = Math.min(top, y);
+      return e.frameH - top;
+    };
+    const heroes = classes.map((c) => figureH(`class/${c.id}`)).sort((a, b) => a - b);
+    const heroH = heroes[Math.floor(heroes.length / 2)] ?? 0; // median hero
+    let mvpMin = Infinity;
+    for (const m of monsters) {
+      const h = figureH(`monster/${m.id}`);
+      expect(h, m.id).toBeLessThanOrEqual(45);
+      if (m.tier === 'mvp') mvpMin = Math.min(mvpMin, h);
+      else if ((m.tier ?? 'normal') === 'normal' && m.size === 'small')
+        expect(h, m.id).toBeLessThan(heroH);
+    }
+    for (const m of monsters)
+      if ((m.tier ?? 'normal') === 'normal')
+        expect(figureH(`monster/${m.id}`), m.id).toBeLessThan(mvpMin);
+  });
+
+  it('finishes every actor with the shared ink outline and palette', () => {
+    const pal = new Set(PALETTE.map((c) => `${c[0]},${c[1]},${c[2]}`));
+    for (const key of ['class/ranger', 'monster/bog_frog', 'monster/mochi_strawberry']) {
+      const e = art.map.sprites[key];
+      if (e === undefined) throw new Error(key);
+      const { img, frameW } = compose(key, e, art.load);
+      let off = 0;
+      let edgeDark = 0;
+      let edges = 0;
+      for (let y = 0; y < img.h; y++)
+        for (let x = 0; x < frameW; x++) {
+          const i = (y * img.w + x) * 4;
+          if ((img.px[i + 3] ?? 0) === 0) continue;
+          const c = [img.px[i] ?? 0, img.px[i + 1] ?? 0, img.px[i + 2] ?? 0];
+          if (!pal.has(c.join(','))) off++;
+          if (img.alpha(x - 1, y) === 0 || img.alpha(x + 1, y) === 0 || img.alpha(x, y - 1) === 0) {
+            edges++;
+            if (0.299 * (c[0] ?? 0) + 0.587 * (c[1] ?? 0) + 0.114 * (c[2] ?? 0) < 90) edgeDark++;
+          }
+        }
+      expect(off, `${key} off-palette pixels`).toBe(0);
+      expect(edgeDark / edges, `${key} outlined`).toBeGreaterThan(0.85);
+    }
   });
 
   it('is deterministic', () => {

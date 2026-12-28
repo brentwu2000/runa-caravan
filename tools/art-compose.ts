@@ -4,6 +4,7 @@
 // keys without a mapping keep their procedural placeholder.
 import type { DecodedPng } from './png-decode.js';
 import { Img, hex, type Rgba } from './gen-placeholder-art.js';
+import { dropShadow, finish, finishParams, fitDown, type FinishParams } from './art-finish.js';
 
 /** One frame cut from a source sheet. `rect` is [x, y, w, h] in source pixels. */
 export interface FrameSpec {
@@ -159,10 +160,17 @@ export interface SpriteMapEntry {
   ops?: readonly Op[];
   anims?: Record<string, readonly number[]>;
   /**
-   * Actors (monster/, class/): rim light and hue-shifted shade on the inner edge (default on),
-   * and a 1 px silhouette ring in output pixels (default off; a colour turns it on: MVP aura).
+   * Actors (monster/, class/): the shared finishing pass of art-finish.ts (grade, upper-left
+   * light, rim on dark figures, selective ink outline, shared palette; default on), and a
+   * 1 px silhouette ring in output pixels (default off; a colour turns it on: MVP aura).
    */
   shade?: boolean;
+  /**
+   * Creature tiles drawn larger than the party: the source figure is shrunk (pixel-aware,
+   * never enlarged) to fit [w, h] source px before anything else. Code-drawn and hero frames
+   * ignore it. gen-placeholder-art sets it per tier and size unless the entry does.
+   */
+  fit?: readonly [number, number];
   outline?: string;
   note?: string;
 }
@@ -432,8 +440,9 @@ function ramp(img: Img, op: Extract<Op, { op: 'ramp' }>): void {
 }
 
 /**
- * One code-drawn mochi frame: a flat-bottomed dome lit from the upper left, its body
- * quantised to four tones, a darker selective outline, a highlight, eyes looking left (at the
+ * One code-drawn mochi frame: a flat-bottomed dome lit from the upper left, its body in hard
+ * pixel bands (light cap, body, shade crescent, floor shade), an outline (inked further by the
+ * shared finishing pass), a highlight, eyes looking left (at the
  * party) and the variety's topping. `sx` / `sy` stretch it (idle squash, attack lunge).
  */
 function mochiPic(m: MochiSpec, sx: number, sy: number): Img {
@@ -474,8 +483,9 @@ function mochiPic(m: MochiSpec, sx: number, sy: number): Img {
       const ny = Math.max(-1, Math.min(1, (y + 0.5 - cy) / (y + 0.5 < cy ? cy : (h - cy) * 2.2)));
       const nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny));
       const d = (nx * (L[0] ?? 0) + ny * (L[1] ?? 0) + nz * (L[2] ?? 0)) / ln;
-      let t = Math.floor((d + 0.15) * 3.2);
-      if (y >= h - 2) t = Math.min(t, y === h - 1 ? 0 : 1); // contact shade on the floor
+      // three hard bands (light cap, body, shade crescent) and a deep shade on the floor
+      let t = d > 0.8 ? 3 : d > 0.38 ? 2 : d > -0.05 ? 1 : 0;
+      if (y === h - 1 || (y === h - 2 && t > 1)) t = Math.min(t, y === h - 1 ? 0 : 1);
       img.set(x, y + oy, tone[Math.max(0, Math.min(3, t))] ?? [0, 0, 0, 255]);
     }
   // selective outline: the border pixels take the outline colour (darker at the bottom)
@@ -706,44 +716,6 @@ function trimBottom(img: Img): Img {
 }
 
 const lum = (c: Rgba): number => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-const mix = (c: Rgba, to: Rgba, t: number): Rgba => [
-  Math.round(c[0] + (to[0] - c[0]) * t),
-  Math.round(c[1] + (to[1] - c[1]) * t),
-  Math.round(c[2] + (to[2] - c[2]) * t),
-  c[3],
-];
-const WARM: Rgba = [255, 241, 200, 255];
-const COOL: Rgba = [46, 34, 92, 255];
-
-/**
- * Hue-shifted volume: the inner pixel under the top edge catches a warm rim light, the one
- * above the bottom edge a cool purple shade (light from above). "Edge" is transparency or
- * the source's own dark contour, so eyes and inner lines are left alone.
- */
-export function shade(img: Img): Img {
-  const out = new Img(img.w, img.h);
-  out.blit(img, 0, 0);
-  const contour = (x: number, y: number): boolean => {
-    if (img.alpha(x, y) === 0) return true;
-    if (lum(get(img, x, y)) >= 60) return false;
-    return (
-      img.alpha(x - 1, y) === 0 ||
-      img.alpha(x + 1, y) === 0 ||
-      img.alpha(x, y - 1) === 0 ||
-      img.alpha(x, y + 1) === 0
-    );
-  };
-  for (let y = 0; y < img.h; y++)
-    for (let x = 0; x < img.w; x++) {
-      if (contour(x, y)) continue;
-      const c = get(img, x, y);
-      if (lum(c) < 40) continue;
-      if (contour(x, y - 1)) out.set(x, y, mix(c, WARM, 0.28));
-      else if (contour(x, y + 1)) out.set(x, y, mix(c, COOL, 0.24));
-    }
-  return out;
-}
-
 /** A 1 px ring of `c` around the silhouette (the cell must leave room for it). */
 function ring(img: Img, c: Rgba): void {
   const solid = Uint8Array.from({ length: img.w * img.h }, (_, i) =>
@@ -773,9 +745,12 @@ export function compose(id: string, e: SpriteMapEntry, load: Loader): Composed {
   const ringColor = e.outline !== undefined ? hex(e.outline) : undefined;
   const pad = ringColor !== undefined ? 1 : 0;
   const legacy = specs.length === 4 && e.grid === undefined && e.hero === undefined;
+  let grade: FinishParams | undefined;
   const frames = specs.map((f, i) => {
     let img =
       f.drawn !== undefined ? copyOf(f.drawn) : cut(load(f.src), f.rect, `${id} (${f.src})`);
+    if (e.fit !== undefined && f.drawn === undefined && e.hero === undefined)
+      img = fitDown(dropShadow(img), e.fit[0], e.fit[1]);
     if ((f.squash ?? 0) > 0) {
       const b = bbox(img);
       if (b !== null) {
@@ -784,7 +759,6 @@ export function compose(id: string, e: SpriteMapEntry, load: Loader): Composed {
       }
     }
     for (const op of e.ops ?? []) applyOp(img, op);
-    if (doShade) img = shade(img);
     let { img: full, ax } = withOverlays(img, f.over ?? [], load, id);
     if ((f.rot ?? 0) !== 0) {
       full = rotated(full, f.rot ?? 0);
@@ -794,6 +768,10 @@ export function compose(id: string, e: SpriteMapEntry, load: Loader): Composed {
     if ((f.flipX ?? e.flipX) === true) {
       full = flipped(full);
       ax = full.w - ax;
+    }
+    if (doShade) {
+      grade ??= finishParams(full);
+      full = finish(full, grade);
     }
     const flash = f.flash ?? (legacy && i === 3 ? e.hurtFlash : undefined);
     if (flash !== undefined && flash > 0) full = full.tinted([255, 255, 255, 255], flash);

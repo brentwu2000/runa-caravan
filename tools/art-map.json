@@ -1477,7 +1477,7 @@
         "kind": "mochi",
         "w": 24,
         "h": 17,
-        "colors": ["#6b4e0a", "#c9a227", "#e0b83a", "#f2cf5a", "#ffe58a", "#fffbe0"],
+        "colors": ["#6b3e12", "#b07624", "#dca536", "#f2cf5a", "#ffeb9a", "#fffbe0"],
         "blush": "#f4a68a",
         "topping": "gold"
       },
@@ -1496,7 +1496,7 @@
         "kind": "mochi",
         "w": 40,
         "h": 30,
-        "colors": ["#6b5a4a", "#d9cbb0", "#ebe0cb", "#f7f1e4", "#fffdf6", "#ffffff"],
+        "colors": ["#5a4652", "#b8a0aa", "#ddd0c8", "#f4ece0", "#fffaf0", "#ffffff"],
         "blush": "#f4a6b4",
         "topping": "none",
         "crown": true
@@ -1560,7 +1560,7 @@
         "kind": "mochi",
         "w": 14,
         "h": 10,
-        "colors": ["#6b5a4a", "#d9cbb0", "#ebe0cb", "#f7f1e4", "#fffdf6", "#ffffff"],
+        "colors": ["#5a4652", "#b8a0aa", "#ddd0c8", "#f4ece0", "#fffaf0", "#ffffff"],
         "blush": "#f4a6b4",
         "topping": "none"
       },
@@ -1571,7 +1571,7 @@
         "kind": "mochi",
         "w": 24,
         "h": 17,
-        "colors": ["#3d5a28", "#6a994e", "#8fb85e", "#a7c957", "#c5dc8a", "#eef6d8"],
+        "colors": ["#2e4a2a", "#4f7d44", "#7fa94f", "#a7c957", "#d2e690", "#f4fbe0"],
         "blush": "#e8a0a0",
         "topping": "matcha"
       },
@@ -1582,7 +1582,7 @@
         "kind": "mochi",
         "w": 24,
         "h": 17,
-        "colors": ["#0e0c0c", "#2a2626", "#3d3a3a", "#524c4c", "#6a6363", "#a8a0a0"],
+        "colors": ["#120e14", "#2c2430", "#463c44", "#625656", "#857a72", "#c8beb4"],
         "eye": "#f2e8cf",
         "topping": "sesame"
       },
@@ -1593,7 +1593,7 @@
         "kind": "mochi",
         "w": 24,
         "h": 17,
-        "colors": ["#6b5a4a", "#d9cbb0", "#ebe0cb", "#f7f1e4", "#fffdf6", "#ffffff"],
+        "colors": ["#5a4652", "#b8a0aa", "#ddd0c8", "#f4ece0", "#fffaf0", "#ffffff"],
         "blush": "#f4a6b4",
         "topping": "strawberry"
       },
