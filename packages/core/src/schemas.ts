@@ -415,6 +415,8 @@ export const ClassDef = z.strictObject({
   weaponTypes: z.array(WeaponType),
   offhandTypes: z.array(WeaponType).optional(),
   role: str.optional(),
+  /** Display only: one line for the class-change menu. */
+  description: str.optional(),
   /** Content gate: locked while online.content.demo lists it in demoLockedGates. */
   releaseGate: str.optional(),
 });
@@ -446,6 +448,8 @@ const skillShape = {
   tags: z.array(z.string()).optional(),
   healThreshold: unit.optional(),
   description: str.optional(),
+  /** Display only: the strip's cue when the skill is cast (event script `cast`). */
+  fx: z.enum(['heal', 'poison', 'curse', 'bind']).optional(),
 };
 
 /** `modifySkill.patch`: any subset of skill fields (GDD 8 `Partial<Skill>`). */
@@ -909,6 +913,8 @@ export const OnlineConfig = z.strictObject({
     scriptMaxKills: int.min(1),
     /** How long before its kill a scripted monster spawns (shortened when kills are dense). */
     scriptSpawnLeadMs: int.min(0),
+    /** Script skill cues (`cast` / `summon`): at most one per skill per this many seconds. */
+    scriptCueMinGapSec: z.number().positive().default(6),
   }),
   mvp: z.strictObject({
     challengeSec: z.number().positive(),

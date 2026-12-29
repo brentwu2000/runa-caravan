@@ -5,7 +5,7 @@ extends RefCounted
 
 const TABLES: Array[String] = [
 	"monsters", "cards", "legendaries", "items", "classes", "maps", "skills", "runes",
-	"affixes", "regions", "rarities", "ui", "guild_techs", "card_pages",
+	"affixes", "regions", "rarities", "ui", "guild_techs", "card_pages", "summons",
 ]
 
 var _tables: Dictionary = {}

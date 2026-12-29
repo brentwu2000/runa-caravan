@@ -12,7 +12,11 @@ export type ScriptEventKind =
   /** A party member died (MVP / guild boss fights). */
   | 'death'
   /** Boss hp sample (MVP / guild boss fights). */
-  | 'bossHp';
+  | 'bossHp'
+  /** A party member cast a skill with a display cue (skills.json `fx`): heal, poison ... */
+  | 'cast'
+  /** A party member set up a summon (combat.summons) for durationMs. */
+  | 'summon';
 
 export interface ScriptEvent {
   tMs: number;
@@ -35,6 +39,12 @@ export interface ScriptEvent {
   level?: number;
   /** bossHp: remaining hp fraction 0..1. */
   hpPct?: number;
+  /** cast: the skill id. */
+  skillId?: string;
+  /** summon: the combat.summons id. */
+  summonId?: string;
+  /** summon: how long it stays. */
+  durationMs?: number;
 }
 
 /**

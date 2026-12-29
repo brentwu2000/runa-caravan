@@ -2,9 +2,11 @@ class_name Stage
 extends Node2D
 ## Plays settle event scripts (GDD 11.3): monsters walk in on "spawn", the party strikes
 ## and the monster dies on "kill", rarity-colored beams on "drop", a gold glow on "card",
-## reaction names, level-ups and knock-downs. Only kill / drop / card timing comes from
-## the server; swings, hit sparks and damage numbers are pure decoration (random jitter
-## is allowed in render/ only, CLAUDE.md 5).
+## reaction names, level-ups and knock-downs, skill cues on "cast" (heal / poison / curse /
+## bind, from the skill's display `fx`) and party summons on "summon" (the artificer's
+## turret stands ahead of the party for the server's durationMs and shoots on kills). Only
+## the event timing comes from the server; swings, hit sparks, shots and damage numbers are
+## pure decoration (random jitter is allowed in render/ only, CLAUDE.md 5).
 
 ## A soul card dropped and its flip plays now (the strip flashes gold: main.gd).
 signal card_shown(monster_id: String)
@@ -34,6 +36,15 @@ const SLOT_W: int = 34
 const SLOT_OVERHANG: int = 2
 ## Distance between party members (texels): the side-view heroes are 16 wide plus a weapon.
 const MEMBER_GAP: int = 22
+## Idle ticks a skill cue mark / label stays (about 1 s at IDLE_ANIM_FPS).
+const TICK_FX_TICKS: int = 3
+## A summon stands this far ahead of the front member (texels); the first monster slot
+## starts 38 texels ahead.
+const SUMMON_DX: int = 18
+## Cue colors of the skill name over the caster, per skill `fx`.
+const FX_COLORS: Dictionary = {
+	"heal": Color("8ff0a0"), "poison": Color("b8ee7a"), "curse": Color("d8a8ff"), "bind": Color("c8d0e0"),
+}
 
 var art: ArtLibrary
 var data: ClientData
@@ -46,6 +57,14 @@ var px: float = 2.0
 var _party: Array[AnimatedSprite2D] = []
 ## Alive monsters: {"id", "node", "slot", "span", "born"} (slots slot .. slot + span - 1).
 var _monsters: Array[Dictionary] = []
+## Party summons on the field: {"id", "node", "member", "until", "serial"} (until: local ms).
+var _summons: Array[Dictionary] = []
+var _summon_serial: int = 0
+## Skill cue marks and labels, stepped on the shared idle clock (no tween, so they never
+## raise the frame rate and never ask for a redraw of their own): {"node", "left", "dy"}.
+var _tick_fx: Array[Dictionary] = []
+## Cue work waiting for the next idle tick (cast cues, summons, summons leaving).
+var _on_tick: Array[Callable] = []
 var _last_death_pos: Dictionary = {}
 var _swing: int = 0
 ## Last shared idle-clock tick the idle frames were set for.
@@ -74,6 +93,8 @@ func set_party(class_ids: Array[String]) -> void:
 	for m: AnimatedSprite2D in _party:
 		m.queue_free()
 	_party.clear()
+	for i: int in range(_summons.size() - 1, -1, -1):
+		_unsummon(i)
 	for id: String in class_ids:
 		var s: AnimatedSprite2D = _make_actor("class/%s" % id, FpsGovernor.IDLE_ANIM_FPS)
 		add_child(s)
@@ -147,6 +168,11 @@ func _process(_delta: float) -> void:
 	var tick: int = FpsGovernor.idle_tick(now)
 	if tick != _idle_tick:
 		_idle_tick = tick
+		var due: Array[Callable] = _on_tick.duplicate()
+		_on_tick.clear()
+		for c: Callable in due:
+			c.call()
+		_step_tick_fx()
 		_step_idle_all(tick)
 	for ev: Dictionary in queue.pop_due(now):
 		play_event(ev)
@@ -183,6 +209,10 @@ func play_event(ev: Dictionary) -> void:
 			var boss: int = _find(Js.s(ev, "monsterId", _mvp_id))
 			if boss >= 0:
 				_hit_boss(boss)
+		"cast":
+			_on_tick.append(_cast_cue.bind(Js.i(ev, "member"), Js.s(ev, "skillId")))
+		"summon":
+			_on_tick.append(_summon.bind(Js.i(ev, "member"), Js.s(ev, "summonId"), Js.i(ev, "durationMs")))
 		"mvpEnd":
 			_hide_boss_bar()
 			_mvp_id = ""
@@ -230,6 +260,12 @@ func _layout_party() -> void:
 		# slot 0 is the front row (rightmost, closest to the monsters)
 		m.position = Vector2(_party_front_x() - i * MEMBER_GAP * px, ground)
 		m.position = m.position.round()
+	for sm: Dictionary in _summons:
+		var node: AnimatedSprite2D = sm["node"]
+		var host: AnimatedSprite2D = _member(Js.i(sm, "member"))
+		if is_instance_valid(node) and host != null:
+			node.scale = Vector2(px, px)
+			node.position = _summon_pos(host)
 
 
 func _party_front_x() -> float:
@@ -317,6 +353,7 @@ func _kill(monster_id: String) -> void:
 	_float_text(hit_pos + Vector2(randf_range(-6, 6), -8), str(shown), Color.WHITE, 12)
 	_play_once(node, "hurt")
 	_last_death_pos[monster_id] = node.position
+	_turret_shots(hit_pos)
 	_despawn(idx, true)
 
 
@@ -370,6 +407,10 @@ func _step_idle(s: AnimatedSprite2D, tick: int) -> void:
 func _step_idle_all(tick: int) -> void:
 	for m: AnimatedSprite2D in _party:
 		_step_idle(m, tick)
+	for sm: Dictionary in _summons:
+		var t: AnimatedSprite2D = sm["node"]
+		if is_instance_valid(t):
+			_step_idle(t, tick)
 	for mon: Dictionary in _monsters:
 		var node: AnimatedSprite2D = mon["node"]
 		if is_instance_valid(node):
@@ -388,6 +429,174 @@ func _death_pos(monster_id: String) -> Vector2:
 		var p: Vector2 = _last_death_pos[monster_id]
 		return p
 	return _focus_pos()
+
+
+# ------------------------------------------------------------------ skills and summons
+
+## A skill cue (event "cast", run on an idle tick): the skill's name over the caster and
+## its `fx` mark, on the whole party (heal) or on the front monster (poison / curse / bind).
+## Skills without a display fx, or a debuff with no monster on the field, show nothing.
+## Everything moves on the shared idle clock (CLAUDE.md 8: cues cost no extra redraws).
+func _cast_cue(member: int, skill_id: String) -> void:
+	var caster: AnimatedSprite2D = _member(member)
+	if caster == null or data == null:
+		return
+	var sk: Dictionary = data.record("skills", skill_id)
+	var fx: String = Js.s(sk, "fx")
+	if fx.is_empty() or (fx != "heal" and _monsters.is_empty()):
+		return
+	var color: Color = FX_COLORS.get(fx, Color.WHITE)
+	_tick_label(caster.position + Vector2(0, -26 * px), Js.s(sk, "name", skill_id), color)
+	if fx == "heal":
+		for m: AnimatedSprite2D in _party:
+			_mark("icon/fx_heal", m.position + Vector2(0, -12 * px), -3.0 * px)
+		return
+	var mon: Dictionary = _monsters[0]
+	var node: AnimatedSprite2D = mon["node"]
+	var h: float = art.frame_size("monster/%s" % Js.s(mon, "id")).y * px
+	match fx:
+		"bind":
+			_mark("icon/fx_bind", node.position + Vector2(0, -4 * px), 0.0)
+		"curse":
+			_mark("icon/fx_curse", node.position + Vector2(0, -h - 4 * px), 0.0)
+		_:
+			_mark("icon/fx_" + fx, node.position + Vector2(0, -h * 0.6), -2.0 * px)
+
+
+## A small pixel mark for TICK_FX_TICKS idle ticks, drifting `rise` px per tick.
+func _mark(sprite_id: String, pos: Vector2, rise: float) -> void:
+	if not art.has(sprite_id):
+		return
+	var s: Sprite2D = Sprite2D.new()
+	s.texture = art.texture(sprite_id)
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.position = pos.round()
+	s.scale = Vector2(px * 0.75, px * 0.75)
+	add_child(s)
+	_tick_fx.append({"node": s, "left": TICK_FX_TICKS, "dy": rise})
+
+
+## A short outlined label for TICK_FX_TICKS idle ticks (skill and summon names).
+func _tick_label(pos: Vector2, text: String, color: Color) -> void:
+	var l: Label = Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 10)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 4)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(120, 16)
+	l.position = (pos - Vector2(60, 16)).round()
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	_tick_fx.append({"node": l, "left": TICK_FX_TICKS, "dy": -2.0 * px})
+
+
+## One idle tick of every cue: drift, fade on the last tick, then free.
+func _step_tick_fx() -> void:
+	for i: int in range(_tick_fx.size() - 1, -1, -1):
+		var fx: Dictionary = _tick_fx[i]
+		var node: CanvasItem = fx["node"]
+		var left: int = Js.i(fx, "left") - 1
+		if left < 0 or not is_instance_valid(node):
+			if is_instance_valid(node):
+				node.queue_free()
+			_tick_fx.remove_at(i)
+			continue
+		fx["left"] = left
+		var n2: Node2D = node as Node2D
+		if n2 != null:
+			n2.position.y += Js.f(fx, "dy")
+		var c: Control = node as Control
+		if c != null:
+			c.position.y += Js.f(fx, "dy")
+		if left == 0:
+			node.modulate.a = 0.5
+
+
+## Cue marks on the field (tests).
+func tick_fx_count() -> int:
+	return _tick_fx.size()
+
+
+## A summon stands just ahead of the front member (a ranged helper between the party and
+## the first monster slot), so it never covers a party member.
+func _summon_pos(host: AnimatedSprite2D) -> Vector2:
+	return Vector2(_party_front_x() + SUMMON_DX * px, host.position.y).round()
+
+
+## A party summon (event "summon", run on an idle tick) stands ahead of the party and
+## leaves after `duration_ms` (the server's number), on an idle tick too; a new one from the
+## same owner replaces the old. No tween: it only changes on frames that redraw anyway.
+func _summon(member: int, summon_id: String, duration_ms: int) -> void:
+	var host: AnimatedSprite2D = _member(member)
+	var sprite_id: String = "summon/%s" % summon_id
+	if host == null or not art.has(sprite_id):
+		return
+	for i: int in range(_summons.size() - 1, -1, -1):
+		if Js.i(_summons[i], "member") == member:
+			_unsummon(i)
+	var node: AnimatedSprite2D = _make_actor(sprite_id, FpsGovernor.IDLE_ANIM_FPS)
+	node.position = _summon_pos(host)
+	add_child(node)
+	# drawn first: the party and the monsters stand in front of it where they meet
+	move_child(node, 0)
+	var title: String = data.name_of("summons", summon_id) if data != null else summon_id
+	_tick_label(node.position + Vector2(0, -20 * px), title, Color("f0cf6a"))
+	var until: int = Time.get_ticks_msec() + maxi(0, duration_ms)
+	_summon_serial += 1
+	_summons.append({"id": summon_id, "node": node, "member": member, "until": until, "serial": _summon_serial})
+	# a still turret waits on a timer, not a tween (FpsGovernor); the timer names it by its
+	# serial (a replaced turret may be freed before its timer fires)
+	get_tree().create_timer(maxi(1, duration_ms) / 1000.0, false).timeout.connect(_expire_summon.bind(_summon_serial))
+
+
+func _expire_summon(serial: int) -> void:
+	_on_tick.append(func() -> void:
+		for i: int in _summons.size():
+			if Js.i(_summons[i], "serial") == serial:
+				_unsummon(i)
+				return)
+
+
+## Removes summon `idx` (it fades over one idle tick).
+func _unsummon(idx: int) -> void:
+	var sm: Dictionary = _summons[idx]
+	_summons.remove_at(idx)
+	var node: AnimatedSprite2D = sm["node"]
+	if not is_instance_valid(node):
+		return
+	if not is_inside_tree():
+		node.queue_free()
+		return
+	node.modulate.a = 0.5
+	_tick_fx.append({"node": node, "left": 0, "dy": 0.0})
+
+
+## Every turret on the field fires at a kill: recoil frames and a bolt to the hit point.
+func _turret_shots(target: Vector2) -> void:
+	for sm: Dictionary in _summons:
+		var t: AnimatedSprite2D = sm["node"]
+		if not is_instance_valid(t):
+			continue
+		_play_once(t, "attack")
+		get_tree().create_timer(0.3).timeout.connect(_play_idle.bind(t))
+		if not art.has("icon/fx_bolt"):
+			continue
+		var b: Sprite2D = Sprite2D.new()
+		b.texture = art.texture("icon/fx_bolt")
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		b.scale = Vector2(px * 0.5, px * 0.5)
+		b.position = (t.position + Vector2(8 * px, -10 * px)).round()
+		add_child(b)
+		var tw: Tween = create_tween()
+		tw.tween_property(b, "position", target.round(), 0.12)
+		tw.tween_callback(b.queue_free)
+
+
+## Party summons on the field (tests, screenshots).
+func summon_count() -> int:
+	return _summons.size()
 
 
 # ------------------------------------------------------------------ MVP overlay

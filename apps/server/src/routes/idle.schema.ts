@@ -66,7 +66,18 @@ export const SettleSummaryDto = z.strictObject({
 
 export const ScriptEventDto = z.strictObject({
   tMs: z.number().int(),
-  kind: z.enum(['spawn', 'kill', 'drop', 'card', 'reaction', 'levelUp', 'death', 'bossHp']),
+  kind: z.enum([
+    'spawn',
+    'kill',
+    'drop',
+    'card',
+    'reaction',
+    'levelUp',
+    'death',
+    'bossHp',
+    'cast',
+    'summon',
+  ]),
   monsterId: z.string().optional(),
   /** Drops: legendary id or base id (display); cards: card id. */
   itemId: z.string().optional(),
@@ -78,6 +89,11 @@ export const ScriptEventDto = z.strictObject({
   member: z.number().int().optional(),
   level: z.number().int().optional(),
   hpPct: z.number().optional(),
+  /** cast: skill id (skills.json fx says which cue). */
+  skillId: z.string().optional(),
+  /** summon: combat.summons id and how long it stays. */
+  summonId: z.string().optional(),
+  durationMs: z.number().int().optional(),
 });
 
 export const SettleResponse = z.strictObject({

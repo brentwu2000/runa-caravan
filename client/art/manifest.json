@@ -941,7 +941,7 @@
     "class/artificer": {
       "file": "res://art/generated/classes/artificer.png",
       "frameW": 28,
-      "frameH": 28,
+      "frameH": 30,
       "frames": 8,
       "anims": {
         "idle": [
@@ -1190,6 +1190,36 @@
       "frameH": 16,
       "frames": 1
     },
+    "icon/fx_heal": {
+      "file": "res://art/generated/icons/fx_heal.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_poison": {
+      "file": "res://art/generated/icons/fx_poison.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_curse": {
+      "file": "res://art/generated/icons/fx_curse.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_bind": {
+      "file": "res://art/generated/icons/fx_bind.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_bolt": {
+      "file": "res://art/generated/icons/fx_bolt.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
     "icon/card": {
       "file": "res://art/generated/icons/card.png",
       "frameW": 16,
@@ -1381,6 +1411,28 @@
       "frameW": 24,
       "frameH": 24,
       "frames": 1,
+      "source": "cc0"
+    },
+    "summon/gear_turret": {
+      "file": "res://art/generated/summons/gear_turret.png",
+      "frameW": 18,
+      "frameH": 16,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
       "source": "cc0"
     }
   }

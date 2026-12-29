@@ -1098,12 +1098,12 @@
         "dir": "0x72-dungeon/frames",
         "name": "dwarf_m",
         "weapon": {
-          "src": "0x72-dungeon/frames/weapon_hammer.png",
-          "grip": [5, 14],
+          "src": "0x72-dungeon/frames/weapon_bow.png",
+          "grip": [10, 9],
           "hand": [13, 19],
           "strikeRot": 0,
           "strike": [1, 1],
-          "dropRows": [8, 14]
+          "dropRows": [10, 17]
         }
       },
       "attackDx": 2,
@@ -1137,6 +1137,15 @@
           "dropRows": [8, 18]
         }
       },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#5a4630", "#9c8458", "#d8c89c", "#f4ecd2", "#fffdf4"],
+          "hue": [185, 265],
+          "minSat": 0.2
+        }
+      ],
+      "note": "Cream robe and hood (blue hues remapped) so the cleric reads apart from the blue arcanist.",
       "attackDx": 2,
       "hurtFlash": 0.5
     },
@@ -1905,6 +1914,10 @@
       ],
       "attackDx": -3,
       "hurtFlash": 0.55
+    },
+    "summon/gear_turret": {
+      "draw": { "kind": "turret" },
+      "note": "Code-drawn (no CC0 source): wooden tripod, brass cog housing with a sight lens, iron barrel aimed at the monsters."
     }
   }
 }

@@ -129,7 +129,7 @@ static func demo_mvp(names: ClientData) -> Dictionary:
 static func class_change_ready(state: Dictionary, names: ClientData) -> bool:
 	for c: Dictionary in Js.dicts(Js.arr(state, "party")):
 		for nxt: Dictionary in PanelModel.next_classes(Js.s(c, "classId"), names):
-			if Js.b(nxt, "enabled", true) and Js.i(c, "level") >= Js.i(nxt, "unlockLevel"):
+			if Js.b(nxt, "enabled", true) and not PanelModel.class_gated(Js.s(nxt, "id"), names) and Js.i(c, "level") >= Js.i(nxt, "unlockLevel"):
 				return true
 	return false
 

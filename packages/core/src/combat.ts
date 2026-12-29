@@ -628,7 +628,7 @@ export class Combat {
     s.x = def.ranged ? owner.x : this.frontX;
     s.nextAction = 0;
     this.allies.push(s);
-    this.emit('summon', { src: owner.uid, uid: s.uid, id });
+    this.emit('summon', { src: owner.uid, uid: s.uid, id, durationSec });
     return s;
   }
 

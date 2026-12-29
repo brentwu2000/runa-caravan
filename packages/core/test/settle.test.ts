@@ -434,6 +434,49 @@ describe('settle rules', () => {
   });
 });
 
+describe('settle script skill cues (M18)', () => {
+  const eff1 = fakeEff('wheatfield_1', { mochi_strawberry: { normal: 6 } });
+  function m18Party(): Character[] {
+    return ['shadowstep', 'cleric', 'artificer'].map((id) => {
+      const ch = buildMember(data, id, 20, presets['white']);
+      ch.skills = {};
+      return ch;
+    });
+  }
+
+  it('a turret on the bar gives summon cues with its duration; fx skills give casts', () => {
+    const p = m18Party();
+    const learned = [{ venom_edge: 1, shade_strike: 1 }, { mending_prayer: 1 }, { gear_turret: 1 }];
+    p.forEach((ch, i) => (ch.skills = learned[i] ?? {}));
+    const r = settle(data, {
+      state: state(p, 'wheatfield_1'),
+      now: HOUR,
+      efficiencyFor: effs(eff1),
+    });
+    const summons = r.script.filter((e) => e.kind === 'summon');
+    expect(summons.length).toBeGreaterThan(0);
+    for (const e of summons) {
+      expect(e).toMatchObject({ member: 2, summonId: 'gear_turret', durationMs: 12_000 });
+    }
+    const casts = r.script.filter((e) => e.kind === 'cast');
+    expect(new Set(casts.map((e) => e.skillId))).toEqual(
+      new Set(['venom_edge', 'shade_strike', 'mending_prayer']),
+    );
+    for (let i = 1; i < r.script.length; i++) {
+      expect(r.script[i]?.tMs ?? 0).toBeGreaterThan(r.script[i - 1]?.tMs ?? 0);
+    }
+    // cues draw no rolls: the same settle without skills rolls the same summary
+    const plain = settle(data, {
+      state: state(m18Party(), 'wheatfield_1'),
+      now: HOUR,
+      efficiencyFor: effs(eff1),
+    });
+    expect(plain.summary.kills).toBe(r.summary.kills);
+    expect(plain.state.rngState).toBe(r.state.rngState);
+    expect(plain.script.some((e) => e.kind === 'cast' || e.kind === 'summon')).toBe(false);
+  });
+});
+
 // ------------------------------------------------------------------ loot paths, bag, filter
 
 describe('settle loot', () => {

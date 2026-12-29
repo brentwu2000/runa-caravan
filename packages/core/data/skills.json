@@ -597,7 +597,8 @@
       "perLevel": 1.5
     },
     "runeSlots": 2,
-    "description": "隊友生命 < 60% 時施放，全隊回復最大生命 18%（+1.5%/級）"
+    "description": "隊友生命 < 60% 時施放，全隊回復最大生命 18%（+1.5%/級）",
+    "fx": "heal"
   },
   {
     "id": "blessing",
@@ -822,7 +823,8 @@
       "perLevel": 1
     },
     "runeSlots": 2,
-    "description": "暗屬性重擊，詛咒機率 30%"
+    "description": "暗屬性重擊，詛咒機率 30%",
+    "fx": "curse"
   },
   {
     "id": "venom_edge",
@@ -846,7 +848,8 @@
       "perLevel": 1
     },
     "runeSlots": 2,
-    "description": "必定上 2 層毒"
+    "description": "必定上 2 層毒",
+    "fx": "poison"
   },
   {
     "id": "twin_fang",
@@ -1005,7 +1008,8 @@
       "perLevel": 1
     },
     "runeSlots": 2,
-    "description": "地屬性傷害，必定束縛"
+    "description": "地屬性傷害，必定束縛",
+    "fx": "bind"
   },
   {
     "id": "oil_bomb",

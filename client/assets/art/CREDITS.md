@@ -130,9 +130,8 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 | `frames/pumpkin_dude_idle_anim_f3.png` | monster/scarecrow_captain, monster/scarecrow_imp |
 | `frames/pumpkin_dude_run_anim_f1.png` | monster/scarecrow_captain, monster/scarecrow_imp |
 | `frames/pumpkin_dude_run_anim_f2.png` | monster/scarecrow_captain, monster/scarecrow_imp |
-| `frames/weapon_bow.png` | class/ranger |
+| `frames/weapon_bow.png` | class/artificer, class/ranger |
 | `frames/weapon_green_magic_staff.png` | class/cleric |
-| `frames/weapon_hammer.png` | class/artificer |
 | `frames/weapon_knife.png` | class/shadowstep |
 | `frames/weapon_red_magic_staff.png` | class/arcanist |
 | `frames/weapon_regular_sword.png` | class/blade_guard, class/recruit |

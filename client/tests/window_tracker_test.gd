@@ -107,8 +107,8 @@ func test_passive_focus_counts_only_after_input() -> void:
 
 
 ## N1 (playtest 2026-12-29): the journal pops up unasked in the middle of the screen; a click
-## meant for another program must not close it. "收下" answers only after ARM_MS, and a mouse
-## press only after the pointer rested over the journal for DWELL_MS.
+## meant for another program must not close it. "收下" answers only after ARM_MS, whether or
+## not the pointer entered first (the journal may open right under the cursor).
 func test_journal_ignores_a_stray_click() -> void:
 	var j: JournalWindow = JournalWindow.new()
 	j.visible = false
@@ -117,30 +117,33 @@ func test_journal_ignores_a_stray_click() -> void:
 	j.unfocusable = true
 	j.show()
 	var t0: int = Time.get_ticks_msec()
-	var click: InputEventMouseButton = InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	j.window_input.emit(click)
 	# right after it appeared: ignored
 	assert_bool(j.accepts_press(t0 + 100)).is_false()
-	# armed, but the pointer only just arrived (a click on the way to another program)
-	var armed: int = t0 + JournalWindow.ARM_MS + 10
-	j.pointer_entered(armed - 50)
-	assert_bool(j.accepts_press(armed)).is_false()
-	# a press of the real button now leaves the journal open
 	j.ok_button.pressed.emit()
 	await await_idle_frame()
 	assert_bool(is_instance_valid(j)).is_true()
-	# the pointer rested over it: a deliberate click closes it
-	assert_bool(j.accepts_press(armed - 50 + JournalWindow.DWELL_MS)).is_true()
-	j.mouse_exited.emit()
-	assert_bool(j.accepts_press(armed + JournalWindow.DWELL_MS)).is_false()
-	# a key press (Enter on the focused button) needs only the arm time
-	var key: InputEventKey = InputEventKey.new()
-	key.keycode = KEY_ENTER
-	key.pressed = true
-	j.window_input.emit(key)
-	assert_bool(j.accepts_press(Time.get_ticks_msec() + JournalWindow.ARM_MS)).is_true()
+	# armed: a click with no mouse_entered (opened under the cursor) closes it at once
+	assert_bool(j.accepts_press(t0 + JournalWindow.ARM_MS + 10)).is_true()
+	j.free()
+
+
+## "收下" holds the GUI focus so Enter / Space work, but that focus alone does not make the
+## passive journal hold the full frame rate: only a real key or button press does.
+func test_journal_focuses_ok_without_going_active() -> void:
+	var host: Control = auto_free(Control.new())
+	var t: WindowTracker = WindowTracker.new()
+	t.watch(get_tree(), host)
+	add_child(host)
+	var j: JournalWindow = JournalWindow.new()
+	j.visible = false
+	host.add_child(j)
+	j.show_summary({}, ClientData.new(), 1.0)
+	j.show()
+	await await_idle_frame()
+	assert_bool(j.ok_button.has_focus()).is_true()
+	assert_bool(j.get_meta(WindowTracker.INPUT_META, false)).is_false()
+	assert_bool(WindowTracker.is_idle_passive(j)).is_true()
+	assert_bool(t.has_open()).is_false()
 	j.free()
 
 

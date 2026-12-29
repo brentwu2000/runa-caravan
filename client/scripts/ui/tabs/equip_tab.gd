@@ -9,6 +9,8 @@ var portrait: TextureRect
 var info: Label
 var xp_bar: ProgressBar
 var class_box: VBoxContainer
+## The class change dialog (built on first use).
+var class_dialog: ClassDialog = null
 var slot_grid: GridContainer
 var attr_grid: GridContainer
 var points_label: Label
@@ -127,17 +129,40 @@ func _draw_classes(m: Dictionary) -> void:
 	var next: Array[Dictionary] = PanelModel.next_classes(Js.s(m, "classId"), panel.names)
 	if next.is_empty():
 		class_box.add_child(UiTheme.label("目前沒有可轉的職業。", 12, UiTheme.TEXT_DIM))
+		return
+	# two columns of class buttons; each opens the class dialog on that class (its card
+	# shows the skills, weapons and the starter weapon, and has the 轉職 button)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	class_box.add_child(grid)
 	for c: Dictionary in next:
 		var id: String = Js.s(c, "id")
-		var b: Button = UiTheme.button("轉職：%s（Lv %d）" % [Js.s(c, "name"), Js.i(c, "unlockLevel")], func() -> void: class_change(id))
-		var need: int = Js.i(c, "unlockLevel")
-		b.disabled = not Js.b(c, "enabled", true) or Js.i(m, "level") < need
-		if not Js.b(c, "enabled", true):
-			b.text += " 未開放"
-		elif b.disabled:
+		var card: Dictionary = PanelModel.class_card(id, panel.names)
+		var block: String = PanelModel.class_block_text(card, Js.i(m, "level"))
+		var b: Button = UiTheme.button(Js.s(card, "name"), func() -> void: open_class_dialog(id))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = "%s\n%s" % [Js.s(card, "role"), Js.s(card, "description")]
+		if Js.b(card, "gated") or not Js.b(card, "enabled", true):
+			b.text += "（%s）" % ("試玩版" if Js.b(card, "gated") else "未開放")
+			b.modulate = Color(1, 1, 1, 0.6)
+		elif not block.is_empty():
 			# display only: the server still checks the level on the request
-			b.tooltip_text = "隊員 Lv %d 才能轉職（目前 Lv %d）" % [need, Js.i(m, "level")]
-		class_box.add_child(b)
+			b.tooltip_text += "\n隊員 Lv %d 才能轉職（目前 Lv %d）" % [Js.i(card, "unlockLevel"), Js.i(m, "level")]
+		grid.add_child(b)
+	class_box.add_child(UiTheme.label("點職業看技能與武器，再按「轉職」。", 11, UiTheme.TEXT_DIM))
+
+
+## Opens the class dialog for the selected member, `focus_id` highlighted.
+func open_class_dialog(focus_id: String = "") -> ClassDialog:
+	if class_dialog == null:
+		class_dialog = ClassDialog.new()
+		class_dialog.class_chosen.connect(func(id: String) -> void:
+			class_dialog.hide()
+			class_change(id))
+		add_child(class_dialog)
+	class_dialog.fill(selected(), panel.names, panel.art, focus_id)
+	UiTheme.popup_dialog(class_dialog, ClassDialog.SIZE)
+	return class_dialog
 
 
 func _draw_slots(m: Dictionary) -> void:

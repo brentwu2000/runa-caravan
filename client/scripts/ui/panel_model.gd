@@ -15,6 +15,12 @@ const SLOT_NAMES: Dictionary = {
 	"weapon": "武器", "offhand": "副手", "head": "頭部", "body": "身體", "gloves": "手套",
 	"boots": "鞋子", "belt": "腰帶", "amulet": "項鍊", "ring": "戒指",
 }
+## Weapon / offhand types (classes.json weaponTypes, items.json weaponType): display names.
+const WEAPON_TYPE_NAMES: Dictionary = {
+	"sword": "劍", "staff": "法杖", "bow": "弓", "shield": "盾", "orb": "法珠", "quiver": "箭袋",
+}
+## M18 derived stats that only some classes raise: shown only when not 0, as percents.
+const OPTIONAL_STATS: Array[String] = ["healPower", "poisonDamage", "summonDamage"]
 const ATTRIBUTES: Array[String] = ["str", "agi", "vit", "int", "dex", "luk"]
 const ATTRIBUTE_NAMES: Dictionary = {
 	"str": "力量", "agi": "敏捷", "vit": "體質", "int": "智力", "dex": "靈巧", "luk": "幸運",
@@ -513,7 +519,7 @@ static func stat_labels(names: ClientData) -> Array[Dictionary]:
 ## A server stat value for display: critChance / critDmg are fractions (0.05 = 5 %),
 ## aps has two decimals, the rest are whole numbers (items: 0.1 rounding).
 static func stat_value_text(key: String, v: float) -> String:
-	if key == "critChance" or key == "critDmg":
+	if key == "critChance" or key == "critDmg" or OPTIONAL_STATS.has(key):
 		var pct: float = v * 100.0
 		return ("%d%%" % roundi(pct)) if is_equal_approx(pct, roundf(pct)) else "%.1f%%" % pct
 	if key == "aps":
@@ -538,9 +544,13 @@ static func stat_pairs(stats: Dictionary, names: ClientData) -> Array[Array]:
 		var k: String = Js.s(l, "key")
 		if stats.has(k):
 			seen[k] = true
+			if OPTIONAL_STATS.has(k) and is_zero_approx(Js.f(stats, k)):
+				continue
 			out.append([Js.s(l, "name", k), stat_value_text(k, Js.f(stats, k))])
 	var rest: Array[String] = []
 	for k: Variant in stats.keys():
+		if OPTIONAL_STATS.has(str(k)) and is_zero_approx(Js.f(stats, str(k))):
+			continue
 		if not seen.has(str(k)):
 			rest.append(str(k))
 	rest.sort()
@@ -576,6 +586,81 @@ static func next_classes(class_id: String, names: ClientData) -> Array[Dictionar
 		if Js.s(c, "parentId") == class_id:
 			out.append(c)
 	return out
+
+
+## Whether the class is locked by a content gate (ui.json content.lockedGates lists its
+## releaseGate: the demo build). Display only: the server answers CLASS_GATED.
+static func class_gated(class_id: String, names: ClientData) -> bool:
+	var gate: String = Js.s(names.record("classes", class_id), "releaseGate")
+	if gate.is_empty():
+		return false
+	return Js.strings(Js.arr(names.record("ui", "content"), "lockedGates")).has(gate)
+
+
+## Item names a class change to `class_id` hands out (ui.json classStarters).
+static func class_starter_names(class_id: String, names: ClientData) -> Array[String]:
+	var out: Array[String] = []
+	for c: Dictionary in Js.dicts(Js.arr(names.record("ui", "classStarters"), "classes")):
+		if Js.s(c, "classId") == class_id:
+			for b: String in Js.strings(Js.arr(c, "baseIds")):
+				out.append(names.name_of("items", b))
+	return out
+
+
+## "劍、盾" from a class's weaponTypes + offhandTypes.
+static func class_weapons_text(class_id: String, names: ClientData) -> String:
+	var cls: Dictionary = names.record("classes", class_id)
+	var parts: Array[String] = []
+	for t: String in Js.strings(Js.arr(cls, "weaponTypes")):
+		parts.append(str(WEAPON_TYPE_NAMES.get(t, t)))
+	var off: Array[String] = []
+	for t: String in Js.strings(Js.arr(cls, "offhandTypes")):
+		off.append(str(WEAPON_TYPE_NAMES.get(t, t)))
+	var text: String = "、".join(parts)
+	if not off.is_empty():
+		text += "（副手：%s）" % "、".join(off)
+	return text
+
+
+## A class card for the class-change dialog: {id, name, role, description, weapons,
+## starter, actives, passives (skill records of that class only), unlockLevel, enabled,
+## gated}.
+static func class_card(class_id: String, names: ClientData) -> Dictionary:
+	var cls: Dictionary = names.record("classes", class_id)
+	var actives: Array[Dictionary] = []
+	var passives: Array[Dictionary] = []
+	for s: Dictionary in names.rows("skills"):
+		if Js.s(s, "classId") != class_id:
+			continue
+		if Js.s(s, "kind") == "active":
+			actives.append(s)
+		else:
+			passives.append(s)
+	return {
+		"id": class_id,
+		"name": Js.s(cls, "name", class_id),
+		"role": Js.s(cls, "role"),
+		"description": Js.s(cls, "description"),
+		"weapons": class_weapons_text(class_id, names),
+		"starter": "、".join(class_starter_names(class_id, names)),
+		"actives": actives,
+		"passives": passives,
+		"unlockLevel": Js.i(cls, "unlockLevel"),
+		"enabled": Js.b(cls, "enabled", true),
+		"gated": class_gated(class_id, names),
+	}
+
+
+## Why a member at `level` cannot change into the card's class now ("" when it can; display
+## only, the server checks again).
+static func class_block_text(card: Dictionary, level: int) -> String:
+	if Js.b(card, "gated"):
+		return "試玩版尚未開放"
+	if not Js.b(card, "enabled", true):
+		return "未開放"
+	if level < Js.i(card, "unlockLevel"):
+		return "Lv %d 才能轉職" % Js.i(card, "unlockLevel")
+	return ""
 
 
 ## Skills of the member's class chain in data order.

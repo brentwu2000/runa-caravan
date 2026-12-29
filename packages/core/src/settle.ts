@@ -18,7 +18,13 @@
 //   loot.boostFromRarity: common, magic) are binomial counts and every rare-or-better item
 //   is rolled individually at a uniform kill index so the pity counter stays exact.
 // - Pickup filter, sell / salvage and the full-bag rule run here (server side, GDD 9.7).
-import { addXp, autoAllocateAttributes, autoLearnSkills, cloneCharacter } from './character.js';
+import {
+  addXp,
+  autoAllocateAttributes,
+  autoLearnSkills,
+  cloneCharacter,
+  skillBar,
+} from './character.js';
 import type { Character } from './character.js';
 import { addCard, cardBookBonus, type CardCollection } from './cards.js';
 import type { GameData } from './data.js';
@@ -658,6 +664,52 @@ function decideByRarity(
 }
 
 /**
+ * Skill cues of a settle script (no RNG, so the settlement's rolls stay the same): each
+ * skill on a member's auto-cast bar that has a display `fx` gives a `cast`, one that sets up
+ * a party summon (combat.summons) gives a `summon` with its duration, every
+ * max(cooldownSec, scriptCueMinGapSec) seconds, staggered per member and bar slot.
+ */
+function skillCues(data: GameData, party: readonly Character[], windowMs: number): ScriptEvent[] {
+  const cfg = data.online.settle;
+  const out: ScriptEvent[] = [];
+  const slots = Math.floor(data.combat.autoCast.maxSkills);
+  party.forEach((ch, member) => {
+    skillBar(ch, data, slots).forEach((skillId, k) => {
+      const sk = data.skills.get(skillId);
+      if (sk === undefined) return;
+      let summonId: string | undefined;
+      let durationSec = 0;
+      for (const e of sk.effects ?? []) {
+        if (e.kind !== 'trigger' || e.action.do !== 'summon') continue;
+        if (!(e.action.summonId in data.combat.summons)) continue;
+        summonId = e.action.summonId;
+        durationSec = e.action.durationSec;
+      }
+      if (summonId === undefined && sk.fx === undefined) return;
+      const gapMs = Math.max(sk.cooldownSec ?? 0, cfg.scriptCueMinGapSec) * 1000;
+      // members and slots start apart, so cues of one settle do not land on the same beat
+      const first =
+        cfg.scriptSpawnLeadMs + ((member * slots + k) * gapMs) / (party.length * slots + 1);
+      for (let t = first; t <= windowMs; t += gapMs) {
+        const tMs = Math.floor(t);
+        if (summonId !== undefined) {
+          out.push({
+            tMs,
+            kind: 'summon',
+            member,
+            summonId,
+            durationMs: Math.round(durationSec * 1000),
+          });
+        } else {
+          out.push({ tMs, kind: 'cast', member, skillId });
+        }
+      }
+    });
+  });
+  return out;
+}
+
+/**
  * Event script of the last W = min(scriptWindowSec, dt) seconds: the number of kills in the
  * window ~ Binomial(K, W / dt) (capped at scriptMaxKills), taken as the last kills of the
  * settled sequence, so every scripted kill is one of the summary's kills (per monster too).
@@ -737,6 +789,8 @@ function buildScript(
     }
     last = t;
   }
+  // cues only decorate fighting: a window without kills shows none
+  if (nW > 0) events.push(...skillCues(data, s.party, windowMs));
   s.levelsGained.forEach((n, member) => {
     if (n > 0) {
       events.push({

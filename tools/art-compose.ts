@@ -104,6 +104,23 @@ export interface MochiSpec {
   crown?: boolean;
 }
 
+/**
+ * Shorthand: a code-drawn clockwork turret (party summons): a wooden tripod, a brass housing
+ * with a turning cog and a sight lens, an iron barrel aimed right (at the monsters).
+ * Idle frames turn the cog; attack frames recoil and flash at the muzzle.
+ */
+export interface TurretSpec {
+  kind: 'turret';
+  /** Brass housing, shade to light (4). */
+  brass?: readonly string[];
+  /** Wood of the legs, shade to light (3). */
+  wood?: readonly string[];
+  /** Iron of the barrel, shade to light (3). */
+  iron?: readonly string[];
+  /** The sight lens. */
+  lens?: string;
+}
+
 /** A tiled picture: tiles of a packed tilemap placed at pixel positions. */
 export interface TileLayout {
   w: number;
@@ -145,7 +162,7 @@ export interface SpriteMapEntry {
   char?: CharSpec;
   hero?: HeroSpec;
   still?: StillSpec;
-  draw?: MochiSpec;
+  draw?: MochiSpec | TurretSpec;
   layout?: TileLayout;
   /** Integer nearest-neighbour upscale. */
   scale?: number;
@@ -283,7 +300,8 @@ export function frameList(e: SpriteMapEntry): FrameSpec[] {
       { ...at, flash: e.hurtFlash ?? 0.55, dx: 1 },
     ];
   }
-  if (e.draw !== undefined) return mochiFrames(e, e.draw);
+  if (e.draw !== undefined)
+    return e.draw.kind === 'turret' ? turretFrames(e.draw) : mochiFrames(e, e.draw);
   if (e.char !== undefined) {
     const { dir, col } = e.char;
     const x = col * 16;
@@ -590,6 +608,135 @@ function mochiPic(m: MochiSpec, sx: number, sy: number): Img {
   return img;
 }
 
+/**
+ * One code-drawn turret frame, 18 x 16: `turn` (0..3) steps the cog's teeth by a quarter of
+ * their spacing, `recoil` pulls the barrel back, `flash` adds a muzzle flash.
+ */
+function turretPic(t: TurretSpec, turn: number, recoil: number, flash: boolean): Img {
+  const img = new Img(18, 16);
+  const [b0 = '#5a3a16', b1 = '#9a6a2a', b2 = '#c99a3e', b3 = '#f0cf6a'] = t.brass ?? [];
+  const [w0 = '#4a2f1a', w1 = '#7a5230', w2 = '#a8774a'] = t.wood ?? [];
+  const [i0 = '#2e313b', i1 = '#555b6b', i2 = '#8c93a6'] = t.iron ?? [];
+  const lens = t.lens ?? '#7fe0ff';
+  const put = (x: number, y: number, c: string): void => {
+    if (x >= 0 && y >= 0 && x < img.w && y < img.h) img.set(x, y, hex(c));
+  };
+  // tripod: two splayed legs and a short back strut, lit on their upper-left faces
+  for (let k = 0; k < 6; k++) {
+    put(6 - Math.floor(k * 0.7), 10 + k, k % 2 === 0 ? w1 : w2);
+    put(7 - Math.floor(k * 0.7), 10 + k, w0);
+    put(10 + Math.floor(k * 0.7), 10 + k, w1);
+    put(11 + Math.floor(k * 0.7), 10 + k, w0);
+  }
+  for (let k = 0; k < 4; k++) put(8 + (k > 1 ? 1 : 0), 11 + k, k % 2 === 0 ? w0 : w1);
+  for (const x of [2, 3, 14, 15]) put(x, 15, i0); // iron feet
+  // pivot block
+  for (let x = 6; x <= 11; x++) put(x, 10, x < 8 ? w2 : w1);
+  for (let x = 6; x <= 11; x++) put(x, 11, w0);
+  // brass housing: a rounded box, light from the upper left
+  for (let y = 4; y <= 9; y++)
+    for (let x = 5; x <= 12; x++) {
+      if ((y === 4 || y === 9) && (x === 5 || x === 12)) continue;
+      const c = y === 4 || x === 5 ? b3 : y >= 8 || x === 12 ? b0 : y === 5 || x === 6 ? b2 : b1;
+      put(x, y, c);
+    }
+  // rivets and the sight lens
+  put(7, 8, b3);
+  put(11, 5, b0);
+  put(10, 6, lens);
+  put(11, 6, '#e8fbff');
+  put(10, 7, '#3a8fb0');
+  // cog on the left flank: hub, ring and four teeth that step around with `turn`
+  const cx = 4;
+  const cy = 7;
+  const [c0, c1, c2] = ['#6e3520', '#b8643a', '#e8a066'];
+  for (const [dx, dy] of [
+    [-1, -1],
+    [0, -1],
+    [1, -1],
+    [-1, 0],
+    [1, 0],
+    [-1, 1],
+    [0, 1],
+    [1, 1],
+  ] as const)
+    put(cx + dx, cy + dy, dx + dy < 0 ? c2 : dx + dy > 0 ? c0 : c1);
+  put(cx, cy, b3);
+  const teeth: readonly (readonly [number, number])[][] = [
+    [
+      [0, -2],
+      [2, 0],
+      [0, 2],
+      [-2, 0],
+    ],
+    [
+      [1, -2],
+      [2, 1],
+      [-1, 2],
+      [-2, -1],
+    ],
+    [
+      [2, -2],
+      [2, 2],
+      [-2, 2],
+      [-2, -2],
+    ],
+    [
+      [2, -1],
+      [1, 2],
+      [-2, 1],
+      [-1, -2],
+    ],
+  ];
+  for (const [dx, dy] of teeth[turn % 4] ?? []) put(cx + dx, cy + dy, dy < 0 || dx < 0 ? c1 : c0);
+  // barrel: three rows of iron, a brass band, the muzzle ring at the tip
+  const x0 = 12 - recoil;
+  for (let x = x0; x <= 16 - recoil; x++) {
+    put(x, 5, i2);
+    put(x, 6, i1);
+    put(x, 7, i0);
+  }
+  put(x0 + 1, 5, b3);
+  put(x0 + 1, 6, b2);
+  put(x0 + 1, 7, b0);
+  put(17 - recoil, 5, i1);
+  put(17 - recoil, 6, i0);
+  put(17 - recoil, 7, i0);
+  if (flash) {
+    // a 3 x 3 burst past the muzzle: its core stays bright under the outline pass
+    for (const [x, y, c] of [
+      [16, 5, '#ffe07a'],
+      [16, 6, '#fffbe0'],
+      [16, 7, '#ffe07a'],
+      [17, 4, '#ff9a3a'],
+      [17, 5, '#ffd04a'],
+      [17, 6, '#fff4b0'],
+      [17, 7, '#ffd04a'],
+      [17, 8, '#ff9a3a'],
+    ] as const)
+      put(x, y, c);
+  }
+  return img;
+}
+
+function turretFrames(t: TurretSpec): FrameSpec[] {
+  const at = (pic: Img, rest: Partial<FrameSpec> = {}): FrameSpec => ({
+    src: '',
+    rect: [0, 0, 0, 0],
+    drawn: pic,
+    ...rest,
+  });
+  return [
+    at(turretPic(t, 0, 0, false)),
+    at(turretPic(t, 1, 0, false)),
+    at(turretPic(t, 2, 0, false)),
+    at(turretPic(t, 3, 0, false)),
+    at(turretPic(t, 0, 1, false)),
+    at(turretPic(t, 1, 0, true)),
+    at(turretPic(t, 0, 0, false), { flash: 0.55 }),
+  ];
+}
+
 function mochiFrames(e: SpriteMapEntry, m: MochiSpec): FrameSpec[] {
   const at = (sx: number, sy: number, rest: Partial<FrameSpec> = {}): FrameSpec => ({
     src: '',
@@ -740,7 +887,7 @@ export function compose(id: string, e: SpriteMapEntry, load: Loader): Composed {
   if (specs.length === 0) throw new Error(`${id}: no frames`);
   const s = e.scale ?? 1;
   if (!Number.isInteger(s) || s < 1) throw new Error(`${id}: scale must be a positive integer`);
-  const actor = id.startsWith('monster/') || id.startsWith('class/');
+  const actor = id.startsWith('monster/') || id.startsWith('class/') || id.startsWith('summon/');
   const doShade = actor && e.shade !== false;
   const ringColor = e.outline !== undefined ? hex(e.outline) : undefined;
   const pad = ringColor !== undefined ? 1 : 0;

@@ -25,6 +25,7 @@ export const DISPLAY_FIELDS: Readonly<Record<string, readonly string[]>> = {
     'parentId',
     'unlockLevel',
     'role',
+    'description',
     'row',
     'enabled',
     'weaponTypes',
@@ -42,6 +43,7 @@ export const DISPLAY_FIELDS: Readonly<Record<string, readonly string[]>> = {
     'target',
     'maxLevel',
     'runeSlots',
+    'fx',
   ],
   'runes.json': ['id', 'name', 'name_en', 'text', 'appliesTo', 'exclusiveWith'],
   'monsters.json': [
@@ -194,6 +196,20 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
   if (content !== undefined) {
     ui.push({ id: 'content', lockedGates: content.demo ? [...content.demoLockedGates] : [] });
   }
+  // the weapon a class change hands out (online.account.classStarterItems): base ids only
+  const starters = (
+    files['online.json'] as
+      { account?: { classStarterItems?: Record<string, { baseId: string }[]> } } | undefined
+  )?.account?.classStarterItems;
+  if (starters !== undefined) {
+    ui.push({
+      id: 'classStarters',
+      classes: Object.entries(starters).map(([classId, list]) => ({
+        classId,
+        baseIds: list.map((s) => s.baseId),
+      })),
+    });
+  }
   // party summon display names (combat.summons; power / hp shares stay on the server)
   const summons = (
     files['combat.json'] as
@@ -253,6 +269,9 @@ export const DISPLAY_STAT_NAMES: Readonly<Record<DisplayStatKey, string>> = {
   flee: '迴避',
   critChance: '暴擊率',
   critDmg: '暴擊傷害',
+  healPower: '治療加成',
+  poisonDamage: '毒傷加成',
+  summonDamage: '召喚物傷害',
 };
 
 /** zh-TW names of the stats guild techs raise (display text only). */

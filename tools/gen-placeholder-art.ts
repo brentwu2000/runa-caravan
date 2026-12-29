@@ -812,6 +812,62 @@ const ICONS: Record<string, (img: Img) => void> = {
     img.ellipse(8, 8, 3, 3, hex('#e0a800'));
     img.outline(hex('#6b4a00'));
   },
+  // M18 skill cues on the strip (Stage `cast` / turret shots)
+  fx_heal: (img) => {
+    // a soft green cross with a light core
+    img.rect(6, 2, 4, 12, hex('#3fae5a'));
+    img.rect(2, 6, 12, 4, hex('#3fae5a'));
+    img.rect(7, 3, 2, 10, hex('#8ff0a0'));
+    img.rect(3, 7, 10, 2, hex('#8ff0a0'));
+    img.rect(7, 7, 2, 2, hex('#f0fff2'));
+    img.outline(hex('#16502a'));
+  },
+  fx_poison: (img) => {
+    // three rising bubbles, green with a violet rim
+    img.ellipse(5, 10, 3.5, 3.5, hex('#7ad04a'));
+    img.ellipse(11, 7, 2.5, 2.5, hex('#9be05a'));
+    img.ellipse(8, 3, 1.6, 1.6, hex('#b8ee7a'));
+    img.set(4, 9, hex('#eaffd0'));
+    img.set(10, 6, hex('#eaffd0'));
+    img.outline(hex('#4a2a6a'));
+  },
+  fx_curse: (img) => {
+    // a violet rune ring with a closed eye
+    img.ellipse(8, 8, 6.5, 6.5, hex('#6a3a9a'));
+    img.ellipse(8, 8, 4.5, 4.5, [0, 0, 0, 0]);
+    img.rect(5, 8, 6, 1, hex('#d8a8ff'));
+    img.set(4, 7, hex('#d8a8ff'));
+    img.set(11, 7, hex('#d8a8ff'));
+    for (const [x, y] of [
+      [8, 1],
+      [1, 8],
+      [14, 8],
+      [8, 14],
+    ] as const)
+      img.set(x, y, hex('#f0dcff'));
+    img.outline(hex('#22102e'));
+  },
+  fx_bind: (img) => {
+    // iron snare jaws closing from both sides, a spring between them
+    const steel: Rgba = hex('#9aa3b5');
+    const dark: Rgba = hex('#4a5060');
+    for (let k = 0; k < 4; k++) {
+      img.set(2 + k, 12 - k * 2, steel);
+      img.set(13 - k, 12 - k * 2, steel);
+      img.set(2 + k, 13 - k * 2, dark);
+      img.set(13 - k, 13 - k * 2, dark);
+    }
+    img.rect(2, 13, 12, 2, dark);
+    img.rect(3, 13, 10, 1, steel);
+    for (let x = 5; x <= 10; x += 2) img.set(x, 11, hex('#c99a3e'));
+    img.outline(hex('#1e2028'));
+  },
+  fx_bolt: (img) => {
+    // the turret's shot: a short bright streak
+    img.rect(3, 7, 9, 2, hex('#ffd04a'));
+    img.rect(9, 7, 4, 2, hex('#fff4b0'));
+    img.outline(hex('#6b3a00'));
+  },
   card: cardBack,
   card_face: (img) => cardFace(img, false),
   card_face_mvp: (img) => cardFace(img, true),
@@ -871,6 +927,7 @@ interface ClassRec {
 const SUBDIR: Record<string, string> = {
   monster: 'monsters',
   class: 'classes',
+  summon: 'summons',
   fx: 'fx',
   icon: 'icons',
   bg: 'bg',

@@ -26,6 +26,8 @@ var checks: Array[Dictionary] = []
 var _started: bool = false
 var shot_prefix: String = "M9-"
 var ui_gallery: bool = false
+## File name of the JSON report under client/reports/.
+var report_name: String = "m9-acceptance.json"
 
 
 func begin(m: Node) -> void:
@@ -346,7 +348,7 @@ func _finish() -> void:
 	var report: Dictionary = {"account": account, "checks": checks, "failed": failed, "requests": Api.client.sent_count}
 	var dir: String = ProjectSettings.globalize_path("res://reports")
 	DirAccess.make_dir_recursive_absolute(dir)
-	var f: FileAccess = FileAccess.open(dir.path_join("m9-acceptance.json"), FileAccess.WRITE)
+	var f: FileAccess = FileAccess.open(dir.path_join(report_name), FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(report, "  "))
 		f.close()

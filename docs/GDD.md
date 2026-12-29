@@ -638,12 +638,15 @@ type Efficiency = {
 type SettleResponse = {
   summary: { dtSec: number; kills: number; xp: number; gold: number; levelUps: number;
              drops: ItemSummary[]; cards: string[]; offline: boolean };
-  script: { tMs: number; kind: 'spawn' | 'kill' | 'drop' | 'card' | 'reaction' | 'levelUp';
-            monsterId?: string; itemId?: string; rarity?: Rarity; reaction?: string }[];
+  script: { tMs: number; kind: 'spawn' | 'kill' | 'drop' | 'card' | 'reaction' | 'levelUp'
+                              | 'cast' | 'summon';
+            monsterId?: string; itemId?: string; rarity?: Rarity; reaction?: string;
+            member?: number; skillId?: string; summonId?: string; durationMs?: number }[];
   state: PlayerStateDelta;
 };
 ```
 
+`cast` / `summon`（M18）是技能演出：自動施放列上有 `fx`（治療 / 毒 / 詛咒 / 束縛）的技能出 `cast`，召喚砲台的技能出 `summon`（附持續時間），每 max(冷卻, `online.settle.scriptCueMinGapSec`) 秒一次，不擲骰、不影響結算。
 客戶端依腳本時間點生成怪物、播攻擊與死亡動畫、噴掉寶光柱；傷害數字與普通攻擊是演出用，只要讓怪物在腳本時間點死亡即可。腳本播完前若收到下一份，接續播放，不中斷。
 
 離線結算顯示「旅團日誌」畫面，依稀有度由高到低列出收穫。

@@ -19,7 +19,8 @@
       "dex": 0.2
     },
     "weaponTypes": ["sword", "staff", "bow"],
-    "role": "轉職前"
+    "role": "轉職前",
+    "description": "剛加入旅團的新人，Lv 10 可選擇職業。"
   },
   {
     "id": "blade_guard",
@@ -42,6 +43,7 @@
     },
     "weaponTypes": ["sword"],
     "role": "前排",
+    "description": "持劍與盾站在最前面，替隊友擋下攻擊。",
     "offhandTypes": ["shield"],
     "parentId": "recruit"
   },
@@ -65,6 +67,7 @@
     },
     "weaponTypes": ["staff"],
     "role": "後排輸出 / 輔助",
+    "description": "在後排詠唱元素魔法，擅長一次打倒一群敵人。",
     "offhandTypes": ["orb"],
     "parentId": "recruit"
   },
@@ -89,6 +92,7 @@
     },
     "weaponTypes": ["bow"],
     "role": "遠程",
+    "description": "在遠處拉弓，穩定地點殺單一目標。",
     "offhandTypes": ["quiver"],
     "parentId": "recruit"
   },
@@ -112,6 +116,7 @@
     },
     "weaponTypes": ["staff"],
     "role": "補師 / 混合",
+    "description": "以聖光治療與祝福隊友，也能用聖光彈攻擊；對不死與惡魔特別有效。",
     "offhandTypes": ["orb"],
     "parentId": "recruit",
     "releaseGate": "post_demo"
@@ -136,6 +141,7 @@
     },
     "weaponTypes": ["sword"],
     "role": "刺殺 / 持續傷害",
+    "description": "貼身快攻的前排，以暴擊、淬毒與詛咒削弱敵人。",
     "parentId": "recruit",
     "releaseGate": "post_demo"
   },
@@ -159,6 +165,7 @@
     },
     "weaponTypes": ["bow"],
     "role": "召喚 / 經濟",
+    "description": "架設齒輪砲台助戰，用弩機與油彈牽制敵人，撿到的金幣與寶物也比較多。",
     "offhandTypes": ["quiver"],
     "parentId": "recruit",
     "releaseGate": "post_demo"

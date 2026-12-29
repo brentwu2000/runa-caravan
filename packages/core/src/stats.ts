@@ -158,12 +158,17 @@ export const DISPLAY_STAT_KEYS = [
   'flee',
   'critChance',
   'critDmg',
+  // M18: outgoing heals, poison per-stack damage, summon damage (fractions; 0 for most)
+  'healPower',
+  'poisonDamage',
+  'summonDamage',
 ] as const;
 export type DisplayStatKey = (typeof DISPLAY_STAT_KEYS)[number];
 
 /**
  * computeStats of the member (no buffs) for display: maxHp / maxMp / atk / matk / def /
- * mdef / hit / flee rounded to integers, aps / critChance / critDmg to 0.01.
+ * mdef / hit / flee rounded to integers, aps / critChance / critDmg and the M18 fractions
+ * (healPower / poisonDamage / summonDamage) to 0.01.
  */
 export function displayStats(ch: Character, data: GameData): Record<DisplayStatKey, number> {
   const { stats } = computeStats(ch, data);
@@ -171,7 +176,12 @@ export function displayStats(ch: Character, data: GameData): Record<DisplayStatK
   for (const k of DISPLAY_STAT_KEYS) {
     const v = stats[k] ?? 0;
     out[k] =
-      k === 'aps' || k === 'critChance' || k === 'critDmg'
+      k === 'aps' ||
+      k === 'critChance' ||
+      k === 'critDmg' ||
+      k === 'healPower' ||
+      k === 'poisonDamage' ||
+      k === 'summonDamage'
         ? Math.round(v * 100) / 100
         : Math.round(v);
   }

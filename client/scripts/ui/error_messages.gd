@@ -46,6 +46,7 @@ const TABLE: Dictionary = {
 	"INVALID_AMOUNT": "點數數量不正確",
 	"UNKNOWN_CLASS": "沒有這個職業",
 	"CLASS_DISABLED": "這個職業尚未開放",
+	"CLASS_GATED": "試玩版尚未開放這個職業",
 	"NOT_NEXT_CLASS": "目前職業不能轉成這個職業",
 	"LEVEL_TOO_LOW": "等級不足，無法轉職",
 	"UNKNOWN_SKILL": "沒有這個技能",

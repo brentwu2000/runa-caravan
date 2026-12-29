@@ -43,6 +43,17 @@ function eventToScript(
     }
     case 'reaction':
       return { tMs, kind: 'reaction', reaction: String(e['id']) };
+    case 'summon': {
+      const member = partyIndex.get(Number(e['src']));
+      if (member === undefined) return null;
+      return {
+        tMs,
+        kind: 'summon',
+        member,
+        summonId: String(e['id']),
+        durationMs: Math.round(Number(e['durationSec']) * 1000),
+      };
+    }
     default:
       return null;
   }

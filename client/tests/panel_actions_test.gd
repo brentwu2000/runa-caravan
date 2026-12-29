@@ -68,6 +68,22 @@ func test_retries_only_once() -> void:
 	assert_array(fake.paths()).is_equal(["POST /party/class-change", "POST /idle/settle", "POST /party/class-change"])
 
 
+## M18: a class change hands out the starter weapon as ids only; the bag is fetched again.
+func test_class_change_with_starter_weapon_reloads_the_bag() -> void:
+	var c0: Dictionary = model.member(PanelFixture.C0).duplicate(true)
+	c0["classId"] = "shadowstep"
+	fake.on("POST /party/class-change", [FakeTransport.ok({"stateVersion": 9, "character": c0, "unequippedItemIds": [], "grantedItemIds": ["00000000-0000-4000-8000-0000000000aa"], "pointsReset": true})])
+	var me: Dictionary = PanelFixture.me()
+	var starter: Dictionary = PanelFixture.item("00000000-0000-4000-8000-0000000000aa", "sword_1", "weapon", "common", "inventory", null)
+	var bag: Array = Js.arr(me, "bag")
+	bag.append(starter)
+	fake.on("GET /me", [FakeTransport.ok(me)])
+	var r: ApiResponse = await actions.class_change(PanelFixture.C0, "shadowstep")
+	assert_bool(r.is_ok()).is_true()
+	assert_array(fake.paths()).is_equal(["POST /party/class-change", "GET /me"])
+	assert_bool(model.find_item("00000000-0000-4000-8000-0000000000aa").is_empty()).is_false()
+
+
 func test_failed_settle_does_not_retry_and_model_is_unchanged() -> void:
 	fake.on("POST /party/skills", [FakeTransport.err(409, "SETTLE_REQUIRED")])
 	fake.on("POST /idle/settle", [FakeTransport.err(500, "INTERNAL_ERROR")])

@@ -96,6 +96,10 @@ func class_change(character_id: String, class_id: String) -> ApiResponse:
 	var r: ApiResponse = await _run("POST", "/party/class-change", body)
 	if r.is_ok():
 		model.apply_party(r.body())
+		# the starter weapon comes as ids only (grantedItemIds): fetch the bag from the
+		# server so it shows up without waiting for the next GET /me
+		if not Js.arr(r.body(), "grantedItemIds").is_empty():
+			await refresh_me()
 		confirmed.emit("class", body)
 	return r
 

@@ -267,6 +267,9 @@ describe('item and member display stats', () => {
       'flee',
       'critChance',
       'critDmg',
+      'healPower',
+      'poisonDamage',
+      'summonDamage',
     ]);
   });
 });

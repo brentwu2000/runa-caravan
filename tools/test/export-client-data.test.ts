@@ -78,6 +78,9 @@ describe('export-client-data', () => {
           { key: 'flee', name: '迴避' },
           { key: 'critChance', name: '暴擊率' },
           { key: 'critDmg', name: '暴擊傷害' },
+          { key: 'healPower', name: '治療加成' },
+          { key: 'poisonDamage', name: '毒傷加成' },
+          { key: 'summonDamage', name: '召喚物傷害' },
         ],
       },
       {
@@ -97,6 +100,16 @@ describe('export-client-data', () => {
       },
       // M18: local dev data (online.content.demo false) locks no class release gate
       { id: 'content', lockedGates: [] },
+      {
+        id: 'classStarters',
+        classes: [
+          { classId: 'arcanist', baseIds: ['staff_1'] },
+          { classId: 'ranger', baseIds: ['bow_1'] },
+          { classId: 'cleric', baseIds: ['staff_1'] },
+          { classId: 'shadowstep', baseIds: ['sword_1'] },
+          { classId: 'artificer', baseIds: ['bow_1'] },
+        ],
+      },
     ]);
   });
 

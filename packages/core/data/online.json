@@ -9,7 +9,8 @@
     "perKillRollMaxKills": 20000,
     "scriptWindowSec": 30,
     "scriptMaxKills": 120,
-    "scriptSpawnLeadMs": 1500
+    "scriptSpawnLeadMs": 1500,
+    "scriptCueMinGapSec": 6
   },
   "mvp": {
     "challengeSec": 180,
