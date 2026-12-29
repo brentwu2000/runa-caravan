@@ -270,12 +270,12 @@
 - [x] core 測試：轉職條件與錯誤碼、技能點、技能列順序、每招施放與效果
 - [x] server：沿用 `POST /v1/party/class-change`（單一交易鎖玩家列、Idempotency-Key、試玩版 `CLASS_GATED`），進階轉職不重置點數；`/me` 隊員補 `promotable`；整合測試
 - [x] `pnpm export-client-data` 匯出進階職業與技能顯示資料
-- [ ] client：轉職選單、技能樹顯示進階職業；技能圖示與演出（之後的步驟）
+- [x] client：轉職選單、技能樹顯示進階職業；技能圖示與演出（晉升確認、繼承 / 進階分組、晉升慶祝、6 張 CC0 英雄圖）
 - [x] GDD 3 / 4 補進階職業與技能表；平衡報告 `docs/balance/m20-advanced.md`
 
 **驗收**
 - [x] sim 20 種子中位數：Lv 50–60 redsand_nest，轉職後隊伍每小時經驗比未轉職同組 +10–25%；死亡 < 3 / 小時
 - [x] sand_whale_saha（Lv 50 隊伍）轉職後擊殺時間變快，但仍 ≥ 45 秒
 - [x] Lv 50 以下（原 / M18 隊伍）GDD 14 指標與 HEAD 完全相同
-- [ ] 截圖 `M20-*.png`（轉職選單、進階技能樹），無破圖與文字超框（client 步驟）
-- [ ] `pnpm check` 全通過（含 ip-check）
+- [x] 截圖 `M20-*.png`（轉職選單、確認、進階技能樹、晉升後工作列、英雄對照），無破圖與文字超框；`--acceptance=m20` 23 項通過
+- [x] `pnpm check` 全通過（含 ip-check）

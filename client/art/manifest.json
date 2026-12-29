@@ -1304,39 +1304,55 @@
     },
     "class/blood_berserker": {
       "file": "res://art/generated/classes/blood_berserker.png",
-      "frameW": 16,
-      "frameH": 24,
-      "frames": 4,
+      "frameW": 30,
+      "frameH": 28,
+      "frames": 8,
       "anims": {
         "idle": [
           0,
-          1
+          1,
+          2,
+          3
         ],
         "attack": [
-          2
+          4,
+          5
+        ],
+        "hurt": [
+          6
         ],
         "down": [
-          3
+          7
         ]
-      }
+      },
+      "source": "cc0",
+      "bodyW": 16
     },
     "class/chronomancer": {
       "file": "res://art/generated/classes/chronomancer.png",
-      "frameW": 16,
-      "frameH": 24,
-      "frames": 4,
+      "frameW": 28,
+      "frameH": 28,
+      "frames": 8,
       "anims": {
         "idle": [
           0,
-          1
+          1,
+          2,
+          3
         ],
         "attack": [
-          2
+          4,
+          5
+        ],
+        "hurt": [
+          6
         ],
         "down": [
-          3
+          7
         ]
-      }
+      },
+      "source": "cc0",
+      "bodyW": 16
     },
     "class/cleric": {
       "file": "res://art/generated/classes/cleric.png",
@@ -1366,57 +1382,81 @@
     },
     "class/elementalist": {
       "file": "res://art/generated/classes/elementalist.png",
-      "frameW": 16,
-      "frameH": 24,
-      "frames": 4,
+      "frameW": 28,
+      "frameH": 28,
+      "frames": 8,
       "anims": {
         "idle": [
           0,
-          1
+          1,
+          2,
+          3
         ],
         "attack": [
-          2
+          4,
+          5
+        ],
+        "hurt": [
+          6
         ],
         "down": [
-          3
+          7
         ]
-      }
+      },
+      "source": "cc0",
+      "bodyW": 16
     },
     "class/hawkeye": {
       "file": "res://art/generated/classes/hawkeye.png",
-      "frameW": 16,
-      "frameH": 24,
-      "frames": 4,
+      "frameW": 28,
+      "frameH": 28,
+      "frames": 8,
       "anims": {
         "idle": [
           0,
-          1
+          1,
+          2,
+          3
         ],
         "attack": [
-          2
+          4,
+          5
+        ],
+        "hurt": [
+          6
         ],
         "down": [
-          3
+          7
         ]
-      }
+      },
+      "source": "cc0",
+      "bodyW": 16
     },
     "class/oathshield": {
       "file": "res://art/generated/classes/oathshield.png",
-      "frameW": 16,
-      "frameH": 24,
-      "frames": 4,
+      "frameW": 28,
+      "frameH": 33,
+      "frames": 8,
       "anims": {
         "idle": [
           0,
-          1
+          1,
+          2,
+          3
         ],
         "attack": [
-          2
+          4,
+          5
+        ],
+        "hurt": [
+          6
         ],
         "down": [
-          3
+          7
         ]
-      }
+      },
+      "source": "cc0",
+      "bodyW": 16
     },
     "class/ranger": {
       "file": "res://art/generated/classes/ranger.png",
@@ -1498,21 +1538,29 @@
     },
     "class/trapper": {
       "file": "res://art/generated/classes/trapper.png",
-      "frameW": 16,
-      "frameH": 24,
-      "frames": 4,
+      "frameW": 28,
+      "frameH": 28,
+      "frames": 8,
       "anims": {
         "idle": [
           0,
-          1
+          1,
+          2,
+          3
         ],
         "attack": [
-          2
+          4,
+          5
+        ],
+        "hurt": [
+          6
         ],
         "down": [
-          3
+          7
         ]
-      }
+      },
+      "source": "cc0",
+      "bodyW": 16
     },
     "fx/beam_common": {
       "file": "res://art/generated/fx/beam_common.png",
@@ -1660,6 +1708,12 @@
     },
     "icon/fx_stun": {
       "file": "res://art/generated/icons/fx_stun.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_promote": {
+      "file": "res://art/generated/icons/fx_promote.png",
       "frameW": 16,
       "frameH": 16,
       "frames": 1

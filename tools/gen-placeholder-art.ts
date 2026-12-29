@@ -907,6 +907,21 @@ const ICONS: Record<string, (img: Img) => void> = {
     img.line(5, 11, 11, 11, hex('#f0a830'));
     img.outline(hex('#4a3000'));
   },
+  // M20 promotion celebration on the strip (Stage set_party, base -> advanced)
+  fx_promote: (img) => {
+    // a gold four-point sparkle over a rising chevron
+    const gold: Rgba = hex('#ffd04a');
+    const light: Rgba = hex('#fff4b0');
+    img.rect(7, 1, 2, 9, gold);
+    img.rect(3, 4, 10, 2, gold);
+    img.rect(7, 3, 2, 4, light);
+    img.rect(6, 4, 4, 2, light);
+    for (let k = 0; k < 5; k++) {
+      img.rect(3 + k, 13 - k, 2, 1, hex('#f0a830'));
+      img.rect(11 - k, 13 - k, 2, 1, hex('#f0a830'));
+    }
+    img.outline(hex('#4a3000'));
+  },
   card: cardBack,
   card_face: (img) => cardFace(img, false),
   card_face_mvp: (img) => cardFace(img, true),

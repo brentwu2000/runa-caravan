@@ -94,7 +94,10 @@ describe('POST /v1/party/equip', () => {
     const empty = await call(t, s, 'POST', '/v1/party/equip', { ...body, itemId: null });
     expect(empty.statusCode).toBe(409);
     expect(errorCode(empty)).toBe('SLOT_EMPTY');
-    const audits = await t.db.itemAudit.findMany({ where: { itemId: sword ?? '' } });
+    const audits = await t.db.itemAudit.findMany({
+      where: { itemId: sword ?? '' },
+      orderBy: { id: 'asc' },
+    });
     expect(audits.map((a) => a.reason)).toEqual(['test_fixture', 'equip', 'unequip']);
   });
 

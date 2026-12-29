@@ -40,6 +40,8 @@ export interface Overlay {
   rot?: number;
   /** Drawn behind the frame instead of over it. */
   under?: boolean;
+  /** Recolours of the picture alone (a gilded weapon). */
+  ops?: readonly Op[];
 }
 
 /** Shorthand: one column of a direction-columned sheet (rows are animation frames). */
@@ -76,7 +78,21 @@ export interface HeroSpec {
     /** Where the strike frame holds the weapon, from the hand (default [2, 0]). */
     strike?: readonly [number, number];
     dropRows?: readonly [number, number];
+    /** Recolours of the weapon picture alone (an advanced class's gilded staff or bow). */
+    ops?: readonly Op[];
   };
+  /**
+   * Extra gear pictures worn in every standing frame (a quiver or a throwing axe on the back),
+   * placed by `grip` at `at` in the hero frame (after `rows`).
+   */
+  gear?: readonly {
+    src: string;
+    grip?: readonly [number, number];
+    at: readonly [number, number];
+    rot?: number;
+    under?: boolean;
+    ops?: readonly Op[];
+  }[];
   /** The pack has no hit frame for this figure: use idle f0 with the flash. */
   noHit?: boolean;
 }
@@ -156,6 +172,19 @@ export type Op =
       hue?: readonly [number, number];
       minSat?: number;
       keepDark?: number;
+    }
+  /**
+   * Code-drawn cape behind a right-facing figure: from `top` rows below the figure's top to
+   * `bottom` rows above its feet, `width` px out from the back (left) edge, widening by `flare`
+   * px toward the hem; `colors` dark to light (the hem, the body, the fold highlight).
+   */
+  | {
+      op: 'cape';
+      colors: readonly string[];
+      top: number;
+      bottom: number;
+      width: number;
+      flare?: number;
     };
 
 export interface SpriteMapEntry {
@@ -259,23 +288,37 @@ function heroFrames(e: SpriteMapEntry, h: HeroSpec): FrameSpec[] {
             y: w.hand[1] + dy,
             rot,
             ...(w.dropRows !== undefined ? { dropRows: w.dropRows } : {}),
+            ...(w.ops !== undefined ? { ops: w.ops } : {}),
           },
         ];
+  const gear: Overlay[] = (h.gear ?? []).map((g) => ({
+    src: g.src,
+    x: g.at[0],
+    y: g.at[1],
+    ...(g.grip !== undefined ? { grip: g.grip } : {}),
+    ...(g.rot !== undefined ? { rot: g.rot } : {}),
+    ...(g.under !== undefined ? { under: g.under } : {}),
+    ...(g.ops !== undefined ? { ops: g.ops } : {}),
+  }));
+  const armed = (dx: number, dy: number, rot: number): Overlay[] => [
+    ...gear,
+    ...weapon(dx, dy, rot),
+  ];
   const lunge = e.attackDx ?? 3;
   const back = Math.sign(lunge);
   const hit = h.noHit === true ? f('idle', 0) : f('hit', 0);
   return [
-    { ...f('idle', 0), over: weapon(0, 0, 0) },
-    { ...f('idle', 1), over: weapon(0, 0, 0) },
-    { ...f('idle', 2), over: weapon(0, 0, 0) },
-    { ...f('idle', 3), over: weapon(0, 0, 0) },
-    { ...f('run', 1), over: weapon(-2, -3, 0), dx: -back },
+    { ...f('idle', 0), over: armed(0, 0, 0) },
+    { ...f('idle', 1), over: armed(0, 0, 0) },
+    { ...f('idle', 2), over: armed(0, 0, 0) },
+    { ...f('idle', 3), over: armed(0, 0, 0) },
+    { ...f('run', 1), over: armed(-2, -3, 0), dx: -back },
     {
       ...f('run', 2),
-      over: weapon(w?.strike?.[0] ?? 2, w?.strike?.[1] ?? 0, w?.strikeRot ?? 1),
+      over: armed(w?.strike?.[0] ?? 2, w?.strike?.[1] ?? 0, w?.strikeRot ?? 1),
       dx: lunge,
     },
-    { ...hit, over: weapon(0, 0, 0), flash: e.hurtFlash ?? 0.5, dx: -back },
+    { ...hit, over: armed(0, 0, 0), flash: e.hurtFlash ?? 0.5, dx: -back },
     { ...f('idle', 0), rot: 1, dx: 2 },
   ];
 }
@@ -402,6 +445,8 @@ export function applyOp(img: Img, op: Op): void {
     for (const [dx, dy, c] of op.pixels) img.set(cx + dx, top + dy, hex(c));
   } else if (op.op === 'ramp') {
     ramp(img, op);
+  } else if (op.op === 'cape') {
+    cape(img, op);
   } else {
     const on = new Set(op.on.map((s) => s.toLowerCase()));
     const b = bbox(img);
@@ -438,6 +483,43 @@ function hueSat(c: Rgba): [number, number] {
   h *= 60;
   if (h < 0) h += 360;
   return [h, mx === 0 ? 0 : d / mx];
+}
+
+function cape(img: Img, op: Extract<Op, { op: 'cape' }>): void {
+  const b = bbox(img);
+  if (b === null) return;
+  const cols = op.colors.map((c) => hex(c));
+  const dark = cols[0] ?? hex('#3a1020');
+  const body = cols[1] ?? dark;
+  const light = cols[2] ?? body;
+  const y0 = b.y0 + op.top;
+  const y1 = b.y1 - op.bottom;
+  if (y1 <= y0) return;
+  const back: number[] = [];
+  for (let y = y0; y <= y1; y++) {
+    let x = 0;
+    while (x < img.w && img.alpha(x, y) === 0) x++;
+    back.push(x);
+  }
+  // the cape hangs straight from the shoulders: its inner edge is the shoulder line, never
+  // following a narrow waist inward
+  let inner = img.w;
+  back.forEach((x, i) => {
+    inner = Math.min(inner, x);
+    back[i] = inner;
+  });
+  back.forEach((x, i) => {
+    if (x >= img.w) return;
+    const y = y0 + i;
+    const t = (y - y0) / Math.max(1, y1 - y0);
+    const w = op.width + Math.round((op.flare ?? 0) * t);
+    for (let k = 1; k <= w; k++) {
+      const px = x - k;
+      if (img.alpha(px, y) > 0) continue;
+      const c = y === y1 || k === w ? dark : k === 1 && i % 3 === 1 ? light : body;
+      img.set(px, y, c);
+    }
+  });
 }
 
 function ramp(img: Img, op: Extract<Op, { op: 'ramp' }>): void {
@@ -906,6 +988,7 @@ function withOverlays(
     const src = load(o.src);
     let flat = cut(src, o.rect ?? [0, 0, src.w, src.h], `${name} (${o.src})`);
     if (o.dropRows !== undefined) flat = withoutRows(flat, o.dropRows[0], o.dropRows[1]);
+    for (const op of o.ops ?? []) applyOp(flat, op);
     const pic = rotated(flat, o.rot ?? 0);
     const [gx, gy] = o.grip ?? [0, 0];
     const [rx, ry] = rotPoint(gx, gy, flat.w, flat.h, o.rot ?? 0);

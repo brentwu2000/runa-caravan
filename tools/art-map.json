@@ -2132,6 +2132,98 @@
       "attackDx": 2,
       "hurtFlash": 0.5
     },
+    "class/blood_berserker": {
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "knight_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_waraxe.png",
+          "grip": [3, 17],
+          "hand": [13, 18],
+          "strikeRot": 0,
+          "strike": [1, 1],
+          "ops": [
+            {
+              "op": "recolor",
+              "map": {
+                "#72d6ce": "#a0a0b0",
+                "#55a894": "#5e5a6e",
+                "#c56025": "#6a2a22",
+                "#8f4029": "#3e1a18"
+              }
+            }
+          ]
+        }
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#22161e", "#3e2430", "#62323e", "#8e4a52"],
+          "hue": [170, 215],
+          "minSat": 0.2
+        },
+        {
+          "op": "recolor",
+          "map": {
+            "#fdf7ed": "#e05040"
+          }
+        },
+        {
+          "op": "cape",
+          "colors": ["#3a0812", "#8a1a1e", "#c83a2a"],
+          "top": 5,
+          "bottom": 2,
+          "width": 3,
+          "flare": 1
+        }
+      ],
+      "note": "Advanced blade guard: the same knight in blood-dark plate with a red visor glint and a crimson cape, a dark-iron war axe.",
+      "attackDx": 2,
+      "hurtFlash": 0.5
+    },
+    "class/chronomancer": {
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "wizzard_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_red_magic_staff.png",
+          "grip": [4, 11],
+          "hand": [13, 18],
+          "strikeRot": 0,
+          "strike": [1, 1],
+          "dropRows": [8, 18],
+          "ops": [
+            {
+              "op": "recolor",
+              "map": {
+                "#8f4029": "#a8742a",
+                "#c56025": "#e0b040",
+                "#da4e38": "#72d6ce"
+              }
+            }
+          ]
+        }
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#1e1438", "#3a2a6a", "#6a4ab0", "#a88ae0"],
+          "hue": [200, 260],
+          "minSat": 0.2
+        },
+        {
+          "op": "cape",
+          "colors": ["#3a2a0c", "#a8742a", "#e0b040"],
+          "top": 7,
+          "bottom": 1,
+          "width": 1,
+          "flare": 2
+        }
+      ],
+      "note": "Advanced arcanist: the same wizard in a twilight-violet robe with a golden mantle, a gilded staff with a teal time gem.",
+      "attackDx": 2,
+      "hurtFlash": 0.5
+    },
     "class/cleric": {
       "hero": {
         "dir": "0x72-dungeon/frames",
@@ -2154,6 +2246,172 @@
         }
       ],
       "note": "Cream robe and hood (blue hues remapped) so the cleric reads apart from the blue arcanist.",
+      "attackDx": 2,
+      "hurtFlash": 0.5
+    },
+    "class/elementalist": {
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "wizzard_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_green_magic_staff.png",
+          "grip": [4, 11],
+          "hand": [13, 18],
+          "strikeRot": 0,
+          "strike": [1, 1],
+          "dropRows": [8, 18],
+          "ops": [
+            {
+              "op": "recolor",
+              "map": {
+                "#97da3f": "#f4a040",
+                "#483b3a": "#3a5ac0"
+              }
+            }
+          ]
+        }
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#4a1018", "#8a2224", "#c8442e", "#f08a3a"],
+          "hue": [200, 260],
+          "minSat": 0.2
+        },
+        {
+          "op": "cape",
+          "colors": ["#2a1640", "#5a2a8a", "#8a5ac0"],
+          "top": 7,
+          "bottom": 1,
+          "width": 1,
+          "flare": 2
+        }
+      ],
+      "note": "Advanced arcanist: the same wizard in an ember-red robe and hat with a violet mantle, a staff crowned with a flame gem over a frost stone.",
+      "attackDx": 2,
+      "hurtFlash": 0.5
+    },
+    "class/hawkeye": {
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "elf_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_bow_2.png",
+          "grip": [10, 9],
+          "hand": [13, 17],
+          "strikeRot": 0,
+          "strike": [1, 1],
+          "dropRows": [10, 17],
+          "ops": [
+            {
+              "op": "recolor",
+              "map": {
+                "#8f4029": "#e0b040",
+                "#550f0a": "#6a4a18",
+                "#9b1a0a": "#a8742a"
+              }
+            }
+          ]
+        },
+        "gear": [
+          {
+            "src": "0x72-dungeon/frames/weapon_arrow.png",
+            "grip": [3, 12],
+            "at": [3, 15],
+            "under": true
+          }
+        ]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#0e2a22", "#1a5a3a", "#2a8a4a", "#6ac05a"],
+          "hue": [90, 160],
+          "minSat": 0.2
+        },
+        {
+          "op": "cape",
+          "colors": ["#2a1a10", "#6a3a1c", "#a0602a"],
+          "top": 4,
+          "bottom": 3,
+          "width": 1,
+          "flare": 2
+        }
+      ],
+      "note": "Advanced ranger: the same elf in deep forest green with a leather half-cape, a gilded recurve bow and an arrow quiver on the back.",
+      "attackDx": 2,
+      "hurtFlash": 0.5
+    },
+    "class/oathshield": {
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "knight_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_lavish_sword.png",
+          "grip": [4, 22],
+          "hand": [13, 18],
+          "strikeRot": 0,
+          "strike": [1, 1]
+        }
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#6a4a18", "#a8742a", "#e0b040", "#fff0b0"],
+          "hue": [170, 215],
+          "minSat": 0.2
+        },
+        {
+          "op": "recolor",
+          "map": {
+            "#da4e38": "#2a3a9a",
+            "#ee8e2e": "#5a7ae0"
+          }
+        },
+        {
+          "op": "cape",
+          "colors": ["#141a4a", "#2a3a9a", "#5a7ae0"],
+          "top": 5,
+          "bottom": 2,
+          "width": 3,
+          "flare": 1
+        },
+        {
+          "op": "stamp",
+          "pixels": [
+            [3, 10, "#1a1226"],
+            [4, 10, "#1a1226"],
+            [5, 10, "#1a1226"],
+            [6, 10, "#1a1226"],
+            [7, 10, "#1a1226"],
+            [3, 11, "#1a1226"],
+            [4, 11, "#e0b040"],
+            [5, 11, "#e0b040"],
+            [6, 11, "#e0b040"],
+            [7, 11, "#1a1226"],
+            [3, 12, "#1a1226"],
+            [4, 12, "#2a3a9a"],
+            [5, 12, "#fff0b0"],
+            [6, 12, "#2a3a9a"],
+            [7, 12, "#1a1226"],
+            [3, 13, "#1a1226"],
+            [4, 13, "#fff0b0"],
+            [5, 13, "#fff0b0"],
+            [6, 13, "#fff0b0"],
+            [7, 13, "#1a1226"],
+            [3, 14, "#1a1226"],
+            [4, 14, "#2a3a9a"],
+            [5, 14, "#fff0b0"],
+            [6, 14, "#2a3a9a"],
+            [7, 14, "#1a1226"],
+            [4, 15, "#1a1226"],
+            [5, 15, "#2a3a9a"],
+            [6, 15, "#1a1226"],
+            [5, 16, "#1a1226"]
+          ]
+        }
+      ],
+      "note": "Advanced blade guard: gilded plate, blue plume and cape, a small kite shield with a vow cross (code-drawn), an ornate sword.",
       "attackDx": 2,
       "hurtFlash": 0.5
     },
@@ -2200,6 +2458,56 @@
           "strike": [1, 1]
         }
       },
+      "attackDx": 2,
+      "hurtFlash": 0.5
+    },
+    "class/trapper": {
+      "hero": {
+        "dir": "0x72-dungeon/frames",
+        "name": "elf_m",
+        "weapon": {
+          "src": "0x72-dungeon/frames/weapon_bow_2.png",
+          "grip": [10, 9],
+          "hand": [13, 17],
+          "strikeRot": 0,
+          "strike": [1, 1],
+          "dropRows": [10, 17],
+          "ops": [
+            {
+              "op": "recolor",
+              "map": {
+                "#8f4029": "#4a3a2a",
+                "#550f0a": "#1e2416",
+                "#9b1a0a": "#6a8a34"
+              }
+            }
+          ]
+        }
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#2a2010", "#5a4422", "#8a6a34", "#b89a58"],
+          "hue": [90, 160],
+          "minSat": 0.2
+        },
+        {
+          "op": "recolor",
+          "map": {
+            "#ee8e2e": "#3d5a22",
+            "#facb3e": "#6a8a34"
+          }
+        },
+        {
+          "op": "cape",
+          "colors": ["#18240e", "#3d5a22", "#6a8a34"],
+          "top": 4,
+          "bottom": 3,
+          "width": 1,
+          "flare": 2
+        }
+      ],
+      "note": "Advanced ranger: the same elf in trail leather under a moss-green hood and cloak, a dark-wood recurve bow strung with green cord.",
       "attackDx": 2,
       "hurtFlash": 0.5
     },

@@ -88,6 +88,7 @@ static func snapshot_from_me(me: Dictionary, names: ClientData = null) -> Dictio
 		"autoBuild": Js.b(p, "autoBuild"),
 		"bagCount": Js.arr(me, "bag").size(),
 		"gear": _gear_counts(Js.dicts(Js.arr(me, "bag")), party, names),
+		"promotionLevel": PanelModel.promotion_level(names) if names != null else 0,
 	}
 
 
@@ -99,6 +100,7 @@ static func snapshot_from_panel(m: PanelModel, names: ClientData = null) -> Dict
 		"autoBuild": m.auto_build,
 		"bagCount": m.bag.size(),
 		"gear": _gear_counts(m.bag, m.party, names),
+		"promotionLevel": PanelModel.promotion_level(names) if names != null else 0,
 	}
 
 
@@ -303,6 +305,12 @@ func _hint() -> String:
 				return "自動配點：關。還有 %d 點沒配：配完按「確認配點」，或重新打開自動配點。" % pts
 			return "自動配點：關。之後有未配點數時，工作列會顯示「未配點」。"
 		Step.MAP_OR_CLASS:
+			# the server lists an advanced class (M20: promotionLevel from the exported classes;
+			# `promotable` never holds a demo-gated one)
+			var promo_lv: int = Js.i(_last, "promotionLevel")
+			for c: Dictionary in Js.dicts(Js.arr(_last, "party")):
+				if promo_lv > 0 and Js.i(c, "level") >= promo_lv and not Js.arr(c, "promotable").is_empty():
+					return "已有隊員達到 Lv %d，可以晉升進階職業了（保留等級與裝備）。" % promo_lv
 			if max_level(_last) >= 10:
 				return "已有隊員達到 Lv 10，可以轉職了。"
 	return ""

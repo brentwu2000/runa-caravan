@@ -44,9 +44,22 @@ func fill_member_bar(bar: HBoxContainer) -> void:
 		var cls: String = Js.s(m, "classId")
 		b.icon = panel.art.frame("class/" + cls, 0)
 		b.expand_icon = false
-		b.text = "%s Lv %d" % [panel.names.name_of("classes", cls), Js.i(m, "level")]
+		b.text = member_button_text(m, panel.names)
+		if Js.s(panel.names.record("classes", cls), "tier") == "advanced":
+			b.tooltip_text = "進階職業（%s 晉升）" % panel.names.name_of("classes", Js.s(panel.names.record("classes", cls), "parentId"))
 		b.pressed.connect(func() -> void: panel.select_member(id))
 		bar.add_child(b)
+
+
+## "血怒戰士 Lv 52", with "（可晉升）" / "（可轉職）" while the server lists a class the member
+## can change into now (/me `promotable`).
+static func member_button_text(m: Dictionary, names: ClientData) -> String:
+	var cls: String = Js.s(m, "classId")
+	var text: String = "%s Lv %d" % [names.name_of("classes", cls), Js.i(m, "level")]
+	var can: Array[String] = Js.strings(Js.arr(m, "promotable"))
+	if not can.is_empty():
+		text += "（可晉升）" if PanelModel.is_promotion(cls, can[0], names) else "（可轉職）"
+	return text
 
 
 func selected() -> Dictionary:

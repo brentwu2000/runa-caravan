@@ -659,7 +659,54 @@ static func class_card(class_id: String, names: ClientData) -> Dictionary:
 		"unlockLevel": Js.i(cls, "unlockLevel"),
 		"enabled": Js.b(cls, "enabled", true),
 		"gated": class_gated(class_id, names),
+		"tier": Js.s(cls, "tier"),
+		"points": Js.i(cls, "promotionSkillPoints"),
+		"parentName": names.name_of("classes", Js.s(cls, "parentId")),
+		"inherited": class_skills(Js.s(cls, "parentId"), names).size(),
 	}
+
+
+## Whether changing from `from_id` to `to_id` is an advanced promotion (M20: the new class is
+## tier "advanced" directly below the current one); a promotion keeps level, gear and skills.
+static func is_promotion(from_id: String, to_id: String, names: ClientData) -> bool:
+	var cls: Dictionary = names.record("classes", to_id)
+	return Js.s(cls, "tier") == "advanced" and Js.s(cls, "parentId") == from_id
+
+
+## The level advanced classes open at (classes.json unlockLevel of tier "advanced"; 0 when
+## the data has none). Display only: the server's `promotable` decides.
+static func promotion_level(names: ClientData) -> int:
+	var lv: int = 0
+	for c: Dictionary in names.rows("classes"):
+		if Js.s(c, "tier") == "advanced" and Js.b(c, "enabled", true):
+			lv = Js.i(c, "unlockLevel") if lv == 0 else mini(lv, Js.i(c, "unlockLevel"))
+	return lv
+
+
+## Why this member cannot change into the card's class now ("" when it can): the card's
+## own block (demo gate, level), then the server's `promotable` list when /me sent one.
+static func member_block_text(member: Dictionary, card: Dictionary) -> String:
+	var block: String = class_block_text(card, Js.i(member, "level"))
+	if not block.is_empty() or not member.has("promotable"):
+		return block
+	if not Js.strings(Js.arr(member, "promotable")).has(Js.s(card, "id")):
+		return "目前不能晉升" if Js.s(card, "tier") == "advanced" else "目前不能轉職"
+	return ""
+
+
+## The promotion confirm text: what is kept, what is gained, and that it cannot be undone.
+static func promotion_confirm_text(member: Dictionary, class_id: String, names: ClientData) -> String:
+	var card: Dictionary = class_card(class_id, names)
+	var from: String = names.name_of("classes", Js.s(member, "classId"))
+	var lines: Array[String] = [
+		"將「%s Lv %d」晉升為「%s」？" % [from, Js.i(member, "level"), Js.s(card, "name")],
+		"保留：等級、經驗、屬性點、已學的%s技能、符文與裝備（不會重置）。" % from,
+		"獲得：%d 個主動 + %d 個被動新技能%s。" % [
+			Js.arr(card, "actives").size(), Js.arr(card, "passives").size(),
+			"，與 +%d 技能點" % Js.i(card, "points") if Js.i(card, "points") > 0 else ""],
+		"晉升後不能改回%s，也不能換成另一個進階職業。" % from,
+	]
+	return "\n".join(lines)
 
 
 ## Why a member at `level` cannot change into the card's class now ("" when it can; display
@@ -670,7 +717,7 @@ static func class_block_text(card: Dictionary, level: int) -> String:
 	if not Js.b(card, "enabled", true):
 		return "未開放"
 	if level < Js.i(card, "unlockLevel"):
-		return "Lv %d 才能轉職" % Js.i(card, "unlockLevel")
+		return "Lv %d 才能%s" % [Js.i(card, "unlockLevel"), "晉升" if Js.s(card, "tier") == "advanced" else "轉職"]
 	return ""
 
 
@@ -681,6 +728,20 @@ static func class_skills(class_id: String, names: ClientData) -> Array[Dictionar
 	for s: Dictionary in names.rows("skills"):
 		if chain.has(Js.s(s, "classId")):
 			out.append(s)
+	return out
+
+
+## class_skills grouped by class along the chain: the oldest class first (inherited base
+## skills, then the advanced class's own), data order inside a class.
+static func skills_by_class(class_id: String, names: ClientData) -> Array[Dictionary]:
+	var chain: Array[String] = class_chain(class_id, names)
+	chain.reverse()
+	var all: Array[Dictionary] = class_skills(class_id, names)
+	var out: Array[Dictionary] = []
+	for c: String in chain:
+		for s: Dictionary in all:
+			if Js.s(s, "classId") == c:
+				out.append(s)
 	return out
 
 

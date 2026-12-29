@@ -14,6 +14,8 @@ extends Control
 ## --acceptance=m13 (OnboardingAcceptance: the 5-step guide with a fresh guest),
 ## --acceptance=m18 (M18Acceptance: the three new classes and the turret on a fresh guest),
 ## --acceptance=m19 (M19Acceptance: region 3 maps, a settle on redsand_1, the sand whale),
+## --acceptance=m20 (M20Acceptance: Lv 50 promotion of the three members, the advanced skill
+## tree, a settle with the promoted party, the hero gallery),
 ## --session=<name> (own login file, see session.gd), --open-audio (opens the audio
 ## settings window; a capture also saves it as <name>-audio.png).
 ##
@@ -218,6 +220,11 @@ func _ready() -> void:
 		drv19.name = "M19Acceptance"
 		add_child(drv19)
 		drv19.begin(self)
+	elif _acceptance == "m20":
+		var drv20: M20Acceptance = M20Acceptance.new()
+		drv20.name = "M20Acceptance"
+		add_child(drv20)
+		drv20.begin(self)
 	Session.start()
 
 

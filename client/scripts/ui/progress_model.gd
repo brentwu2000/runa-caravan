@@ -125,13 +125,42 @@ static func demo_mvp(names: ClientData) -> Dictionary:
 	return {}
 
 
-## A member who can change class now (level reached, still a starter class).
+## A member who can change class now: the server's /me `promotable` when present (M20),
+## else level reached for a next class (older payloads, settle states).
 static func class_change_ready(state: Dictionary, names: ClientData) -> bool:
 	for c: Dictionary in Js.dicts(Js.arr(state, "party")):
+		if c.has("promotable"):
+			if not Js.arr(c, "promotable").is_empty():
+				return true
+			continue
 		for nxt: Dictionary in PanelModel.next_classes(Js.s(c, "classId"), names):
 			if Js.b(nxt, "enabled", true) and not PanelModel.class_gated(Js.s(nxt, "id"), names) and Js.i(c, "level") >= Js.i(nxt, "unlockLevel"):
 				return true
 	return false
+
+
+## Whether a member can be promoted into an advanced class now (/me `promotable`).
+static func promotion_ready(state: Dictionary, names: ClientData) -> bool:
+	for c: Dictionary in Js.dicts(Js.arr(state, "party")):
+		for id: String in Js.strings(Js.arr(c, "promotable")):
+			if PanelModel.is_promotion(Js.s(c, "classId"), id, names):
+				return true
+	return false
+
+
+## Levels the closest base-class member still needs for a promotion when it is near (within
+## PROMOTION_SOON levels and an advanced class is open in this build); 0 otherwise.
+const PROMOTION_SOON: int = 5
+static func promotion_soon(state: Dictionary, names: ClientData) -> int:
+	var best: int = 0
+	for c: Dictionary in Js.dicts(Js.arr(state, "party")):
+		for nxt: Dictionary in PanelModel.next_classes(Js.s(c, "classId"), names):
+			if not PanelModel.is_promotion(Js.s(c, "classId"), Js.s(nxt, "id"), names) or PanelModel.class_gated(Js.s(nxt, "id"), names):
+				continue
+			var gap: int = Js.i(nxt, "unlockLevel") - Js.i(c, "level")
+			if gap > 0 and gap <= PROMOTION_SOON:
+				best = gap if best == 0 else mini(best, gap)
+	return best
 
 
 ## One short line: what to aim for next ("" when nothing is known yet).
@@ -141,7 +170,12 @@ static func next_goal(state: Dictionary, names: ClientData, defeated: Array[Stri
 	if needs_allocation(state):
 		return "下一個目標：分配隊員的屬性 / 技能點數（或打開自動配點）"
 	if class_change_ready(state, names):
+		if promotion_ready(state, names):
+			return "下一個目標：在「裝備與屬性」為 Lv %d 的隊員晉升進階職業（保留等級與裝備，+技能點）" % PanelModel.promotion_level(names)
 		return "下一個目標：在「裝備與屬性」為已達轉職等級的隊員轉職"
+	var soon: int = promotion_soon(state, names)
+	if soon > 0:
+		return "下一個目標：隊員 Lv %d 可晉升進階職業（還差 %d 級）" % [PanelModel.promotion_level(names), soon]
 	var unlocked: Array[String] = Js.strings(Js.arr(state, "unlockedMaps"))
 	var demo: Dictionary = demo_mvp(names)
 	var demo_mvp_id: String = Js.s(demo, "mvpId")

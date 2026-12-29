@@ -84,16 +84,7 @@ describe('art-map (CC0 sprites)', () => {
 
   it('gives the party and grid monsters full animations, a figure width and tier rings', () => {
     const { manifest } = buildArt(monsters, classes, art);
-    // M20 advanced classes get their sprites in the M20 art step (core / server first)
-    const pendingArtM20 = new Set([
-      'blood_berserker',
-      'oathshield',
-      'elementalist',
-      'chronomancer',
-      'hawkeye',
-      'trapper',
-    ]);
-    for (const c of classes.filter((x) => !pendingArtM20.has(x.id))) {
+    for (const c of classes) {
       const e = manifest.sprites[`class/${c.id}`];
       expect(e?.frames, c.id).toBe(8);
       expect(e?.anims?.idle, c.id).toEqual([0, 1, 2, 3]);

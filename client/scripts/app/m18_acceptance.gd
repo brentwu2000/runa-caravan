@@ -127,8 +127,8 @@ func _run() -> void:
 				if Js.i(Js.dict(m.party[i], "skills"), sid) >= 1:
 					learned.append(sid)
 		await _frames(4)
-		check("skills tab %s: %d skills shown, learned %s" % [classes[i], sk.tree_box.get_child_count(), ",".join(learned)],
-				own == 8 and sk.tree_box.get_child_count() == want.size() and learned.has(LEARN[i][0]), panel.status_text)
+		check("skills tab %s: %d skills shown, learned %s" % [classes[i], sk.skill_row_count(), ",".join(learned)],
+				own == 8 and sk.skill_row_count() == want.size() and learned.has(LEARN[i][0]), panel.status_text)
 		panel.capture(_shot("skills-%s" % classes[i]))
 	panel.select_tab("equip")
 	panel.select_member(_member_id(2))

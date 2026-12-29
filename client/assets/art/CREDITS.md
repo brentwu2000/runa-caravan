@@ -86,6 +86,7 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 - Licence: CC0 1.0 Universal
 - Evidence: the pack's own itch.io page (fetched 2026-12-24): sidebar "Asset license: Creative Commons Zero v1.0 Universal"; description "You can use this tileset for whatever you like (CC-0). Credit is not necessary". The zip ships no licence file, so `0x72-dungeon/License.txt` records this evidence and links the CC0 text.
 - Only single frames from `frames/` of the pack are copied (side-view heroes, weapons, the pumpkin-head figure); names keep the pack's file names. Added 2026-12-24 (M15 art pass).
+- 2026-12-29 (M20 advanced classes): `frames/weapon_waraxe.png`, `frames/weapon_lavish_sword.png`, `frames/weapon_bow_2.png` and `frames/weapon_arrow.png` copied from the same v1.7 zip (re-downloaded from the page above). The advanced heroes reuse their base class's figure, recoloured in code; capes and the oath shield are code-drawn (tools/art-compose.ts `cape` / `stamp`).
 
 | File | Used for (manifest keys) |
 | --- | --- |
@@ -103,20 +104,20 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 | `frames/elf_f_idle_anim_f3.png` | class/recruit |
 | `frames/elf_f_run_anim_f1.png` | class/recruit |
 | `frames/elf_f_run_anim_f2.png` | class/recruit |
-| `frames/elf_m_hit_anim_f0.png` | class/ranger |
-| `frames/elf_m_idle_anim_f0.png` | class/ranger |
-| `frames/elf_m_idle_anim_f1.png` | class/ranger |
-| `frames/elf_m_idle_anim_f2.png` | class/ranger |
-| `frames/elf_m_idle_anim_f3.png` | class/ranger |
-| `frames/elf_m_run_anim_f1.png` | class/ranger |
-| `frames/elf_m_run_anim_f2.png` | class/ranger |
-| `frames/knight_m_hit_anim_f0.png` | class/blade_guard |
-| `frames/knight_m_idle_anim_f0.png` | class/blade_guard |
-| `frames/knight_m_idle_anim_f1.png` | class/blade_guard |
-| `frames/knight_m_idle_anim_f2.png` | class/blade_guard |
-| `frames/knight_m_idle_anim_f3.png` | class/blade_guard |
-| `frames/knight_m_run_anim_f1.png` | class/blade_guard |
-| `frames/knight_m_run_anim_f2.png` | class/blade_guard |
+| `frames/elf_m_hit_anim_f0.png` | class/hawkeye, class/ranger, class/trapper |
+| `frames/elf_m_idle_anim_f0.png` | class/hawkeye, class/ranger, class/trapper |
+| `frames/elf_m_idle_anim_f1.png` | class/hawkeye, class/ranger, class/trapper |
+| `frames/elf_m_idle_anim_f2.png` | class/hawkeye, class/ranger, class/trapper |
+| `frames/elf_m_idle_anim_f3.png` | class/hawkeye, class/ranger, class/trapper |
+| `frames/elf_m_run_anim_f1.png` | class/hawkeye, class/ranger, class/trapper |
+| `frames/elf_m_run_anim_f2.png` | class/hawkeye, class/ranger, class/trapper |
+| `frames/knight_m_hit_anim_f0.png` | class/blade_guard, class/blood_berserker, class/oathshield |
+| `frames/knight_m_idle_anim_f0.png` | class/blade_guard, class/blood_berserker, class/oathshield |
+| `frames/knight_m_idle_anim_f1.png` | class/blade_guard, class/blood_berserker, class/oathshield |
+| `frames/knight_m_idle_anim_f2.png` | class/blade_guard, class/blood_berserker, class/oathshield |
+| `frames/knight_m_idle_anim_f3.png` | class/blade_guard, class/blood_berserker, class/oathshield |
+| `frames/knight_m_run_anim_f1.png` | class/blade_guard, class/blood_berserker, class/oathshield |
+| `frames/knight_m_run_anim_f2.png` | class/blade_guard, class/blood_berserker, class/oathshield |
 | `frames/lizard_m_hit_anim_f0.png` | class/shadowstep |
 | `frames/lizard_m_idle_anim_f0.png` | class/shadowstep |
 | `frames/lizard_m_idle_anim_f1.png` | class/shadowstep |
@@ -130,12 +131,16 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 | `frames/pumpkin_dude_idle_anim_f3.png` | monster/scarecrow_captain, monster/scarecrow_imp |
 | `frames/pumpkin_dude_run_anim_f1.png` | monster/scarecrow_captain, monster/scarecrow_imp |
 | `frames/pumpkin_dude_run_anim_f2.png` | monster/scarecrow_captain, monster/scarecrow_imp |
+| `frames/weapon_arrow.png` | class/hawkeye |
 | `frames/weapon_bow.png` | class/artificer, class/ranger |
-| `frames/weapon_green_magic_staff.png` | class/cleric |
+| `frames/weapon_bow_2.png` | class/hawkeye, class/trapper |
+| `frames/weapon_green_magic_staff.png` | class/cleric, class/elementalist |
 | `frames/weapon_knife.png` | class/shadowstep |
-| `frames/weapon_red_magic_staff.png` | class/arcanist |
+| `frames/weapon_lavish_sword.png` | class/oathshield |
+| `frames/weapon_red_magic_staff.png` | class/arcanist, class/chronomancer |
 | `frames/weapon_regular_sword.png` | class/blade_guard, class/recruit |
 | `frames/weapon_spear.png` | monster/scarecrow_captain |
+| `frames/weapon_waraxe.png` | class/blood_berserker |
 | `frames/wizzard_f_hit_anim_f0.png` | class/cleric |
 | `frames/wizzard_f_idle_anim_f0.png` | class/cleric |
 | `frames/wizzard_f_idle_anim_f1.png` | class/cleric |
@@ -143,13 +148,13 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 | `frames/wizzard_f_idle_anim_f3.png` | class/cleric |
 | `frames/wizzard_f_run_anim_f1.png` | class/cleric |
 | `frames/wizzard_f_run_anim_f2.png` | class/cleric |
-| `frames/wizzard_m_hit_anim_f0.png` | class/arcanist |
-| `frames/wizzard_m_idle_anim_f0.png` | class/arcanist |
-| `frames/wizzard_m_idle_anim_f1.png` | class/arcanist |
-| `frames/wizzard_m_idle_anim_f2.png` | class/arcanist |
-| `frames/wizzard_m_idle_anim_f3.png` | class/arcanist |
-| `frames/wizzard_m_run_anim_f1.png` | class/arcanist |
-| `frames/wizzard_m_run_anim_f2.png` | class/arcanist |
+| `frames/wizzard_m_hit_anim_f0.png` | class/arcanist, class/chronomancer, class/elementalist |
+| `frames/wizzard_m_idle_anim_f0.png` | class/arcanist, class/chronomancer, class/elementalist |
+| `frames/wizzard_m_idle_anim_f1.png` | class/arcanist, class/chronomancer, class/elementalist |
+| `frames/wizzard_m_idle_anim_f2.png` | class/arcanist, class/chronomancer, class/elementalist |
+| `frames/wizzard_m_idle_anim_f3.png` | class/arcanist, class/chronomancer, class/elementalist |
+| `frames/wizzard_m_run_anim_f1.png` | class/arcanist, class/chronomancer, class/elementalist |
+| `frames/wizzard_m_run_anim_f2.png` | class/arcanist, class/chronomancer, class/elementalist |
 
 ## Dungeon Crawl Stone Soup 32x32 tiles
 

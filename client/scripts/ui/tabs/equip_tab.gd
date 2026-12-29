@@ -11,6 +11,9 @@ var xp_bar: ProgressBar
 var class_box: VBoxContainer
 ## The class change dialog (built on first use).
 var class_dialog: ClassDialog = null
+## The promotion confirm (M20: what a promotion keeps and gains; built on first use).
+var promote_dialog: ConfirmationDialog = null
+var _promote_id: String = ""
 var slot_grid: GridContainer
 var attr_grid: GridContainer
 var points_label: Label
@@ -126,10 +129,13 @@ func _draw_classes(m: Dictionary) -> void:
 		var c: Node = class_box.get_child(1)
 		class_box.remove_child(c)
 		c.queue_free()
-	var next: Array[Dictionary] = PanelModel.next_classes(Js.s(m, "classId"), panel.names)
+	var cls: String = Js.s(m, "classId")
+	var next: Array[Dictionary] = PanelModel.next_classes(cls, panel.names)
 	if next.is_empty():
-		class_box.add_child(UiTheme.label("目前沒有可轉的職業。", 12, UiTheme.TEXT_DIM))
+		var top: bool = Js.s(panel.names.record("classes", cls), "tier") == "advanced"
+		class_box.add_child(UiTheme.label("已晉升為進階職業「%s」。" % panel.names.name_of("classes", cls) if top else "目前沒有可轉的職業。", 12, UiTheme.ACCENT if top else UiTheme.TEXT_DIM))
 		return
+	var promo: bool = PanelModel.is_promotion(cls, Js.s(next[0], "id"), panel.names)
 	# two columns of class buttons; each opens the class dialog on that class (its card
 	# shows the skills, weapons and the starter weapon, and has the 轉職 button)
 	var grid: GridContainer = GridContainer.new()
@@ -138,18 +144,46 @@ func _draw_classes(m: Dictionary) -> void:
 	for c: Dictionary in next:
 		var id: String = Js.s(c, "id")
 		var card: Dictionary = PanelModel.class_card(id, panel.names)
-		var block: String = PanelModel.class_block_text(card, Js.i(m, "level"))
+		var block: String = PanelModel.member_block_text(m, card)
+		# compact: the class name (and its hero icon for a promotion) only; the rest is in the
+		# tooltip, so a locked card never widens the 280 px column past a 1280 px screen
 		var b: Button = UiTheme.button(Js.s(card, "name"), func() -> void: open_class_dialog(id))
+		if promo:
+			b.icon = panel.art.frame("class/" + id, 0)
+			b.expand_icon = false
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.tooltip_text = "%s\n%s" % [Js.s(card, "role"), Js.s(card, "description")]
+		b.clip_text = true
+		b.custom_minimum_size = Vector2(0, 0)
+		b.tooltip_text = "%s%s\n%s" % ["晉升：" if promo else "", Js.s(card, "role"), Js.s(card, "description")]
 		if Js.b(card, "gated") or not Js.b(card, "enabled", true):
-			b.text += "（%s）" % ("試玩版" if Js.b(card, "gated") else "未開放")
+			b.tooltip_text += "\n" + ("試玩版尚未開放" if Js.b(card, "gated") else "未開放")
+			if not promo:
+				b.text += "（%s）" % ("試玩版" if Js.b(card, "gated") else "未開放")
 			b.modulate = Color(1, 1, 1, 0.6)
 		elif not block.is_empty():
 			# display only: the server still checks the level on the request
-			b.tooltip_text += "\n隊員 Lv %d 才能轉職（目前 Lv %d）" % [Js.i(card, "unlockLevel"), Js.i(m, "level")]
+			b.tooltip_text += "\n%s（目前 Lv %d）" % [block, Js.i(m, "level")]
 		grid.add_child(b)
+	if promo:
+		var hint_text: String = promotion_hint(m, next, panel.names)
+		var hint: Label = UiTheme.label(hint_text, 11, Color("ffd04a") if hint_text.begins_with("可以") else UiTheme.TEXT_DIM)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		class_box.add_child(hint)
+		return
 	class_box.add_child(UiTheme.label("點職業看技能與武器，再按「轉職」。", 11, UiTheme.TEXT_DIM))
+
+
+## The line under the promotion buttons: ready (server `promotable`), demo-locked, or the
+## level it opens at.
+static func promotion_hint(m: Dictionary, next: Array[Dictionary], names: ClientData) -> String:
+	var open: bool = false
+	for c: Dictionary in next:
+		open = open or not PanelModel.class_gated(Js.s(c, "id"), names)
+	if not open:
+		return "進階職業：試玩版尚未開放。"
+	if not Js.arr(m, "promotable").is_empty():
+		return "可以晉升了！點職業看新技能，晉升保留等級與裝備。"
+	return "Lv %d 可晉升進階職業（保留等級、裝備與技能，+技能點）。" % Js.i(next[0], "unlockLevel")
 
 
 ## Opens the class dialog for the selected member, `focus_id` highlighted.
@@ -158,11 +192,50 @@ func open_class_dialog(focus_id: String = "") -> ClassDialog:
 		class_dialog = ClassDialog.new()
 		class_dialog.class_chosen.connect(func(id: String) -> void:
 			class_dialog.hide()
-			class_change(id))
+			if PanelModel.is_promotion(Js.s(selected(), "classId"), id, panel.names):
+				ask_promotion(id)
+			else:
+				class_change(id))
 		add_child(class_dialog)
 	class_dialog.fill(selected(), panel.names, panel.art, focus_id)
 	UiTheme.popup_dialog(class_dialog, ClassDialog.SIZE)
 	return class_dialog
+
+
+## Asks before a promotion (M20): what is kept and gained, and that it is final; 確定 sends
+## the class change.
+func ask_promotion(class_id: String) -> void:
+	if promote_dialog == null:
+		promote_dialog = ConfirmationDialog.new()
+		UiTheme.apply(promote_dialog)
+		promote_dialog.title = "確認晉升"
+		promote_dialog.ok_button_text = "晉升"
+		promote_dialog.cancel_button_text = "再想想"
+		promote_dialog.dialog_autowrap = true
+		promote_dialog.confirmed.connect(func() -> void:
+			var id: String = _promote_id
+			_promote_id = ""
+			if not id.is_empty():
+				class_change(id))
+		add_child(promote_dialog)
+	_promote_id = class_id
+	promote_dialog.dialog_text = PanelModel.promotion_confirm_text(selected(), class_id, panel.names)
+	UiTheme.popup_dialog(promote_dialog, Vector2i(620, 240))
+
+
+## The open promotion confirm's text ("" when closed; tests and acceptance runs).
+func pending_promotion_text() -> String:
+	return promote_dialog.dialog_text if promote_dialog != null and promote_dialog.visible else ""
+
+
+## Presses 晉升 on the open promotion confirm and waits for the class change.
+func accept_promotion() -> ApiResponse:
+	if promote_dialog == null or not promote_dialog.visible or _promote_id.is_empty():
+		return null
+	var id: String = _promote_id
+	_promote_id = ""
+	promote_dialog.hide()
+	return await class_change(id)
 
 
 func _draw_slots(m: Dictionary) -> void:
@@ -309,6 +382,7 @@ func set_auto_build(on: bool) -> void:
 
 
 func class_change(class_id: String) -> ApiResponse:
+	var from_id: String = Js.s(selected(), "classId")
 	var r: ApiResponse = await panel.actions.class_change(panel.selected_member, class_id)
 	if r.error_code == "INVENTORY_FULL":
 		# the class starter weapon (and unusable gear) must fit in the bag
@@ -322,6 +396,11 @@ func class_change(class_id: String) -> ApiResponse:
 		panel.report(r, "")
 		return r
 	panel.report(r, "")
+	if PanelModel.is_promotion(from_id, class_id, panel.names):
+		var pts: int = Js.i(panel.names.record("classes", class_id), "promotionSkillPoints")
+		var p: Dictionary = promotion_text(cname, pts, panel.model.auto_build)
+		panel.show_status(Js.s(p, "short"), true, Js.s(p, "full"))
+		return r
 	var t: Dictionary = class_change_text(cname, granted, moved, Js.b(r.body(), "pointsReset"), panel.model.auto_build)
 	panel.show_status(Js.s(t, "short"), true, Js.s(t, "full"))
 	return r
@@ -345,6 +424,16 @@ static func class_change_text(class_name_text: String, granted: int, moved: int,
 		"short": head + ("" if short.is_empty() else "（%s）" % "、".join(short)),
 		"full": head + ("" if full.is_empty() else "：\n" + "\n".join(full)),
 	}
+
+
+## The promotion result (M20): {short: the status line, full: the tooltip}.
+static func promotion_text(class_name_text: String, points: int, auto_build: bool) -> Dictionary:
+	var gain: String = "+%d 技能點" % points if points > 0 else ""
+	var short: String = "已晉升為%s" % class_name_text + ("（%s）" % gain if not gain.is_empty() else "")
+	var full: Array[String] = ["已晉升為%s：等級、屬性、技能與裝備都保留" % class_name_text]
+	if not gain.is_empty():
+		full.append("獲得 %s" % gain + ("，已自動學習新技能" if auto_build else "，到「技能」頁學習新技能"))
+	return {"short": short, "full": "\n".join(full)}
 
 
 ## INVENTORY_FULL on a class change: how many slots to free (error details when the

@@ -63,6 +63,8 @@ var lane: Rect2 = Rect2(0, 0, 640, 96)
 var px: float = 2.0
 
 var _party: Array[AnimatedSprite2D] = []
+## Class ids last given to set_party (a promotion is detected against them).
+var _party_ids: Array[String] = []
 ## Alive monsters: {"id", "node", "slot", "span", "born"} (slots slot .. slot + span - 1).
 var _monsters: Array[Dictionary] = []
 ## Party summons on the field: {"id", "node", "member", "until", "serial"} (until: local ms).
@@ -108,6 +110,24 @@ func set_party(class_ids: Array[String]) -> void:
 		add_child(s)
 		_party.append(s)
 	_layout_party()
+	# a member whose class moved one step down the tree into an advanced class (M20
+	# promotion) gets a one-shot celebration on the next idle tick
+	if data != null:
+		var up: Array[int] = []
+		for i: int in mini(class_ids.size(), _party_ids.size()):
+			if promoted(_party_ids[i], class_ids[i], data):
+				up.append(i)
+		if not up.is_empty():
+			_on_tick.append(_promote_cue.bind(up, class_ids.duplicate()))
+	_party_ids = class_ids.duplicate()
+
+
+## Whether `to_id` is an advanced class directly below `from_id` (display data only).
+static func promoted(from_id: String, to_id: String, names: ClientData) -> bool:
+	if from_id.is_empty() or from_id == to_id:
+		return false
+	var cls: Dictionary = names.record("classes", to_id)
+	return Js.s(cls, "tier") == "advanced" and Js.s(cls, "parentId") == from_id
 
 
 ## Queues the script of a SettleResponse body. Skipped while an MVP fight plays (the
@@ -481,6 +501,44 @@ func _cast_cue(member: int, skill_id: String) -> void:
 			_mark("icon/fx_curse", node.position + Vector2(0, -h - 4 * px), 0.0)
 		_:
 			_mark("icon/fx_" + fx, node.position + Vector2(0, -h * 0.6), -2.0 * px)
+
+
+## The promotion celebration (one-shot, on the shared idle clock): four gold sparkles rising
+## around each promoted member and one gold "晉升！<class>" line in the gap ahead of the party
+## (members stand 22 texels apart: one label per member would overlap, and above the heads
+## the HUD's goal line covers it), for TICK_FX_TICKS ticks. No tweens, no particles: it costs
+## the same redraws as a skill cue.
+func _promote_cue(members: Array[int], class_ids: Array[String]) -> void:
+	var shown: Array[String] = []
+	for i: int in members:
+		var m: AnimatedSprite2D = _member(i)
+		if m == null or i >= class_ids.size():
+			continue
+		shown.append(data.name_of("classes", class_ids[i]))
+		for off: Vector2 in [Vector2(-8, -6), Vector2(8, -10), Vector2(-5, -20), Vector2(6, -24)]:
+			_mark("icon/fx_promote", m.position + off * px, -2.0 * px, TICK_FX_TICKS + 1, 0.5)
+	if shown.is_empty():
+		return
+	var l: Label = Label.new()
+	l.text = "晉升！" + "、".join(shown)
+	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_color_override("font_color", Color("ffd04a"))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 4)
+	l.size = Vector2(320, 16)
+	var tallest: int = 0
+	var reach: float = 0.0
+	for i: int in members:
+		if i < class_ids.size():
+			var fs: Vector2i = art.frame_size("class/" + class_ids[i])
+			tallest = maxi(tallest, fs.y)
+			reach = maxf(reach, fs.x * 0.5)
+	# at head height, clear of the front member's weapon (its frame's right half); above the
+	# heads the HUD's goal line covers it
+	l.position = Vector2(_party_front_x() + (reach + 4.0) * px, lane.end.y - 2 * px - (tallest - 4) * px).round()
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	_tick_fx.append({"node": l, "left": TICK_FX_TICKS + 1, "dy": 0.0})
 
 
 ## A small pixel mark for `ticks` idle ticks (TICK_FX_TICKS by default), drifting `rise` px

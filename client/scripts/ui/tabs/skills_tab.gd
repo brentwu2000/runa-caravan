@@ -62,7 +62,12 @@ func refresh() -> void:
 	var skills: Array[Dictionary] = PanelModel.class_skills(Js.s(m, "classId"), names)
 	if skills.is_empty():
 		tree_box.add_child(UiTheme.label("見習生沒有技能：Lv 10 轉職後開放技能樹。", 13, UiTheme.TEXT_DIM))
-	for sk: Dictionary in skills:
+	var cls: String = Js.s(m, "classId")
+	var group: String = ""
+	for sk: Dictionary in PanelModel.skills_by_class(cls, names):
+		if Js.s(sk, "classId") != group:
+			group = Js.s(sk, "classId")
+			tree_box.add_child(_group_header(group, cls, names))
 		var id: String = Js.s(sk, "id")
 		var lv: int = Js.i(learned, id)
 		var row: PanelContainer = PanelContainer.new()
@@ -89,8 +94,47 @@ func refresh() -> void:
 			slot.rune_dropped.connect(_on_drop.bind(slot))
 			slot.clear_requested.connect(clear_rune)
 			line.add_child(slot)
+	var next: Array[Dictionary] = PanelModel.next_classes(cls, names)
+	if not skills.is_empty() and not next.is_empty() and PanelModel.is_promotion(cls, Js.s(next[0], "id"), names):
+		var opts: Array[String] = []
+		for c: Dictionary in next:
+			opts.append(Js.s(c, "name"))
+		var gated: bool = true
+		for c: Dictionary in next:
+			gated = gated and PanelModel.class_gated(Js.s(c, "id"), names)
+		var text: String = "進階職業（%s）：試玩版尚未開放。" % "、".join(opts) if gated else "Lv %d 可晉升為%s：保留以上技能，另開放新職業的技能與額外技能點。" % [Js.i(next[0], "unlockLevel"), "或".join(opts)]
+		var hint: Label = UiTheme.label(text, 12, UiTheme.TEXT_DIM)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tree_box.add_child(hint)
 	_draw_runes()
 	_draw_order(m)
+
+
+## Skill rows in the tree (headers and hints left out; tests and acceptance runs).
+func skill_row_count() -> int:
+	var n: int = 0
+	for c: Node in tree_box.get_children():
+		if c is PanelContainer:
+			n += 1
+	return n
+
+
+## Header texts in the tree, in order (tests and acceptance runs).
+func group_headers() -> Array[String]:
+	var out: Array[String] = []
+	for c: Node in tree_box.get_children():
+		var l: Label = c as Label
+		if l != null and l.text.contains("的技能"):
+			out.append(l.text)
+	return out
+
+
+## "劍衛的技能（繼承）" / "血怒戰士的技能（進階）" above each class's skills in the tree.
+func _group_header(group: String, member_class: String, names: ClientData) -> Label:
+	var advanced: bool = Js.s(names.record("classes", group), "tier") == "advanced"
+	var tag: String = "（進階）" if advanced else ("（繼承）" if group != member_class else "")
+	var l: Label = UiTheme.label("%s的技能%s" % [names.name_of("classes", group), tag], 13, Color("ffd04a") if advanced else UiTheme.ACCENT)
+	return l
 
 
 func _draw_runes() -> void:

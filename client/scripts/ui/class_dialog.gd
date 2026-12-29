@@ -1,31 +1,45 @@
 class_name ClassDialog
 extends AcceptDialog
-## Class change dialog (equipment page, M18): one card per class the member can change into
-## (name, role, description, weapon types, starter weapon, active / passive skills from the
-## exported data), each with its own "轉職" button. A class locked by the demo build
-## (ui.json content.lockedGates) shows "試玩版尚未開放"; a member below the unlock level
-## sees the level it needs. Display only: the server checks everything again.
+## Class change dialog (equipment page, M18; promotion M20): one card per class the member can
+## change into (name, role, description, weapon types, starter weapon, active / passive skills
+## from the exported data), each with its own button. A base-class member sees its advanced
+## classes as a promotion (title 晉升, the class path, "+N 技能點", the skills it keeps); the
+## equipment page asks for confirmation before sending it. A class locked by the demo build
+## (ui.json content.lockedGates) shows "試玩版尚未開放"; a member below the unlock level sees
+## the level it needs; with /me `promotable` a class the server does not list is blocked.
+## Display only: the server checks everything again.
 
 ## Logical size: fits a 1280 x 720 screen at UI scale 1 with room for the title bar.
 const SIZE: Vector2i = Vector2i(1180, 600)
 
-## Emitted with the class id when a card's 轉職 button is pressed.
+## Emitted with the class id when a card's 轉職 / 晉升 button is pressed.
 signal class_chosen(class_id: String)
 
 var grid: GridContainer
-## class id -> its card's 轉職 button (tests and acceptance runs read it).
+## The class path and what a promotion keeps (above the cards).
+var path_label: Label
+## class id -> its card's button (tests and acceptance runs read it).
 var buttons: Dictionary = {}
 ## class id -> its card (PanelContainer).
 var cards: Dictionary = {}
+## Whether the open dialog offers advanced classes (a promotion).
+var promotion: bool = false
 
 
 func _init() -> void:
 	title = "選擇職業"
 	ok_button_text = "關閉"
+	var v: VBoxContainer = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	add_child(v)
+	path_label = UiTheme.label("", 13, UiTheme.TEXT_DIM)
+	path_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	path_label.custom_minimum_size = Vector2(SIZE.x - 40, 0)
+	v.add_child(path_label)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(SIZE.x - 24, SIZE.y - 70)
-	add_child(scroll)
+	scroll.custom_minimum_size = Vector2(SIZE.x - 24, SIZE.y - 110)
+	v.add_child(scroll)
 	grid = GridContainer.new()
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -42,17 +56,42 @@ func fill(member: Dictionary, names: ClientData, art: ArtLibrary, focus_id: Stri
 	buttons.clear()
 	cards.clear()
 	var level: int = Js.i(member, "level")
-	title = "選擇職業 — %s Lv %d" % [names.name_of("classes", Js.s(member, "classId")), level]
-	for c: Dictionary in PanelModel.next_classes(Js.s(member, "classId"), names):
+	var cls: String = Js.s(member, "classId")
+	var next: Array[Dictionary] = PanelModel.next_classes(cls, names)
+	promotion = not next.is_empty() and PanelModel.is_promotion(cls, Js.s(next[0], "id"), names)
+	title = "%s — %s Lv %d" % ["晉升進階職業" if promotion else "選擇職業", names.name_of("classes", cls), level]
+	path_label.text = path_text(cls, next, names)
+	grid.columns = clampi(next.size(), 1, 3)
+	for c: Dictionary in next:
 		var card: Dictionary = PanelModel.class_card(Js.s(c, "id"), names)
-		grid.add_child(_card(card, level, art, Js.s(card, "id") == focus_id))
+		grid.add_child(_card(card, member, art, Js.s(card, "id") == focus_id, next.size()))
 
 
-func _card(card: Dictionary, level: int, art: ArtLibrary, focused: bool) -> PanelContainer:
+## "職業路線：見習生 → 劍衛 → 血怒戰士／盾誓者" and, for a promotion, what it keeps.
+static func path_text(class_id: String, next: Array[Dictionary], names: ClientData) -> String:
+	var chain: Array[String] = PanelModel.class_chain(class_id, names)
+	chain.reverse()
+	var parts: Array[String] = []
+	for id: String in chain:
+		parts.append(names.name_of("classes", id))
+	var opts: Array[String] = []
+	for c: Dictionary in next:
+		opts.append(Js.s(c, "name", Js.s(c, "id")))
+	var text: String = "職業路線：" + " → ".join(parts)
+	if opts.is_empty():
+		return text + "（已是最高階職業）"
+	text += " → " + "／".join(opts)
+	if not next.is_empty() and PanelModel.is_promotion(class_id, Js.s(next[0], "id"), names):
+		text += "\n晉升會保留等級、經驗、屬性點、已學技能、符文與裝備，並開放新職業的技能與額外技能點。"
+	return text
+
+
+func _card(card: Dictionary, member: Dictionary, art: ArtLibrary, focused: bool, count: int) -> PanelContainer:
 	var id: String = Js.s(card, "id")
-	var block: String = PanelModel.class_block_text(card, level)
+	var block: String = PanelModel.member_block_text(member, card)
+	var advanced: bool = Js.s(card, "tier") == "advanced"
 	var pc: PanelContainer = PanelContainer.new()
-	pc.custom_minimum_size = Vector2((SIZE.x - 60) / 3.0, 0)
+	pc.custom_minimum_size = Vector2((SIZE.x - 60) / float(clampi(count, 1, 3)), 0)
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pc.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, UiTheme.ACCENT if focused else UiTheme.FRAME_DIM, 2 if focused else 1, 6))
 	cards[id] = pc
@@ -75,7 +114,14 @@ func _card(card: Dictionary, level: int, art: ArtLibrary, focused: bool) -> Pane
 	var who: VBoxContainer = VBoxContainer.new()
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(who)
-	who.add_child(UiTheme.label(Js.s(card, "name"), 16, UiTheme.TEXT if block.is_empty() else UiTheme.TEXT_DIM))
+	var name_row: HBoxContainer = HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 6)
+	who.add_child(name_row)
+	name_row.add_child(UiTheme.label(Js.s(card, "name"), 16, UiTheme.TEXT if block.is_empty() else UiTheme.TEXT_DIM))
+	if advanced:
+		name_row.add_child(_badge("進階", Color("ffd04a")))
+	if Js.i(card, "points") > 0:
+		name_row.add_child(_badge("+%d 技能點" % Js.i(card, "points"), Color("8fdc6a")))
 	who.add_child(UiTheme.label(Js.s(card, "role"), 12, UiTheme.ACCENT))
 	var desc: Label = UiTheme.label(Js.s(card, "description"), 12)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -89,6 +135,8 @@ func _card(card: Dictionary, level: int, art: ArtLibrary, focused: bool) -> Pane
 	v.add_child(gear_l)
 	v.add_child(_skill_row("主動", Js.dicts(Js.arr(card, "actives"))))
 	v.add_child(_skill_row("被動", Js.dicts(Js.arr(card, "passives"))))
+	if advanced and Js.i(card, "inherited") > 0:
+		v.add_child(UiTheme.label("保留%s的 %d 個技能（等級不變）" % [Js.s(card, "parentName"), Js.i(card, "inherited")], 12, UiTheme.TEXT_DIM))
 	var spacer: Control = Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(spacer)
@@ -97,7 +145,7 @@ func _card(card: Dictionary, level: int, art: ArtLibrary, focused: bool) -> Pane
 	var note: Label = UiTheme.label(block, 12, Color("e0804a") if Js.b(card, "gated") else UiTheme.TEXT_DIM)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(note)
-	var b: Button = UiTheme.button("轉職為%s" % Js.s(card, "name"), func() -> void: class_chosen.emit(id))
+	var b: Button = UiTheme.button("%s為%s" % ["晉升" if advanced else "轉職", Js.s(card, "name")], func() -> void: class_chosen.emit(id))
 	b.disabled = not block.is_empty()
 	if not block.is_empty():
 		b.tooltip_text = block
@@ -122,3 +170,12 @@ func _skill_row(head: String, skills: Array[Dictionary]) -> HFlowContainer:
 		chip.add_child(l)
 		flow.add_child(chip)
 	return flow
+
+
+## A small coloured tag next to the class name ("進階", "+10 技能點").
+func _badge(text: String, color: Color) -> PanelContainer:
+	var pc: PanelContainer = PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, color, 1, 3))
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pc.add_child(UiTheme.label(text, 11, color))
+	return pc
