@@ -17,7 +17,7 @@
 // damage is computed over all recorded attempts; a challenge that starts after that sees
 // closed_at and gets MVP_NOT_ACTIVE. awardTopDamage follows the same players -> event order.
 import { recordGold } from './economy.js';
-import { challengeMvp, rollMvpBonus, type GameData } from '@rune/core';
+import { challengeMvp, mapGated, rollMvpBonus, type GameData } from '@rune/core';
 import type { Db, Prisma } from '../db/client.js';
 import { withPlayerLocked, type LockedTx } from '../db/tx.js';
 import { AppError } from '../errors.js';
@@ -107,6 +107,9 @@ export class MvpService {
       if (ev === null) throw new AppError(404, 'MVP_EVENT_NOT_FOUND', 'no such MVP event');
       if (!isOpen(ev, now))
         throw new AppError(409, 'MVP_NOT_ACTIVE', 'the challenge window is closed');
+      if (mapGated(data, ev.mapId)) {
+        throw new AppError(409, 'MAP_GATED', 'this MVP is not in the demo build');
+      }
       if (
         data.online.mvp.requireMapUnlocked &&
         !jsonStrings(player.unlockedMaps).includes(ev.mapId)

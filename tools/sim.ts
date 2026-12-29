@@ -28,6 +28,7 @@ import {
   gdd14Rows,
   median as med,
   mvpTrials,
+  mvpTrialsOf,
   runProgress,
 } from './simProgress.js';
 
@@ -129,11 +130,18 @@ if (arg('progress') === '1') {
     });
     entryDeaths[id] = list;
   }
+  // M19: sand_whale_saha with each run's Lv 45 party in the gear it found (drops only)
+  const whaleParties = progress
+    .map((r) => r.levelParty[45])
+    .filter((x): x is NonNullable<typeof x> => x !== undefined);
+  const whale =
+    whaleParties.length > 0 ? mvpTrialsOf(data, whaleParties, 'sand_whale_saha', seed) : undefined;
   const rows = gdd14Rows({
     progress,
     wheatKillsPerHour: wheat.map((r) => r.perHour.kills),
     mochi,
     entryDeaths,
+    ...(whale === undefined ? {} : { whale }),
   });
   const secs = (performance.now() - t0) / 1000;
   const h = (s: number | undefined): string =>
@@ -151,7 +159,7 @@ if (arg('progress') === '1') {
     );
   }
   const mapIds = [...data.maps.keys()];
-  console.log('per map (medians of runs that visited): minutes, deaths/h, kills/h');
+  console.log('per map (medians of runs that visited): minutes, deaths/h, kills/h, gold/h');
   for (const id of mapIds) {
     const v = progress
       .map((r) => r.byMap[id])
@@ -164,7 +172,9 @@ if (arg('progress') === '1') {
         .toFixed(1)
         .padStart(6)}  kills/h ${med(v.map((x) => (x.kills * 60) / x.minutes))
         .toFixed(0)
-        .padStart(5)}`,
+        .padStart(5)}  gold/h ${med(v.map((x) => (x.gold * 60) / x.minutes))
+        .toFixed(0)
+        .padStart(7)}`,
     );
   }
   for (const [gear, trials] of Object.entries(mochi)) {
@@ -172,6 +182,24 @@ if (arg('progress') === '1') {
     console.log(
       `great_mochi Lv15 ${gear}: killed ${kills.length}/${trials.length}, wipes ${trials.filter((t) => t.wiped).length}, kill s median ${med(kills.map((t) => t.seconds)).toFixed(1)}, all-attempt s ${trials.map((t) => (t.killed ? t.seconds.toFixed(0) : 'x')).join(' ')}`,
     );
+  }
+  if (whale !== undefined) {
+    const kills = whale.filter((t) => t.killed);
+    console.log(
+      `sand_whale_saha Lv45 drop gear: killed ${kills.length}/${whale.length}, wipes ${whale.filter((t) => t.wiped).length}, deaths median ${med(whale.map((t) => t.deaths)).toFixed(1)}, kill s median ${med(kills.map((t) => t.seconds)).toFixed(1)}, all-attempt s ${whale.map((t) => (t.killed ? t.seconds.toFixed(0) : 'x')).join(' ')}`,
+    );
+  }
+  const regionLines = progress.map((r) => {
+    const g = r.regions['redsand'];
+    const hh = (x: number | undefined): string =>
+      x === undefined || x < 0 ? '-' : (x / 3600).toFixed(2);
+    return g === undefined
+      ? `  ${r.seed}: not reached`
+      : `  ${r.seed}: entry ${hh(g.entrySec)} h, lv30 ${h(r.levelAtSec[30])} lv35 ${h(r.levelAtSec[35])} lv40 ${h(r.levelAtSec[40])} lv45 ${h(r.levelAtSec[45])}, first legendary +${g.firstLegendarySec < 0 ? '-' : ((g.firstLegendarySec - g.entrySec) / 3600).toFixed(2)} h, first card +${g.firstCardSec < 0 ? '-' : ((g.firstCardSec - g.entrySec) / 3600).toFixed(2)} h`;
+  });
+  if (progress.some((r) => r.regions['redsand'] !== undefined)) {
+    console.log('redsand (region 3) per seed:');
+    for (const l of regionLines) console.log(l);
   }
   // guild boss (GDD 15.3): one 60 s attempt with the drop-geared party at map entry levels
   const gbMaps = ['mossgrove_2', 'mossgrove_hollow'];
@@ -218,7 +246,7 @@ if (arg('progress') === '1') {
   const pOut = join(OUT, `progress_s${seed}_n${seeds}_h${pHours}_${party.join('-')}.json`);
   writeFileSync(
     pOut,
-    `${JSON.stringify({ args, progress: progress.map((r) => ({ ...r, entryParty: undefined })), wheat: wheat.map((r) => r.perHour), mochi, rows }, null, 2)}\n`,
+    `${JSON.stringify({ args, progress: progress.map((r) => ({ ...r, entryParty: undefined, levelParty: undefined })), wheat: wheat.map((r) => r.perHour), mochi, rows }, null, 2)}\n`,
     'utf8',
   );
   console.log(`json: ${pOut}`);

@@ -34,6 +34,7 @@ import {
   type GearItem,
   type GearPresets,
   type SlotId,
+  unlockedMaps as coreUnlockedMaps,
 } from '../packages/core/src/index.js';
 
 export interface ProgressOptions {
@@ -74,28 +75,23 @@ export interface ProgressResult {
    * reached the map's levelRange[0]: the "typical gear" for the entry-level fixed run.
    */
   entryParty: Record<string, Character[]>;
-  /** map id -> minutes spent, deaths and kills there. */
-  byMap: Record<string, { minutes: number; deaths: number; kills: number }>;
+  /** map id -> minutes spent, deaths, kills and party gold there. */
+  byMap: Record<string, { minutes: number; deaths: number; kills: number; gold: number }>;
+  /**
+   * region id -> combat seconds the party first stood on one of its maps, and the first
+   * legendary / soul card dropped after that (-1 = none): "first legendary after entering
+   * the region" (ROADMAP M19).
+   */
+  regions: Record<string, { entrySec: number; firstLegendarySec: number; firstCardSec: number }>;
+  /** Party (deep copies) when its lowest level first reached each of SNAPSHOT_LEVELS. */
+  levelParty: Record<number, Character[]>;
   loot: DropSummary;
   endPity: number;
 }
 
-/** Maps open at `level` (server rule: unlockAfter open and level >= levelRange[0]). */
+/** Maps open at `level` (server rule, core unlockedMaps: chain + levelRange[0], gating). */
 export function unlockedMaps(data: GameData, level: number): string[] {
-  const open = new Set<string>();
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const m of data.maps.values()) {
-      if (open.has(m.id)) continue;
-      const prevOpen = m.unlockAfter === undefined || open.has(m.unlockAfter);
-      if (prevOpen && level >= m.levelRange[0]) {
-        open.add(m.id);
-        changed = true;
-      }
-    }
-  }
-  return [...data.maps.keys()].filter((id) => open.has(id));
+  return coreUnlockedMaps(data, [], level);
 }
 
 /** The clearable unlocked map with the most XP / min for this loadout (fallback: `current`). */
@@ -173,6 +169,9 @@ export function autoEquip(
   return changed;
 }
 
+/** Levels whose party runProgress keeps (the M19 sand_whale_saha check uses Lv 45). */
+export const SNAPSHOT_LEVELS = [45] as const;
+
 export function runProgress(data: GameData, opts: ProgressOptions): ProgressResult {
   const members = opts.party.map((id) => buildMember(data, id, 1));
   const starterRng = new Rng(opts.seed);
@@ -187,13 +186,22 @@ export function runProgress(data: GameData, opts: ProgressOptions): ProgressResu
   const loot = emptyDropSummary();
   const lootState = { pity: 0 };
   let newItems = 0;
+  const regions: ProgressResult['regions'] = {};
+  let regionNow = '';
   const combat = new Combat(data, opts.seed, startMap, members, {
     plans: opts.party,
     recordEvents: false,
     retreatOnWipe: true,
     hooks: lootHooks(data, lootState, (drops, c) => {
       tallyDrops(loot, drops, c.time);
+      const reg = regions[regionNow];
       for (const d of drops) {
+        if (reg !== undefined) {
+          if (d.kind === 'item' && d.item.rarity === 'legendary' && reg.firstLegendarySec < 0) {
+            reg.firstLegendarySec = c.time;
+          }
+          if (d.kind === 'card' && reg.firstCardSec < 0) reg.firstCardSec = c.time;
+        }
         if (d.kind !== 'item') continue;
         stash.push(identifyItem(data.loot, d.item));
         newItems++;
@@ -218,8 +226,15 @@ export function runProgress(data: GameData, opts: ProgressOptions): ProgressResu
     }
   };
   snapshot(1);
+  const levelParty: ProgressResult['levelParty'] = {};
+  const enterRegion = (sec: number): void => {
+    regionNow = data.maps.get(combat.mapId)?.regionId ?? '';
+    regions[regionNow] ??= { entrySec: sec, firstLegendarySec: -1, firstCardSec: -1 };
+  };
+  enterRegion(0);
   let lastDeaths = 0;
   let lastKills = 0;
+  let lastGold = 0;
   const byMap: ProgressResult['byMap'] = {};
   const pick = (sec: number): void => {
     const lv = Math.min(...members.map((c) => c.level));
@@ -268,18 +283,24 @@ export function runProgress(data: GameData, opts: ProgressOptions): ProgressResu
       r.minutes += 1;
     }
     snapshot(lv);
-    const stat = (byMap[combat.mapId] ??= { minutes: 0, deaths: 0, kills: 0 });
+    for (const l of SNAPSHOT_LEVELS) {
+      if (lv >= l && levelParty[l] === undefined) levelParty[l] = members.map(cloneCharacter);
+    }
+    const stat = (byMap[combat.mapId] ??= { minutes: 0, deaths: 0, kills: 0, gold: 0 });
     stat.minutes += 1;
     stat.deaths += combat.totals.deaths - lastDeaths;
     stat.kills += combat.totals.kills - lastKills;
+    stat.gold += combat.totals.gold - lastGold;
     lastDeaths = combat.totals.deaths;
     lastKills = combat.totals.kills;
+    lastGold = combat.totals.gold;
     for (let l = 2; l <= lv; l++) if (levelAtSec[l] === undefined) levelAtSec[l] = sec;
     if (levelled) pick(sec);
     // A wipe retreats along unlockAfter; record it so the stints stay truthful.
     if (maps.at(-1)?.map !== combat.mapId) {
       maps.push({ map: combat.mapId, atSec: sec, level: lv });
     }
+    enterRegion(sec);
   }
   const tot = combat.totals;
   return {
@@ -304,6 +325,8 @@ export function runProgress(data: GameData, opts: ProgressOptions): ProgressResu
     inRange,
     entryParty,
     byMap,
+    regions,
+    levelParty,
     loot: JSON.parse(JSON.stringify(loot)) as DropSummary,
     endPity: lootState.pity,
   };
@@ -368,6 +391,25 @@ export function mvpTrials(
   return out;
 }
 
+/** One MVP challenge per party (party i uses seed + i): drop-geared parties of a run. */
+export function mvpTrialsOf(
+  data: GameData,
+  parties: readonly (readonly Character[])[],
+  mvpId: string,
+  seed: number,
+): MvpTrial[] {
+  return parties.map((party, i) => {
+    const r = challengeMvp(data, { party, mvpId, seed: seed + i, pity: 0 });
+    return {
+      seed: seed + i,
+      killed: r.killed,
+      seconds: r.seconds,
+      deaths: r.deaths,
+      wiped: r.wiped,
+    };
+  });
+}
+
 /** Median; NaN for an empty list. */
 export function median(xs: readonly number[]): number {
   const v = [...xs].sort((a, b) => a - b);
@@ -396,7 +438,12 @@ export interface Gdd14Input {
   mochi: Record<string, readonly MvpTrial[]>;
   /** map id -> entry-level fixed-run deaths/h, one per seed (fixedDeathsPerHour). */
   entryDeaths: Record<string, readonly number[]>;
+  /** M19: sand_whale_saha with each run's Lv 45 drop-geared party (omitted: no row). */
+  whale?: readonly MvpTrial[];
 }
+
+/** Progress runs at least this long also report the region 3 (M19) rows. */
+export const REGION3_MIN_HOURS = 16;
 
 /** The GDD 14 table from progression runs, fixed-map runs and MVP trials. */
 export function gdd14Rows(input: Gdd14Input): Gdd14Row[] {
@@ -431,6 +478,53 @@ export function gdd14Rows(input: Gdd14Input): Gdd14Row[] {
     { metric: 'first legendary', band: '2-6', median: leg, unit: 'h', ok: leg >= 2 && leg <= 6 },
     { metric: 'first soul card', band: '1-4', median: card, unit: 'h', ok: card >= 1 && card <= 4 },
   ];
+  if (p.length > 0 && p.every((r) => r.hours >= REGION3_MIN_HOURS)) {
+    const lv30to45 = median(p.map((r) => hoursOr(r.levelAtSec[45]) - hoursOr(r.levelAtSec[30])));
+    rows.push({
+      metric: 'Lv 30 -> 45',
+      band: '7-11',
+      median: lv30to45,
+      unit: 'h',
+      ok: lv30to45 >= 7 && lv30to45 <= 11,
+    });
+    const after = (pick: 'firstLegendarySec' | 'firstCardSec'): number =>
+      median(
+        p.map((r) => {
+          const reg = r.regions['redsand'];
+          return reg === undefined
+            ? Number.POSITIVE_INFINITY
+            : hoursOr(reg[pick]) - reg.entrySec / 3600;
+        }),
+      );
+    const leg3 = after('firstLegendarySec');
+    const card3 = after('firstCardSec');
+    rows.push(
+      {
+        metric: 'redsand first legendary',
+        band: '2-6',
+        median: leg3,
+        unit: 'h',
+        ok: leg3 >= 2 && leg3 <= 6,
+      },
+      {
+        metric: 'redsand first soul card',
+        band: '1-4',
+        median: card3,
+        unit: 'h',
+        ok: card3 >= 1 && card3 <= 4,
+      },
+    );
+  }
+  if (input.whale !== undefined && input.whale.length > 0) {
+    const s = median(input.whale.map((t) => (t.killed ? t.seconds : Number.POSITIVE_INFINITY)));
+    rows.push({
+      metric: 'sand_whale_saha Lv45 drops',
+      band: '60-120',
+      median: s,
+      unit: 's',
+      ok: s >= 60 && s <= 120,
+    });
+  }
   for (const [gear, trials] of Object.entries(input.mochi)) {
     // A failed attempt counts as the full challenge time (it did not kill in time).
     const s = median(trials.map((t) => (t.killed ? t.seconds : Number.POSITIVE_INFINITY)));

@@ -73,6 +73,7 @@
     "smithBonusPerLevel": 1,
     "smithBonusMax": 5,
     "goldBase": 200,
+    "goldByIlvl": [{ "minIlvl": 31, "mult": 1.5 }],
     "accountBoundFrom": 7
   },
   "rerollCost": {

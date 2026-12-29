@@ -298,5 +298,90 @@
       "tiers": ["boss"]
     },
     "text": "觸發元素連鎖時，額外觸發一次相同連鎖"
+  },
+  {
+    "id": "mirage_veil",
+    "name": "蜃影披紗",
+    "name_en": "Mirage Veil",
+    "slot": "body",
+    "baseId": "body_36",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 0.15,
+        "cooldownSec": 6,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "flee",
+            "op": "add",
+            "value": 60
+          },
+          "durationSec": 3,
+          "target": "self",
+          "id": "mirage_veil"
+        }
+      }
+    ],
+    "sources": {
+      "regions": ["redsand"]
+    },
+    "text": "被擊中時 15% 機率化作蜃影，3 秒內迴避 +60（冷卻 6 秒）"
+  },
+  {
+    "id": "wormmother_maw",
+    "name": "蠕母之顎",
+    "name_en": "Wormmother's Maw",
+    "slot": "weapon",
+    "baseId": "sword_40",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "crit",
+        "chance": 1,
+        "cooldownSec": 1,
+        "action": {
+          "do": "damage",
+          "element": "earth",
+          "multiplier": 0.6,
+          "target": "aoe",
+          "radius": 1.5
+        }
+      }
+    ],
+    "sources": {
+      "monsters": ["sandpit_wormmother"]
+    },
+    "text": "暴擊時捲起流沙，對目標周圍（半徑 1.5）造成 60% 地屬性傷害（冷卻 1 秒）",
+    "weaponType": "sword"
+  },
+  {
+    "id": "saha_whalesong",
+    "name": "鯨歌長弓",
+    "name_en": "Whalesong Longbow",
+    "slot": "weapon",
+    "baseId": "bow_45",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 1,
+        "everyN": 5,
+        "action": {
+          "do": "damage",
+          "element": "earth",
+          "multiplier": 1.2,
+          "target": "aoe",
+          "radius": 2
+        }
+      }
+    ],
+    "sources": {
+      "monsters": ["sand_whale_saha"]
+    },
+    "text": "每第 5 次命中掀起沙浪，對目標周圍（半徑 2）造成 120% 地屬性傷害",
+    "weaponType": "bow"
   }
 ]

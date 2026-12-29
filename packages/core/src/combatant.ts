@@ -89,6 +89,8 @@ export class Combatant {
   hp = 0;
   mp = 0;
   shield = 0;
+  /** Seconds left on a timed shield (shield action durationSec); -1 = untimed. */
+  shieldFor = -1;
   alive = true;
   reviveAt = -1;
   expireAt = -1;

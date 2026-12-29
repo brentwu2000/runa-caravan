@@ -395,9 +395,31 @@ tierMult = {
 | hollow_warden | 樹洞守門者 | 29 | boss | plant | earth | biped | 區域 Boss |
 | ancient_mossking | 苔木古王 | 30 | mvp | plant | earth | biped | 根系纏繞全隊（束縛 2 秒），受火屬性傷害時解除 |
 
+**區域 3 赤砂荒原（Lv 30–45，M19，`releaseGate: post_demo`）**
+
+| id | 名稱 | Lv | tier | 種族 | 元素 | shape | 外型方向 / 能力 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| datepalm_crab | 椰棗寄居蟹 | 31 | normal | beast | earth | quad | 背著椰棗殼；防禦 +30% |
+| tumble_cactus | 滾草仙人掌 | 32 | normal | plant | wind | plant | 被擊中 20% 反刺攻擊者（×0.3，冷卻 2 秒） |
+| hourglass_beetle | 沙漏甲蟲 | 33 | normal | insect | earth | quad | 背甲是沙漏；防禦 +40% |
+| spice_jar_sprite | 香料罐精 | 34 | normal | spirit | fire | object | 遠程，命中 20% 燃燒 |
+| fennec_bandit | 耳廓狐盜 | 35 | normal | beast | wind | quad | 蒙面沙漠狐；迴避 +20 |
+| sunbask_lizard | 曬日蜥 | 36 | normal | beast | fire | quad | 紅背蜥蜴 |
+| canvas_ray | 帆布魟 | 37 | normal | beast | wind | flyer | 遠程，像破帆布滑翔 |
+| rusted_anchor_walker | 鏽錨行者 | 38 | normal | construct | water | biped | 鐵錨機關；防禦 +40% |
+| barnacle_deckhand | 藤壺甲板手 | 39 | normal | undead | water | biped | 長滿藤壺的水手骸骨 |
+| copper_kettle_lurker | 銅壺伏怪 | 41 | normal | construct | fire | object | 死亡時蒸氣爆炸（火 ×0.8，半徑 1） |
+| mirage_moth | 蜃氣蛾 | 43 | normal | insect | dark | flyer | 遠程，命中 15% 詛咒 |
+| camelbell_brigand | 駝鈴盜首 | 40 | elite | humanoid | fire | biped | 每 20 秒叫 2 隻耳廓狐盜 |
+| drowned_helmsman | 沉船舵手 | 42 | elite | undead | water | biped | 每 10 秒周圍（半徑 2）潮濕 |
+| sandpit_wormmother | 流沙蠕母 | 44 | boss | beast | earth | plant | 每 12 秒流沙漩渦（地 ×1.0，半徑 3） |
+| sand_whale_saha | 沙鯨．薩哈 | 45 | mvp | beast | earth | quad | 生命 ×1.6；50% 潛沙 3 秒（護盾 20% 最大生命）並地屬性衝擊全隊 ×2.5；每 15 秒沙浪 ×1.2；每 20 秒全隊暈眩 1 秒 |
+
+區域 3 一般怪掉落表 `redsand_normal`（魂卡 0.03%，其餘同 `tier_normal`）。
+
 ### 6.4 完整版 MVP 清單（先建資料空殼）
 
-`sand_whale_saha` 沙鯨．薩哈、`abyssal_angler` 深海鮟鱇、`nameless_codex` 禁書．無名典、`skoll_sunchaser` 斯庫爾、`hrimthurs_king` 赫列姆．霜巨人王、`ash_bishop` 灰燼主教、`tiger_granny` 虎姑婆、`nian_beast` 年獸、`hel_queen` 赫爾．冥界女王、`nidr_shadow` 尼德之影。
+`sand_whale_saha` 沙鯨．薩哈（M19 已實裝，見 6.3）、`abyssal_angler` 深海鮟鱇、`nameless_codex` 禁書．無名典、`skoll_sunchaser` 斯庫爾、`hrimthurs_king` 赫列姆．霜巨人王、`ash_bishop` 灰燼主教、`tiger_granny` 虎姑婆、`nian_beast` 年獸、`hel_queen` 赫爾．冥界女王、`nidr_shadow` 尼德之影。
 
 ### 6.5 MVP（世界 Boss）規則
 
@@ -435,7 +457,7 @@ type MapDef = {
 | --- | --- | --- | --- | --- | --- |
 | 1 | wheatfield | 麥浪平原 | 風車鎮 | 1–15 | 麥田、蒲公英丘、廢棄磨坊地窖 [MVP] |
 | 2 | mossgrove | 翠苔森林 | 樹屋村 | 15–30 | 發光苔蘚林、蘑菇沼澤、樹洞迷宮 [MVP] |
-| 3 | redsand | 赤砂荒原 | 駝鈴綠洲 | 30–45 | 沙海沉船墳場、風蝕石柱、沙鯨巢穴 |
+| 3 | redsand | 赤砂荒原 | 駝鈴綠洲 | 30–45 | 風蝕石柱、沙海沉船墳場、沙鯨巢穴 [M19，試玩版關閉] |
 | 4 | fogharbor | 霧港群島 | 燈塔港 | 45–60 | 珊瑚淺灘、海盜船骸、沉沒神殿 |
 | 5 | skylibrary | 浮空書庫 | 羽筆城 | 60–75 | 漂浮書架迴廊、墨水池、禁書層 |
 | 6 | frostfang | 霜牙雪嶺 | 冰泉驛站 | 75–85 | 冰川裂谷、雪怪洞窟、巨人遺骨 |
@@ -454,6 +476,11 @@ type MapDef = {
 | mossgrove_1 | 發光苔蘚林 | 15–20 | 4 | 0.08 | 100 | — | — |
 | mossgrove_2 | 蘑菇沼澤 | 20–25 | 5 | 0.10 | 120 | — | — |
 | mossgrove_hollow | 樹洞迷宮 | 25–30 | 5 | 0.12 | 150 | hollow_warden | ancient_mossking |
+| redsand_1 | 風蝕石柱 | 30–35 | 5 | 0.10 | 120 | — | — |
+| redsand_2 | 沙海沉船墳場 | 35–40 | 5 | 0.12 | 150 | — | — |
+| redsand_nest | 沙鯨巢穴 | 40–45 | 6 | 0.14 | 180 | sandpit_wormmother | sand_whale_saha |
+
+區域 3（M19）接在 mossgrove_hollow 之後（unlockAfter 鏈 + 等級下限）。試玩版（`online.content.demo: true`）的 redsand 區域有 `releaseGate: post_demo`：地圖不會解鎖、換圖回 409 `MAP_GATED`、沙鯨不排程也不能挑戰。
 
 ---
 
@@ -528,6 +555,8 @@ type AffixDef = {
 };
 ```
 
+tier：每條詞綴 5 階，minIlvl 1 / 10 / 20 / 30 / 40（30、40 兩階為 M19 外推：下限 = 前一階上限，上限 = 前一階上限 × (1 + 0.6 × (前一次的上限成長倍率 − 1))，成長遞減）。
+
 至少涵蓋：各屬性加點、atk/matk %、攻速、暴擊率、暴擊傷害、最大生命、防禦、各元素抗性（MVP 先做 fire/ice/lightning/poison/earth）、各元素傷害、對各種族傷害、吸血、MP 回復、冷卻縮減、金幣尋找、魔法尋找、經驗加成、狀態機率。
 
 ### 9.4 MVP 傳說（至少 12 件，每件一個改玩法特效）
@@ -546,6 +575,11 @@ type AffixDef = {
 | echoing_bell | 回音鈴 | amulet | 所有技能 10% 機率重複施放 | 任意 elite |
 | root_grip | 抓根手套 | gloves | 地屬性技能必定附加束縛 | mossgrove_2 |
 | twin_sparks | 雙火花 | ring | 觸發元素連鎖時，額外觸發一次相同連鎖 | 任意 boss |
+| mirage_veil | 蜃影披紗 | body | 被擊中時 15% 機率 3 秒內迴避 +60（冷卻 6 秒） | redsand 全區（M19） |
+| wormmother_maw | 蠕母之顎 | weapon(sword) | 暴擊時對目標周圍（半徑 1.5）造成 60% 地屬性傷害（冷卻 1 秒） | sandpit_wormmother（M19） |
+| saha_whalesong | 鯨歌長弓 | weapon(bow) | 每第 5 次命中對目標周圍（半徑 2）造成 120% 地屬性傷害 | sand_whale_saha（M19） |
+
+M19 底材：武器 sword / staff / bow 每 5 級一階延伸到 35 / 40 / 45；盾、珠、箭袋與防具每 12 級一階延伸到 36；項鍊、戒指每 15 級一階延伸到 30 / 45。ilvl 45 底材只會從 Lv 45 的 sand_whale_saha 掉落。
 
 ### 9.5 精煉 [MVP 做到 +10]
 
@@ -558,7 +592,7 @@ type AffixDef = {
 - 每 +1：武器 atk/matk +4%，防具 def +3%（`refineBonus`）。
 - 失敗：+5–+9 維持原等級，消耗材料；+10 起失敗降 1 級。使用「守護石」不降級。
 - 鍛冶屋（營地建築）每級成功率 +1%，最多 +5%。
-- 花費：材料 `refine_ore` × (目標等級)，金幣 `200 * 目標等級^2 * (ilvl/10 + 1)`。
+- 花費：材料 `refine_ore` × (目標等級)，金幣 `200 * 目標等級^2 * (ilvl/10 + 1) * ilvl 倍率`；ilvl 倍率取 `loot.refine.goldByIlvl` 中 minIlvl ≤ ilvl 的最高一段（M19：ilvl 31 起 ×1.5，ilvl 30 以下 ×1，區域 1–2 不變）。
 - +7 以上的裝備變成帳號綁定。
 
 ### 9.6 其他強化
@@ -750,5 +784,8 @@ type SettleResponse = {
 | 第一張魂卡 | 1–4 小時 |
 | great_mochi 擊殺時間（Lv 15 隊伍、藍黃裝） | 60–120 秒 |
 | 普通難度死亡次數 / 小時（同等級地圖） | < 3 |
+| Lv 30 → 45（M19，`--hours` ≥ 16） | 7–11 小時 |
+| 區域 3 進區後第一件傳說 / 第一張魂卡 | 2–6 / 1–4 小時 |
+| sand_whale_saha 擊殺時間（Lv 45 隊伍、進度跑的掉落裝） | 60–120 秒 |
 
 sim 跑 20 個不同種子取中位數。未達標就調資料，不要改公式結構；真的需要改公式，記到 DECISIONS.md。

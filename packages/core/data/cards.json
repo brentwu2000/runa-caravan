@@ -549,6 +549,223 @@
     ]
   },
   {
+    "id": "datepalm_crab_card",
+    "monsterId": "datepalm_crab",
+    "name": "椰棗寄居蟹卡",
+    "name_en": "Datepalm Crab Card",
+    "slot": "offhand",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.08
+      }
+    ]
+  },
+  {
+    "id": "tumble_cactus_card",
+    "monsterId": "tumble_cactus",
+    "name": "滾草仙人掌卡",
+    "name_en": "Tumble Cactus Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "res_wind",
+        "op": "add",
+        "value": 0.2
+      },
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "add",
+        "value": 90
+      }
+    ]
+  },
+  {
+    "id": "hourglass_beetle_card",
+    "monsterId": "hourglass_beetle",
+    "name": "沙漏甲蟲卡",
+    "name_en": "Hourglass Beetle Card",
+    "slot": "head",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "cooldownReduction",
+        "op": "add",
+        "value": 0.04
+      }
+    ]
+  },
+  {
+    "id": "spice_jar_sprite_card",
+    "monsterId": "spice_jar_sprite",
+    "name": "香料罐精卡",
+    "name_en": "Spice Jar Sprite Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_fire",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "fennec_bandit_card",
+    "monsterId": "fennec_bandit",
+    "name": "耳廓狐盜卡",
+    "name_en": "Fennec Bandit Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "goldFind",
+        "value": 0.12
+      }
+    ]
+  },
+  {
+    "id": "sunbask_lizard_card",
+    "monsterId": "sunbask_lizard",
+    "name": "曬日蜥卡",
+    "name_en": "Sunbask Lizard Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "res_fire",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "canvas_ray_card",
+    "monsterId": "canvas_ray",
+    "name": "帆布魟卡",
+    "name_en": "Canvas Ray Card",
+    "slot": "boots",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": 15
+      }
+    ]
+  },
+  {
+    "id": "rusted_anchor_walker_card",
+    "monsterId": "rusted_anchor_walker",
+    "name": "鏽錨行者卡",
+    "name_en": "Rusted Anchor Walker Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "race": "construct"
+        },
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "barnacle_deckhand_card",
+    "monsterId": "barnacle_deckhand",
+    "name": "藤壺甲板手卡",
+    "name_en": "Barnacle Deckhand Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "element": "water"
+        },
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "copper_kettle_lurker_card",
+    "monsterId": "copper_kettle_lurker",
+    "name": "銅壺伏怪卡",
+    "name_en": "Copper Kettle Lurker Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "mpRegen",
+        "op": "add",
+        "value": 1.0
+      }
+    ]
+  },
+  {
+    "id": "mirage_moth_card",
+    "monsterId": "mirage_moth",
+    "name": "蜃氣蛾卡",
+    "name_en": "Mirage Moth Card",
+    "slot": "gloves",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critChance",
+        "op": "add",
+        "value": 0.04
+      }
+    ]
+  },
+  {
+    "id": "camelbell_brigand_card",
+    "monsterId": "camelbell_brigand",
+    "name": "駝鈴盜首卡",
+    "name_en": "Camelbell Brigand Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "magicFind",
+        "value": 0.08
+      }
+    ]
+  },
+  {
+    "id": "drowned_helmsman_card",
+    "monsterId": "drowned_helmsman",
+    "name": "沉船舵手卡",
+    "name_en": "Drowned Helmsman Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "status": "wet"
+        },
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "sandpit_wormmother_card",
+    "monsterId": "sandpit_wormmother",
+    "name": "流沙蠕母卡",
+    "name_en": "Sandpit Wormmother Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_earth",
+        "op": "add",
+        "value": 0.25
+      }
+    ]
+  },
+  {
     "id": "sand_whale_saha_card",
     "monsterId": "sand_whale_saha",
     "name": "沙鯨．薩哈魂卡",

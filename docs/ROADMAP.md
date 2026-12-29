@@ -244,18 +244,18 @@
 
 ## M19 區域 3 赤砂荒原（草案，見 docs/plans/post-demo-content.md）
 
-- [ ] core：`maps.json` 新增 redsand_1 / redsand_2 / redsand_nest（Lv 30–45，unlockAfter 接 mossgrove_hollow）
-- [ ] core：`monsters.json` 新增 14 隻（11 一般、2 精英、Boss `sandpit_wormmother`）並補 sand_whale_saha 能力；名稱依 GDD 1 命名規則原創
-- [ ] core：`cards.json` 補新怪魂卡；`regions.json` redsand 加 `cardPage` 並 `mvp: true`；`legendaries.json` +3（redsand 全區、Boss、MVP 來源）
-- [ ] core：`items.json` 各類底材補 ilvl 35 / 40 / 45；`affixes.json` 補 minIlvl 30 / 40 tier
-- [ ] server：第 3 隻 MVP 排程與挑戰、排行榜新增一榜、redsand_1 解鎖條件的整合測試
+- [x] core：`maps.json` 新增 redsand_1 / redsand_2 / redsand_nest（Lv 30–45，unlockAfter 接 mossgrove_hollow）
+- [x] core：`monsters.json` 新增 14 隻（11 一般、2 精英、Boss `sandpit_wormmother`）並補 sand_whale_saha 能力；名稱依 GDD 1 命名規則原創
+- [x] core：`cards.json` 補新怪魂卡；`regions.json` redsand 加 `cardPage` 並 `mvp: true`；`legendaries.json` +3（redsand 全區、Boss、MVP 來源）
+- [x] core：`items.json` 各類底材補 ilvl 35 / 40 / 45；`affixes.json` 補 minIlvl 30 / 40 tier
+- [x] server：第 3 隻 MVP 排程與挑戰、排行榜新增一榜、redsand_1 解鎖條件的整合測試
 - [ ] client：地圖選擇、魂卡冊頁籤、MVP 倒數顯示區域 3；`tools/art-map.json` 補 14 隻怪物與地圖背景（CC0 來源記 CREDITS.md，無素材用程式繪製）
-- [ ] GDD 6.3 / 7.3 / 14 補區域 3 怪物、地圖與平衡目標；決定記 DECISIONS.md
+- [x] GDD 6.3 / 7.3 / 14 補區域 3 怪物、地圖與平衡目標；決定記 DECISIONS.md
 
 **驗收**
-- [ ] sim 20 種子中位數：Lv 30→45 7–11 小時；sand_whale_saha（Lv 45 隊伍、掉落裝）60–120 秒；區域 3 同等級地圖死亡 < 3 / 小時
-- [ ] 進區後第一件傳說 2–6 小時（含保底）、第一張魂卡 1–4 小時
-- [ ] 8 小時離線結算期望收穫與逐 tick sim 差距 < 15%；8 小時金幣收入記到 DECISIONS.md
-- [ ] 兩個帳號同時在線收到 sand_whale_saha 出現並各自挑戰
+- [x] sim 20 種子中位數：Lv 30→45 7–11 小時；sand_whale_saha（Lv 45 隊伍、掉落裝）60–120 秒；區域 3 同等級地圖死亡 < 3 / 小時
+- [x] 進區後第一件傳說 2–6 小時（含保底）、第一張魂卡 1–4 小時
+- [x] 8 小時離線結算期望收穫與逐 tick sim 差距 < 15%；8 小時金幣收入記到 DECISIONS.md
+- [x] 兩個帳號同時在線收到 sand_whale_saha 出現並各自挑戰
 - [ ] 截圖 `M19-*.png`（三張地圖、MVP 演出、魂卡冊頁），無破圖與文字超框
 - [ ] `pnpm check` 全通過（含 ip-check）

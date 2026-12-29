@@ -70,6 +70,36 @@
     "atk": 86
   },
   {
+    "id": "sword_35",
+    "name": "砂岩劍",
+    "name_en": "Sandstone Sword",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 35,
+    "classIds": ["blade_guard"],
+    "atk": 99
+  },
+  {
+    "id": "sword_40",
+    "name": "駝骨刃",
+    "name_en": "Camelbone Blade",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 40,
+    "classIds": ["blade_guard"],
+    "atk": 112
+  },
+  {
+    "id": "sword_45",
+    "name": "赤陽劍",
+    "name_en": "Redsun Sword",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 45,
+    "classIds": ["blade_guard"],
+    "atk": 125
+  },
+  {
     "id": "staff_1",
     "name": "樹枝杖",
     "name_en": "Twig Staff",
@@ -147,6 +177,39 @@
     "atk": 26
   },
   {
+    "id": "staff_35",
+    "name": "蜃影杖",
+    "name_en": "Mirage Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 35,
+    "classIds": ["arcanist"],
+    "matk": 99,
+    "atk": 30
+  },
+  {
+    "id": "staff_40",
+    "name": "綠洲杖",
+    "name_en": "Oasis Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 40,
+    "classIds": ["arcanist"],
+    "matk": 112,
+    "atk": 34
+  },
+  {
+    "id": "staff_45",
+    "name": "沙漏杖",
+    "name_en": "Hourglass Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 45,
+    "classIds": ["arcanist"],
+    "matk": 125,
+    "atk": 38
+  },
+  {
     "id": "bow_1",
     "name": "竹弓",
     "name_en": "Bamboo Bow",
@@ -217,6 +280,36 @@
     "atk": 86
   },
   {
+    "id": "bow_35",
+    "name": "椰棗弓",
+    "name_en": "Datepalm Bow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 35,
+    "classIds": ["ranger"],
+    "atk": 99
+  },
+  {
+    "id": "bow_40",
+    "name": "風沙弓",
+    "name_en": "Duststorm Bow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 40,
+    "classIds": ["ranger"],
+    "atk": 112
+  },
+  {
+    "id": "bow_45",
+    "name": "赤砂長弓",
+    "name_en": "Redsand Longbow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 45,
+    "classIds": ["ranger"],
+    "atk": 125
+  },
+  {
     "id": "shield_1",
     "name": "木盾",
     "name_en": "Wooden Shield",
@@ -250,6 +343,17 @@
     "mdef": 8
   },
   {
+    "id": "shield_36",
+    "name": "銅鉚盾",
+    "name_en": "Copper Rivet Shield",
+    "slot": "offhand",
+    "weaponType": "shield",
+    "minIlvl": 36,
+    "classIds": ["blade_guard"],
+    "def": 39,
+    "mdef": 12
+  },
+  {
     "id": "orb_1",
     "name": "玻璃珠",
     "name_en": "Glass Orb",
@@ -278,6 +382,16 @@
     "minIlvl": 24,
     "classIds": ["arcanist"],
     "matk": 27
+  },
+  {
+    "id": "orb_36",
+    "name": "琥珀珠",
+    "name_en": "Amber Orb",
+    "slot": "offhand",
+    "weaponType": "orb",
+    "minIlvl": 36,
+    "classIds": ["arcanist"],
+    "matk": 39
   },
   {
     "id": "quiver_1",
@@ -310,6 +424,16 @@
     "atk": 27
   },
   {
+    "id": "quiver_36",
+    "name": "駝皮箭袋",
+    "name_en": "Camelhide Quiver",
+    "slot": "offhand",
+    "weaponType": "quiver",
+    "minIlvl": 36,
+    "classIds": ["ranger"],
+    "atk": 39
+  },
+  {
     "id": "head_1",
     "name": "布帽",
     "name_en": "Cloth Cap",
@@ -335,6 +459,15 @@
     "minIlvl": 24,
     "def": 15.4,
     "mdef": 7.7
+  },
+  {
+    "id": "head_36",
+    "name": "纏巾盔",
+    "name_en": "Wrapped Helm",
+    "slot": "head",
+    "minIlvl": 36,
+    "def": 22.6,
+    "mdef": 11.3
   },
   {
     "id": "body_1",
@@ -364,6 +497,15 @@
     "mdef": 15.4
   },
   {
+    "id": "body_36",
+    "name": "鱗紋甲",
+    "name_en": "Scaleline Armor",
+    "slot": "body",
+    "minIlvl": 36,
+    "def": 45.2,
+    "mdef": 22.6
+  },
+  {
     "id": "gloves_1",
     "name": "布手套",
     "name_en": "Cloth Gloves",
@@ -389,6 +531,15 @@
     "minIlvl": 24,
     "def": 10.8,
     "mdef": 5.4
+  },
+  {
+    "id": "gloves_36",
+    "name": "銅護手",
+    "name_en": "Bronze Gauntlets",
+    "slot": "gloves",
+    "minIlvl": 36,
+    "def": 15.9,
+    "mdef": 8.0
   },
   {
     "id": "boots_1",
@@ -418,6 +569,15 @@
     "mdef": 6.2
   },
   {
+    "id": "boots_36",
+    "name": "沙行靴",
+    "name_en": "Sandstrider Boots",
+    "slot": "boots",
+    "minIlvl": 36,
+    "def": 18.0,
+    "mdef": 9.1
+  },
+  {
     "id": "belt_1",
     "name": "麻繩腰帶",
     "name_en": "Rope Belt",
@@ -443,6 +603,15 @@
     "minIlvl": 24,
     "def": 9.2,
     "mdef": 4.6
+  },
+  {
+    "id": "belt_36",
+    "name": "駝鈴腰帶",
+    "name_en": "Camelbell Belt",
+    "slot": "belt",
+    "minIlvl": 36,
+    "def": 13.5,
+    "mdef": 6.8
   },
   {
     "id": "amulet_1",
@@ -475,6 +644,36 @@
     ]
   },
   {
+    "id": "amulet_30",
+    "name": "琥珀墜",
+    "name_en": "Amber Pendant",
+    "slot": "amulet",
+    "minIlvl": 30,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "maxMp",
+        "op": "add",
+        "value": 22
+      }
+    ]
+  },
+  {
+    "id": "amulet_45",
+    "name": "日輪項鍊",
+    "name_en": "Sunwheel Necklace",
+    "slot": "amulet",
+    "minIlvl": 45,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "maxMp",
+        "op": "add",
+        "value": 30
+      }
+    ]
+  },
+  {
     "id": "ring_1",
     "name": "銅戒",
     "name_en": "Copper Ring",
@@ -501,6 +700,36 @@
         "stat": "hit",
         "op": "add",
         "value": 6
+      }
+    ]
+  },
+  {
+    "id": "ring_30",
+    "name": "金戒",
+    "name_en": "Gold Ring",
+    "slot": "ring",
+    "minIlvl": 30,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "hit",
+        "op": "add",
+        "value": 10
+      }
+    ]
+  },
+  {
+    "id": "ring_45",
+    "name": "紅玉戒",
+    "name_en": "Ruby Ring",
+    "slot": "ring",
+    "minIlvl": 45,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "hit",
+        "op": "add",
+        "value": 14
       }
     ]
   }

@@ -392,6 +392,13 @@ export class Combat {
       if (!c.alive) continue;
       c.nextAction = Math.max(0, c.nextAction - dt);
       c.disabledFor = Math.max(0, c.disabledFor - dt);
+      if (c.shieldFor > 0) {
+        c.shieldFor -= dt;
+        if (c.shieldFor <= 0) {
+          c.shield = 0;
+          c.shieldFor = -1;
+        }
+      }
       for (const [k, v] of c.cooldowns) c.cooldowns.set(k, Math.max(0, v - dt));
       for (const [k, v] of c.triggerCd) c.triggerCd.set(k, Math.max(0, v - dt));
       for (const [sid, st] of c.statuses) {
@@ -1345,7 +1352,9 @@ export class Combat {
       const e = entry.effect;
       if (e.on !== 'hpBelow') continue;
       const th = e.threshold ?? 0;
-      const key = `${entry.source}|${th}`;
+      // one key per trigger: two hpBelow triggers of one source at the same threshold
+      // (sand_whale_saha's dive + slam) both fire
+      const key = this.triggerKey(entry.source, 'hpBelow', e);
       if (c.hpBelowFired.has(key)) {
         if (c.hpFrac() >= th) c.hpBelowFired.delete(key);
         continue;
@@ -1501,7 +1510,12 @@ export class Combat {
       case 'shield': {
         const amount = owner.stat(a.scale) * valueAt(a.multiplier, level);
         const targets = a.target === 'party' ? this.alliesOf(owner) : [owner];
-        for (const t of targets) if (t.alive) t.shield = Math.max(t.shield, amount);
+        for (const t of targets) {
+          if (!t.alive) continue;
+          t.shield = Math.max(t.shield, amount);
+          // a timed shield (durationSec) is gone when it runs out; untimed ones stay
+          t.shieldFor = a.durationSec === undefined ? -1 : a.durationSec;
+        }
         break;
       }
     }

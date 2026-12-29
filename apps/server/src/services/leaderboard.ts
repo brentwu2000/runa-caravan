@@ -5,7 +5,7 @@
 // Weekly boards key on the ISO week in the reset time zone (Asia/Taipei, Monday 00:00), so
 // the reset is the key rollover; old weeks expire after leaderboards.weeklyRetainWeeks.
 // Updates are best effort after the write transaction commits (a 60 s stale board is fine).
-import type { GameData } from '@rune/core';
+import { scheduledMvpMaps, type GameData } from '@rune/core';
 import type { Redis } from 'ioredis';
 import type { Db } from '../db/client.js';
 import { AppError } from '../errors.js';
@@ -80,9 +80,7 @@ export class LeaderboardService {
 
   /** Boards that exist: level, cards and one per MVP monster on a map. */
   boards(): string[] {
-    const mvps = [...this.data.maps.values()]
-      .map((m) => m.mvpId)
-      .filter((id): id is string => id !== undefined);
+    const mvps = [...scheduledMvpMaps(this.data).values()];
     return ['level', 'cards', ...[...new Set(mvps)].map((id) => `mvp/${id}`)];
   }
 

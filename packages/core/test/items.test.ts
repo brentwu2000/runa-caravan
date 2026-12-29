@@ -183,6 +183,25 @@ describe('refine', () => {
   it('cost and smithy bonus', () => {
     // 200 × 7² × (20 / 10 + 1)
     expect(refineCost(cfg, { ilvl: 20 }, 7)).toEqual({ ore: 7, gold: 29400 });
+    // M19 goldByIlvl band: ilvl 30 unchanged, ilvl 31+ × 1.5 (200 × 7² × 4.1 × 1.5)
+    expect(refineCost(cfg, { ilvl: 30 }, 7)).toEqual({ ore: 7, gold: 39200 });
+    expect(refineCost(cfg, { ilvl: 31 }, 7)).toEqual({ ore: 7, gold: 60270 });
+    expect(refineCost(cfg, { ilvl: 45 }, 1)).toEqual({ ore: 1, gold: 1650 });
+    // the highest band whose minIlvl <= ilvl applies; no bands = × 1
+    const banded = {
+      ...cfg,
+      refine: {
+        ...cfg.refine,
+        goldByIlvl: [
+          { minIlvl: 31, mult: 1.5 },
+          { minIlvl: 41, mult: 2 },
+        ],
+      },
+    };
+    expect(refineCost(banded, { ilvl: 41 }, 1).gold).toBe(Math.round(200 * 5.1 * 2));
+    expect(
+      refineCost({ ...cfg, refine: { ...cfg.refine, goldByIlvl: [] } }, { ilvl: 45 }, 1).gold,
+    ).toBe(1100);
     expect(refineSuccessPct(cfg, 10, 3)).toBe(43);
     expect(refineSuccessPct(cfg, 10, 9)).toBe(45);
     expect(refineSuccessPct(cfg, 1, 5)).toBe(100);

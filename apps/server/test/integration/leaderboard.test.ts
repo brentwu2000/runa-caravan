@@ -53,7 +53,13 @@ describe('leaderboards (GDD 15.2)', () => {
     expect(after.entries.find((e) => e.accountId === s.accountId)?.value).toBe(level);
 
     const list = (await call(t, s, 'GET', '/v1/leaderboards')).json<{ boards: string[] }>();
-    expect(list.boards).toEqual(['level', 'cards', 'mvp/great_mochi', 'mvp/ancient_mossking']);
+    expect(list.boards).toEqual([
+      'level',
+      'cards',
+      'mvp/great_mochi',
+      'mvp/ancient_mossking',
+      'mvp/sand_whale_saha',
+    ]);
     expect(errorCode(await call(t, s, 'GET', '/v1/leaderboards/gold'))).toBe(
       'LEADERBOARD_NOT_FOUND',
     );

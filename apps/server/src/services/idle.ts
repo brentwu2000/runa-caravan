@@ -3,6 +3,7 @@
 import { recordGold } from './economy.js';
 import {
   type Effect,
+  canEnterMap,
   valueAt,
   displayStats,
   levelCap,
@@ -316,10 +317,13 @@ export async function changeMap(
   mapId: string,
   now: number,
 ): Promise<{ mapId: string; stateVersion: number; changed: boolean }> {
-  if (!deps.data.maps.has(mapId)) throw new AppError(400, 'UNKNOWN_MAP', 'unknown map');
-  if (!jsonStrings(player.unlockedMaps).includes(mapId)) {
-    throw new AppError(403, 'MAP_LOCKED', 'map is not unlocked');
+  const refused = canEnterMap(deps.data, jsonStrings(player.unlockedMaps), mapId);
+  if (refused === 'unknown_map') throw new AppError(400, 'UNKNOWN_MAP', 'unknown map');
+  // content gating (M19): the demo build keeps region 3 closed
+  if (refused === 'map_gated') {
+    throw new AppError(409, 'MAP_GATED', 'this map is not in the demo build');
   }
+  if (refused === 'map_locked') throw new AppError(403, 'MAP_LOCKED', 'map is not unlocked');
   if (mapId === player.mapId) {
     return { mapId, stateVersion: player.stateVersion, changed: false };
   }

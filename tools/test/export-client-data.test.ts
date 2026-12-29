@@ -125,11 +125,31 @@ describe('export-client-data', () => {
     ]);
   });
 
+  it('exports region 3 with its release gate, maps and the whale (M19)', () => {
+    const regions = out['regions.json'] as { id: string; releaseGate?: string; mvp: boolean }[];
+    expect(regions.find((r) => r.id === 'redsand')).toMatchObject({
+      releaseGate: 'post_demo',
+      mvp: true,
+    });
+    expect(regions.find((r) => r.id === 'mossgrove')?.releaseGate).toBeUndefined();
+    const maps = out['maps.json'] as { id: string; regionId: string; mvpId?: string }[];
+    expect(maps.filter((m) => m.regionId === 'redsand').map((m) => m.id)).toEqual([
+      'redsand_1',
+      'redsand_2',
+      'redsand_nest',
+    ]);
+    expect(maps.find((m) => m.id === 'redsand_nest')?.mvpId).toBe('sand_whale_saha');
+    const monsters = out['monsters.json'] as { id: string; shell?: boolean }[];
+    expect(monsters.find((m) => m.id === 'sand_whale_saha')?.shell).toBeUndefined();
+    expect(monsters.find((m) => m.id === 'sandpit_wormmother')).toBeDefined();
+  });
+
   it('exports card book region pages as card ids and bonus text', () => {
     const pages = out['card_pages.json'] as { id: string; cards: string[]; bonusText: string }[];
     expect(pages.map((p) => [p.id, p.cards.length, p.bonusText])).toEqual([
       ['wheatfield', 16, '經驗 +5%'],
       ['mossgrove', 15, '最大生命 +5%'],
+      ['redsand', 15, '寶物發現 +3%'],
     ]);
   });
 

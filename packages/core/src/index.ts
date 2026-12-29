@@ -26,6 +26,7 @@ export * from './sampling.js';
 export * from './script.js';
 export * from './settle.js';
 export * from './mvp.js';
+export * from './maps.js';
 export * from './chat.js';
 export * from './displayName.js';
 export * from './guildBoss.js';

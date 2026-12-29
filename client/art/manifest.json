@@ -99,6 +99,24 @@
       },
       "source": "cc0"
     },
+    "monster/barnacle_deckhand": {
+      "file": "res://art/generated/monsters/barnacle_deckhand.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
+    },
     "monster/boarman_grunt": {
       "file": "res://art/generated/monsters/boarman_grunt.png",
       "frameW": 18,
@@ -143,6 +161,42 @@
       },
       "source": "cc0"
     },
+    "monster/camelbell_brigand": {
+      "file": "res://art/generated/monsters/camelbell_brigand.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
+    },
+    "monster/canvas_ray": {
+      "file": "res://art/generated/monsters/canvas_ray.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
+    },
     "monster/clay_jar_slime": {
       "file": "res://art/generated/monsters/clay_jar_slime.png",
       "frameW": 25,
@@ -165,6 +219,24 @@
       },
       "source": "cc0"
     },
+    "monster/copper_kettle_lurker": {
+      "file": "res://art/generated/monsters/copper_kettle_lurker.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
+    },
     "monster/dandelion_hare": {
       "file": "res://art/generated/monsters/dandelion_hare.png",
       "frameW": 20,
@@ -186,6 +258,60 @@
         ]
       },
       "source": "cc0"
+    },
+    "monster/datepalm_crab": {
+      "file": "res://art/generated/monsters/datepalm_crab.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
+    },
+    "monster/drowned_helmsman": {
+      "file": "res://art/generated/monsters/drowned_helmsman.png",
+      "frameW": 32,
+      "frameH": 32,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
+    },
+    "monster/fennec_bandit": {
+      "file": "res://art/generated/monsters/fennec_bandit.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
     },
     "monster/fern_sprite": {
       "file": "res://art/generated/monsters/fern_sprite.png",
@@ -363,6 +489,24 @@
       },
       "source": "cc0"
     },
+    "monster/hourglass_beetle": {
+      "file": "res://art/generated/monsters/hourglass_beetle.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
+    },
     "monster/hrimthurs_king": {
       "file": "res://art/generated/monsters/hrimthurs_king.png",
       "frameW": 33,
@@ -406,6 +550,24 @@
         ]
       },
       "source": "cc0"
+    },
+    "monster/mirage_moth": {
+      "file": "res://art/generated/monsters/mirage_moth.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
     },
     "monster/mochi_matcha": {
       "file": "res://art/generated/monsters/mochi_matcha.png",
@@ -627,6 +789,24 @@
       },
       "source": "cc0"
     },
+    "monster/rusted_anchor_walker": {
+      "file": "res://art/generated/monsters/rusted_anchor_walker.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
+    },
     "monster/rusty_millstone": {
       "file": "res://art/generated/monsters/rusty_millstone.png",
       "frameW": 25,
@@ -670,6 +850,24 @@
         ]
       },
       "source": "cc0"
+    },
+    "monster/sandpit_wormmother": {
+      "file": "res://art/generated/monsters/sandpit_wormmother.png",
+      "frameW": 32,
+      "frameH": 32,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
     },
     "monster/scarecrow_captain": {
       "file": "res://art/generated/monsters/scarecrow_captain.png",
@@ -739,6 +937,24 @@
       },
       "source": "cc0"
     },
+    "monster/spice_jar_sprite": {
+      "file": "res://art/generated/monsters/spice_jar_sprite.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
+    },
     "monster/spore_puff": {
       "file": "res://art/generated/monsters/spore_puff.png",
       "frameW": 17,
@@ -779,6 +995,24 @@
         ]
       },
       "source": "cc0"
+    },
+    "monster/sunbask_lizard": {
+      "file": "res://art/generated/monsters/sunbask_lizard.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
     },
     "monster/tiger_granny": {
       "file": "res://art/generated/monsters/tiger_granny.png",
@@ -823,6 +1057,24 @@
         ]
       },
       "source": "cc0"
+    },
+    "monster/tumble_cactus": {
+      "file": "res://art/generated/monsters/tumble_cactus.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "hurt": [
+          3
+        ]
+      }
     },
     "monster/vine_snapper": {
       "file": "res://art/generated/monsters/vine_snapper.png",

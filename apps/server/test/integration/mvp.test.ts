@@ -77,7 +77,7 @@ describe('MVP scheduler (GDD 6.5)', () => {
     const first = await A.app.rune.mvpScheduler.tick();
     expect(first).toMatchObject({ ran: true, spawned: [] });
     const next = await A.app.rune.mvpScheduler.nextSpawns();
-    expect(next.map((n) => n.mapId).sort()).toEqual(['mossgrove_hollow', MAP]);
+    expect(next.map((n) => n.mapId).sort()).toEqual(['mossgrove_hollow', 'redsand_nest', MAP]);
     for (const n of next) {
       expect(n.at - A.clock.t).toBeGreaterThanOrEqual(60 * 60_000);
       expect(n.at - A.clock.t).toBeLessThanOrEqual(180 * 60_000);
@@ -90,7 +90,7 @@ describe('MVP scheduler (GDD 6.5)', () => {
     ]);
     // the lock lets one instance run the pass
     expect([ra.ran, rb.ran].filter(Boolean)).toHaveLength(1);
-    expect([...ra.spawned, ...rb.spawned]).toHaveLength(2);
+    expect([...ra.spawned, ...rb.spawned]).toHaveLength(3);
 
     const sa = await wa.waitFor('mvp.spawn', (d) => d['mapId'] === MAP);
     const sb = await wb.waitFor('mvp.spawn', (d) => d['mapId'] === MAP);

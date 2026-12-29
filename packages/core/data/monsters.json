@@ -228,7 +228,14 @@
     "element": "wind",
     "size": "large",
     "behavior": "aggressive",
-    "abilities": [{ "kind": "stat", "stat": "atk", "op": "mul", "value": -0.4 }],
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "atk",
+        "op": "mul",
+        "value": -0.4
+      }
+    ],
     "shape": "biped",
     "palette": ["#8b5a2b", "#d2b48c", "#4a4a4a"],
     "artNote": "區域 Boss，木製機關人",
@@ -613,6 +620,360 @@
     "cardId": "ancient_mossking_card"
   },
   {
+    "id": "datepalm_crab",
+    "name": "椰棗寄居蟹",
+    "name_en": "Datepalm Crab",
+    "tier": "normal",
+    "level": 31,
+    "race": "beast",
+    "element": "earth",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.3
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#c98b4b", "#7a4a22", "#e9d29a"],
+    "artNote": "背著半顆椰棗殼當家的寄居蟹",
+    "dropTableId": "redsand_normal",
+    "cardId": "datepalm_crab_card"
+  },
+  {
+    "id": "tumble_cactus",
+    "name": "滾草仙人掌",
+    "name_en": "Tumble Cactus",
+    "tier": "normal",
+    "level": 32,
+    "race": "plant",
+    "element": "wind",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 0.2,
+        "cooldownSec": 2,
+        "action": {
+          "do": "damage",
+          "element": "none",
+          "multiplier": 0.3,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "plant",
+    "palette": ["#6a994e", "#386641", "#f2e8cf"],
+    "artNote": "纏著風滾草滾過來的圓仙人掌，被打時會掉刺",
+    "dropTableId": "redsand_normal",
+    "cardId": "tumble_cactus_card"
+  },
+  {
+    "id": "hourglass_beetle",
+    "name": "沙漏甲蟲",
+    "name_en": "Hourglass Beetle",
+    "tier": "normal",
+    "level": 33,
+    "race": "insect",
+    "element": "earth",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.4
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#d4a373", "#6b4423", "#faedcd"],
+    "artNote": "背甲是一只流著細沙的玻璃沙漏",
+    "dropTableId": "redsand_normal",
+    "cardId": "hourglass_beetle_card"
+  },
+  {
+    "id": "spice_jar_sprite",
+    "name": "香料罐精",
+    "name_en": "Spice Jar Sprite",
+    "tier": "normal",
+    "level": 34,
+    "race": "spirit",
+    "element": "fire",
+    "size": "small",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.2,
+        "action": {
+          "do": "applyStatus",
+          "status": "burn",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "object",
+    "palette": ["#e76f51", "#9c2f17", "#f4a261"],
+    "artNote": "從香料陶罐口飄出的辣椒色小精靈，會噴辣粉",
+    "dropTableId": "redsand_normal",
+    "cardId": "spice_jar_sprite_card"
+  },
+  {
+    "id": "fennec_bandit",
+    "name": "耳廓狐盜",
+    "name_en": "Fennec Bandit",
+    "tier": "normal",
+    "level": 35,
+    "race": "beast",
+    "element": "wind",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": 20
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#e9c46a", "#a36a2c", "#fff1d0"],
+    "artNote": "大耳朵沙漠狐，蒙著面巾、叼著小彎刀",
+    "dropTableId": "redsand_normal",
+    "cardId": "fennec_bandit_card"
+  },
+  {
+    "id": "sunbask_lizard",
+    "name": "曬日蜥",
+    "name_en": "Sunbask Lizard",
+    "tier": "normal",
+    "level": 36,
+    "race": "beast",
+    "element": "fire",
+    "size": "medium",
+    "behavior": "aggressive",
+    "shape": "quad",
+    "palette": ["#d1495b", "#8f2d3a", "#edae49"],
+    "artNote": "在石頭上曬太陽的紅背蜥蜴，背脊像燒紅的鐵片",
+    "dropTableId": "redsand_normal",
+    "cardId": "sunbask_lizard_card"
+  },
+  {
+    "id": "canvas_ray",
+    "name": "帆布魟",
+    "name_en": "Canvas Ray",
+    "tier": "normal",
+    "level": 37,
+    "race": "beast",
+    "element": "wind",
+    "size": "medium",
+    "behavior": "ranged",
+    "shape": "flyer",
+    "palette": ["#e0d3b8", "#8d7b5a", "#5c4d3c"],
+    "artNote": "身體像一塊破帆布在沙上滑翔的魟魚",
+    "dropTableId": "redsand_normal",
+    "cardId": "canvas_ray_card"
+  },
+  {
+    "id": "rusted_anchor_walker",
+    "name": "鏽錨行者",
+    "name_en": "Rusted Anchor Walker",
+    "tier": "normal",
+    "level": 38,
+    "race": "construct",
+    "element": "water",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.4
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#8c6a4f", "#4b3b2e", "#5fa8a8"],
+    "artNote": "鐵錨與鐵鍊拼成的步行機關，關節長滿銅綠",
+    "dropTableId": "redsand_normal",
+    "cardId": "rusted_anchor_walker_card"
+  },
+  {
+    "id": "barnacle_deckhand",
+    "name": "藤壺甲板手",
+    "name_en": "Barnacle Deckhand",
+    "tier": "normal",
+    "level": 39,
+    "race": "undead",
+    "element": "water",
+    "size": "medium",
+    "behavior": "aggressive",
+    "shape": "biped",
+    "palette": ["#7d8b8c", "#3c4a4b", "#d9cbb0"],
+    "artNote": "全身長滿藤壺的沉船水手骸骨，拿著拖把",
+    "dropTableId": "redsand_normal",
+    "cardId": "barnacle_deckhand_card"
+  },
+  {
+    "id": "copper_kettle_lurker",
+    "name": "銅壺伏怪",
+    "name_en": "Copper Kettle Lurker",
+    "tier": "normal",
+    "level": 41,
+    "race": "construct",
+    "element": "fire",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "death",
+        "chance": 1,
+        "action": {
+          "do": "damage",
+          "element": "fire",
+          "multiplier": 0.8,
+          "target": "aoe",
+          "radius": 1
+        }
+      }
+    ],
+    "shape": "object",
+    "palette": ["#b87333", "#6e3f17", "#ffd166"],
+    "artNote": "埋在沙裡只露出壺嘴的燒紅銅壺，被打倒時噴出滾燙蒸氣",
+    "dropTableId": "redsand_normal",
+    "cardId": "copper_kettle_lurker_card"
+  },
+  {
+    "id": "mirage_moth",
+    "name": "蜃氣蛾",
+    "name_en": "Mirage Moth",
+    "tier": "normal",
+    "level": 43,
+    "race": "insect",
+    "element": "dark",
+    "size": "small",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.15,
+        "action": {
+          "do": "applyStatus",
+          "status": "curse",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "flyer",
+    "palette": ["#9d8df1", "#3a2e6b", "#f7d6e0"],
+    "artNote": "翅膀像熱浪一樣扭曲的紫蛾，看久了會頭暈",
+    "dropTableId": "redsand_normal",
+    "cardId": "mirage_moth_card"
+  },
+  {
+    "id": "camelbell_brigand",
+    "name": "駝鈴盜首",
+    "name_en": "Camelbell Brigand",
+    "tier": "elite",
+    "level": 40,
+    "race": "humanoid",
+    "element": "fire",
+    "size": "medium",
+    "behavior": "summoner",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 20,
+        "action": {
+          "do": "summon",
+          "summonId": "fennec_bandit",
+          "durationSec": 30,
+          "count": 2
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#9e2a2b", "#540b0e", "#e09f3e"],
+    "artNote": "頭纏紅巾、腰掛一串銅駝鈴的沙盜頭目，搖鈴叫狐盜增援",
+    "dropTableId": "tier_elite",
+    "cardId": "camelbell_brigand_card"
+  },
+  {
+    "id": "drowned_helmsman",
+    "name": "沉船舵手",
+    "name_en": "Drowned Helmsman",
+    "tier": "elite",
+    "level": 42,
+    "race": "undead",
+    "element": "water",
+    "size": "large",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 10,
+        "action": {
+          "do": "applyStatus",
+          "status": "wet",
+          "stacks": 1,
+          "target": "aoe",
+          "radius": 2
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#2a6f97", "#013a63", "#a9d6e5"],
+    "artNote": "抱著斷舵輪的溺死舵手，一轉舵就潑出鹹水浪",
+    "dropTableId": "tier_elite",
+    "cardId": "drowned_helmsman_card"
+  },
+  {
+    "id": "sandpit_wormmother",
+    "name": "流沙蠕母",
+    "name_en": "Sandpit Wormmother",
+    "tier": "boss",
+    "level": 44,
+    "race": "beast",
+    "element": "earth",
+    "size": "large",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 12,
+        "action": {
+          "do": "damage",
+          "element": "earth",
+          "multiplier": 1.0,
+          "target": "aoe",
+          "radius": 3
+        }
+      }
+    ],
+    "shape": "plant",
+    "palette": ["#b5835a", "#6f4518", "#ffcb69"],
+    "artNote": "區域 Boss，從流沙坑探出的巨口蠕蟲，周期性捲起流沙漩渦",
+    "dropTableId": "tier_boss",
+    "cardId": "sandpit_wormmother_card"
+  },
+  {
     "id": "sand_whale_saha",
     "name": "沙鯨．薩哈",
     "name_en": "Saha the Sand Whale",
@@ -622,12 +983,70 @@
     "element": "earth",
     "size": "large",
     "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.6
+      },
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "threshold": 0.5,
+        "chance": 1,
+        "action": {
+          "do": "shield",
+          "scale": "maxHp",
+          "multiplier": 0.2,
+          "durationSec": 3,
+          "target": "self"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "threshold": 0.5,
+        "chance": 1,
+        "action": {
+          "do": "damage",
+          "element": "earth",
+          "multiplier": 2.5,
+          "target": "aoe",
+          "radius": 8
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 15,
+        "action": {
+          "do": "damage",
+          "element": "earth",
+          "multiplier": 1.2,
+          "target": "aoe",
+          "radius": 8
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 20,
+        "action": {
+          "do": "applyStatus",
+          "status": "stun",
+          "durationSec": 1,
+          "target": "all"
+        }
+      }
+    ],
     "shape": "quad",
     "palette": ["#c2955f", "#8a6239", "#f4e1c1"],
-    "artNote": "赤砂荒原的沙鯨巢穴之主",
+    "artNote": "赤砂荒原沙鯨巢穴之主，體型比其他 MVP 大（生命 +60%）；50% 血量潛入沙中 3 秒（護盾吸收傷害）並以地屬性衝擊全隊；每 15 秒掀沙浪、每 20 秒震地使全隊暈眩 1 秒",
     "dropTableId": "tier_mvp",
-    "cardId": "sand_whale_saha_card",
-    "shell": true
+    "cardId": "sand_whale_saha_card"
   },
   {
     "id": "abyssal_angler",

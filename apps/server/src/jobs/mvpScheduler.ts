@@ -10,7 +10,7 @@
 // primary key), so a tick that outlives its lock or runs twice cannot double anything.
 // Tests drive it with tick() / spawn() and the app's injectable clock.
 import { randomUUID } from 'node:crypto';
-import { fnv1a32, Rng, type GameData } from '@rune/core';
+import { fnv1a32, Rng, scheduledMvpMaps, type GameData } from '@rune/core';
 import type { Redis } from 'ioredis';
 import type { Db } from '../db/client.js';
 import { AppError } from '../errors.js';
@@ -52,11 +52,9 @@ export class MvpScheduler {
 
   constructor(private readonly deps: MvpSchedulerDeps) {}
 
-  /** Maps that have an MVP: mapId -> mvpId. */
+  /** Maps whose MVP is scheduled (core scheduledMvpMaps: gated maps left out): mapId -> mvpId. */
   mvpMaps(): Map<string, string> {
-    const out = new Map<string, string>();
-    for (const [id, m] of this.deps.data.maps) if (m.mvpId !== undefined) out.set(id, m.mvpId);
-    return out;
+    return scheduledMvpMaps(this.deps.data);
   }
 
   nextKey(mapId: string): string {

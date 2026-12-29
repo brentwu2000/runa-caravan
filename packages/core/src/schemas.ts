@@ -378,6 +378,8 @@ export const Region = z.strictObject({
   theme: str,
   mvp: z.boolean(),
   cardPage: z.strictObject({ cards: z.array(z.string()), bonus: effects.optional() }).optional(),
+  /** Content gate (M19): the region's maps are locked while online.content.demo lists it. */
+  releaseGate: str.optional(),
 });
 export type Region = z.infer<typeof Region>;
 
@@ -864,6 +866,8 @@ export const LootConfig = z.strictObject({
       smithBonusPerLevel: nonNeg,
       smithBonusMax: nonNeg,
       goldBase: nonNeg,
+      /** M19: gold multiplier by item ilvl (highest band with minIlvl <= ilvl; none = 1). */
+      goldByIlvl: z.array(z.strictObject({ minIlvl: int.min(1), mult: nonNeg })).default([]),
       accountBoundFrom: int.min(1),
     })
     .refine((r) => r.successPct.length >= r.maxLevel, {

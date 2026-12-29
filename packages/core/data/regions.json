@@ -83,8 +83,35 @@
     "town": "駝鈴綠洲",
     "town_en": "Camelbell Oasis",
     "levelRange": [30, 45],
-    "theme": "沙海沉船墳場、風蝕石柱、沙鯨巢穴",
-    "mvp": false
+    "theme": "風蝕石柱、沙海沉船墳場、沙鯨巢穴",
+    "mvp": true,
+    "cardPage": {
+      "cards": [
+        "datepalm_crab_card",
+        "tumble_cactus_card",
+        "hourglass_beetle_card",
+        "spice_jar_sprite_card",
+        "fennec_bandit_card",
+        "sunbask_lizard_card",
+        "canvas_ray_card",
+        "rusted_anchor_walker_card",
+        "barnacle_deckhand_card",
+        "copper_kettle_lurker_card",
+        "mirage_moth_card",
+        "camelbell_brigand_card",
+        "drowned_helmsman_card",
+        "sandpit_wormmother_card",
+        "sand_whale_saha_card"
+      ],
+      "bonus": [
+        {
+          "kind": "economy",
+          "stat": "magicFind",
+          "value": 0.03
+        }
+      ]
+    },
+    "releaseGate": "post_demo"
   },
   {
     "id": "fogharbor",

@@ -242,5 +242,120 @@
     "progressToBoss": 150,
     "unlockAfter": "mossgrove_2",
     "background": "bg_mossgrove_hollow"
+  },
+  {
+    "id": "redsand_1",
+    "name": "風蝕石柱",
+    "name_en": "Windworn Pillars",
+    "regionId": "redsand",
+    "levelRange": [30, 35],
+    "density": 5,
+    "eliteRate": 0.1,
+    "elementBias": ["earth", "wind", "fire"],
+    "spawns": [
+      {
+        "monsterId": "datepalm_crab",
+        "weight": 25
+      },
+      {
+        "monsterId": "tumble_cactus",
+        "weight": 25
+      },
+      {
+        "monsterId": "hourglass_beetle",
+        "weight": 25
+      },
+      {
+        "monsterId": "spice_jar_sprite",
+        "weight": 20
+      },
+      {
+        "monsterId": "camelbell_brigand",
+        "weight": 5
+      }
+    ],
+    "progressToBoss": 120,
+    "unlockAfter": "mossgrove_hollow",
+    "background": "bg_redsand_1"
+  },
+  {
+    "id": "redsand_2",
+    "name": "沙海沉船墳場",
+    "name_en": "Shipwreck Dunes",
+    "regionId": "redsand",
+    "levelRange": [35, 40],
+    "density": 5,
+    "eliteRate": 0.12,
+    "elementBias": ["water", "wind", "fire"],
+    "spawns": [
+      {
+        "monsterId": "fennec_bandit",
+        "weight": 20
+      },
+      {
+        "monsterId": "sunbask_lizard",
+        "weight": 20
+      },
+      {
+        "monsterId": "canvas_ray",
+        "weight": 20
+      },
+      {
+        "monsterId": "rusted_anchor_walker",
+        "weight": 20
+      },
+      {
+        "monsterId": "barnacle_deckhand",
+        "weight": 15
+      },
+      {
+        "monsterId": "drowned_helmsman",
+        "weight": 5
+      }
+    ],
+    "progressToBoss": 150,
+    "unlockAfter": "redsand_1",
+    "background": "bg_redsand_2"
+  },
+  {
+    "id": "redsand_nest",
+    "name": "沙鯨巢穴",
+    "name_en": "Sand Whale Nest",
+    "regionId": "redsand",
+    "levelRange": [40, 45],
+    "density": 6,
+    "eliteRate": 0.14,
+    "elementBias": ["earth", "fire", "dark", "water"],
+    "spawns": [
+      {
+        "monsterId": "copper_kettle_lurker",
+        "weight": 25
+      },
+      {
+        "monsterId": "mirage_moth",
+        "weight": 25
+      },
+      {
+        "monsterId": "barnacle_deckhand",
+        "weight": 20
+      },
+      {
+        "monsterId": "rusted_anchor_walker",
+        "weight": 20
+      },
+      {
+        "monsterId": "camelbell_brigand",
+        "weight": 5
+      },
+      {
+        "monsterId": "drowned_helmsman",
+        "weight": 5
+      }
+    ],
+    "bossId": "sandpit_wormmother",
+    "mvpId": "sand_whale_saha",
+    "progressToBoss": 180,
+    "unlockAfter": "redsand_2",
+    "background": "bg_redsand_nest"
   }
 ]

@@ -37,7 +37,20 @@ export function refineSuccessPct(cfg: LootConfig, target: number, smithLevel = 0
   return Math.min(100, base + bonus);
 }
 
-/** Ore = target level; gold = goldBase × target² × (ilvl / 10 + 1). */
+/** Multiplier of the highest goldByIlvl band whose minIlvl <= ilvl (1 when none). */
+export function refineGoldMult(cfg: LootConfig, ilvl: number): number {
+  let mult = 1;
+  let best = 0;
+  for (const b of cfg.refine.goldByIlvl) {
+    if (b.minIlvl <= ilvl && b.minIlvl > best) {
+      best = b.minIlvl;
+      mult = b.mult;
+    }
+  }
+  return mult;
+}
+
+/** Ore = target level; gold = goldBase × target² × (ilvl / 10 + 1) × goldByIlvl band. */
 export function refineCost(
   cfg: LootConfig,
   item: Pick<ItemInstance, 'ilvl'>,
@@ -46,7 +59,9 @@ export function refineCost(
   const ilvl = item.ilvl ?? 1;
   return {
     ore: target,
-    gold: Math.round(cfg.refine.goldBase * target * target * (ilvl / 10 + 1)),
+    gold: Math.round(
+      cfg.refine.goldBase * target * target * (ilvl / 10 + 1) * refineGoldMult(cfg, ilvl),
+    ),
   };
 }
 

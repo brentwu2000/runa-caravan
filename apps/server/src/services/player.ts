@@ -6,6 +6,7 @@ import {
   createItem,
   fnv1a32,
   Rng,
+  unlockedMaps,
   type CardCollection,
   type Character,
   type Effect,
@@ -43,27 +44,15 @@ export interface IdleState {
   cards: CardCollection;
 }
 
-/** Map unlocking (DECISIONS): a map opens once its unlockAfter map is open and the party's
- * highest level reaches the map's minimum level. Returns the full unlocked list. */
+/** Map unlocking (DECISIONS; core unlockedMaps): a map opens once its unlockAfter map is
+ * open and the party's highest level reaches the map's minimum level; content-gated maps
+ * (demo build, M19) never open. Returns the full unlocked list. */
 export function unlockedMapsFor(
   data: GameData,
   current: readonly string[],
   level: number,
 ): string[] {
-  const open = new Set(current);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const m of data.maps.values()) {
-      if (open.has(m.id)) continue;
-      const prevOpen = m.unlockAfter === undefined || open.has(m.unlockAfter);
-      if (prevOpen && level >= m.levelRange[0]) {
-        open.add(m.id);
-        changed = true;
-      }
-    }
-  }
-  return [...data.maps.keys()].filter((id) => open.has(id));
+  return unlockedMaps(data, current, level);
 }
 
 export function jsonStrings(v: Prisma.JsonValue): string[] {

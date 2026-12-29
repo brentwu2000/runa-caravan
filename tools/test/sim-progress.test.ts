@@ -93,6 +93,8 @@ describe('sim progression mode', () => {
       inRange: { mossgrove_1: { minutes: 60, deaths: 1 }, wheatfield_2: { minutes: 5, deaths: 9 } },
       entryParty: {},
       byMap: {},
+      regions: {},
+      levelParty: {},
       loot: {
         byRarity: {},
         items: 0,
@@ -121,5 +123,64 @@ describe('sim progression mode', () => {
     // under IN_RANGE_MIN_MINUTES in-range minutes: no in-range row for wheatfield_2
     expect(rows.some((r) => r.metric.includes('in-range wheatfield_2'))).toBe(false);
     expect(by['deaths/h entry mossgrove_1']).toMatchObject({ median: 4, ok: false });
+  });
+
+  it('adds the region 3 rows (M19) for long runs and the whale row when given', () => {
+    const run = (lv30: number, lv45: number, entry: number, leg: number): ProgressResult => ({
+      seed: 0,
+      hours: 18,
+      levelAtSec: { 1: 0, 15: 3600, 30: lv30, 45: lv45 },
+      endLevels: [45, 45, 45],
+      endClasses: [],
+      endGear: [],
+      promotedAtSec: [],
+      maps: [],
+      kills: 0,
+      deaths: 0,
+      wipes: 0,
+      inRange: {},
+      entryParty: {},
+      byMap: {},
+      regions: { redsand: { entrySec: entry, firstLegendarySec: leg, firstCardSec: entry + 7200 } },
+      levelParty: {},
+      loot: {
+        byRarity: {},
+        items: 0,
+        cards: 0,
+        runes: 0,
+        materials: 0,
+        legendaries: [],
+        cardIds: {},
+        firstLegendarySec: 3600,
+        firstCardSec: 3600,
+      },
+      endPity: 0,
+    });
+    const h = 3600;
+    const rows = gdd14Rows({
+      progress: [run(5 * h, 14 * h, 5 * h, 8 * h), run(5 * h, 13 * h, 5 * h, -1)],
+      wheatKillsPerHour: [800],
+      mochi: {},
+      entryDeaths: {},
+      whale: [
+        { seed: 0, killed: true, seconds: 90, deaths: 0, wiped: false },
+        { seed: 1, killed: true, seconds: 100, deaths: 0, wiped: false },
+        { seed: 2, killed: false, seconds: 180, deaths: 3, wiped: true },
+      ],
+    });
+    const by = Object.fromEntries(rows.map((r) => [r.metric, r]));
+    expect(by['Lv 30 -> 45']).toMatchObject({ median: 8.5, ok: true });
+    // one run never found a legendary there: median of 3 h and +Infinity
+    expect(by['redsand first legendary']?.median).toBe(Number.POSITIVE_INFINITY);
+    expect(by['redsand first soul card']).toMatchObject({ median: 2, ok: true });
+    expect(by['sand_whale_saha Lv45 drops']).toMatchObject({ median: 100, ok: true });
+    // short runs leave the region 3 rows out
+    const short = gdd14Rows({
+      progress: [{ ...run(5 * h, 14 * h, 5 * h, 8 * h), hours: 8 }],
+      wheatKillsPerHour: [800],
+      mochi: {},
+      entryDeaths: {},
+    });
+    expect(short.some((r) => r.metric === 'Lv 30 -> 45')).toBe(false);
   });
 });

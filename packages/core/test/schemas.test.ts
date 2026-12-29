@@ -88,8 +88,8 @@ describe('real data', () => {
     expect(data?.classes.size).toBe(7);
     expect(data?.skills.size).toBe(48);
     expect(data?.runes.size).toBe(10);
-    expect(data?.monsters.size).toBe(41);
-    expect(data?.maps.size).toBe(7);
+    expect(data?.monsters.size).toBe(55);
+    expect(data?.maps.size).toBe(10);
     expect(data?.monsters.get('mochi_strawberry')?.name).toBe('草莓大福麻糬');
     expect(data?.progression.starterClassId).toBe('recruit');
   });
@@ -168,7 +168,7 @@ describe('reference checks', () => {
     records(files, 'monsters.json').push(monster('m2', { variantOf: 'oops' }));
     records(files, 'monsters.json').push(monster('m3'));
     const { errors } = parseGameData(files);
-    expect(errors.some((e) => e.startsWith('maps.json: [7] bad_map.spawns:'))).toBe(true);
+    expect(errors.some((e) => e.startsWith('maps.json: [10] bad_map.spawns:'))).toBe(true);
     expect(errors.some((e) => e.includes('m2.variantOf:'))).toBe(true);
     expect(errors).toContain("monsters.json: m3.cardId -> unknown card 'm3_card' (monster 'm3')");
   });

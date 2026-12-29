@@ -1,5 +1,6 @@
 // POST /v1/mvp/challenge and GET /v1/mvp/current (GDD 6.5).
 import type { FastifyInstance } from 'fastify';
+import { mapGated } from '@rune/core';
 import type { AppContext } from '../context.js';
 import { route } from '../http.js';
 import { eventDto, isOpen } from '../services/mvp.js';
@@ -42,6 +43,7 @@ export function mvpRoutes(app: FastifyInstance, ctx: AppContext): void {
           ...(await eventDto(ctx.db, e)),
           canChallenge:
             mine === undefined &&
+            !mapGated(ctx.data, e.mapId) &&
             (!ctx.data.online.mvp.requireMapUnlocked || unlocked.includes(e.mapId)),
           myAttempt: mine === undefined ? null : MvpChallengeResponse.parse(mine.result),
         });
