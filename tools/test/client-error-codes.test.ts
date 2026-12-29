@@ -51,7 +51,9 @@ const PENDING_CLIENT_M11 = new Set<string>([]);
 
 // M12 marketplace codes: empty, the M12 client half (market page) covers them.
 const PENDING_CLIENT_M12 = new Set<string>([]);
-const PENDING = new Set([...PENDING_CLIENT_M11, ...PENDING_CLIENT_M12]);
+// M18 content gating (demo build): the client half adds the zh-TW message for it.
+const PENDING_CLIENT_M18 = new Set<string>(['CLASS_GATED']);
+const PENDING = new Set([...PENDING_CLIENT_M11, ...PENDING_CLIENT_M12, ...PENDING_CLIENT_M18]);
 
 describe('client error messages', () => {
   it('cover every server error code', () => {

@@ -276,14 +276,14 @@ describe('POST /v1/party/stats', () => {
 });
 
 describe('POST /v1/party/class-change', () => {
-  it('rejects a recruit below the unlock level and unknown / disabled / wrong classes', async () => {
+  it('rejects a recruit below the unlock level and unknown classes', async () => {
     const s = await guest(t);
     await settle(s);
     const chId = (await me(s)).party[0]?.id;
     const cases: [string, number, string][] = [
       ['blade_guard', 409, 'LEVEL_TOO_LOW'],
       ['no_such_class', 400, 'UNKNOWN_CLASS'],
-      ['cleric', 409, 'CLASS_DISABLED'],
+      ['cleric', 409, 'LEVEL_TOO_LOW'],
     ];
     for (const [classId, status, code] of cases) {
       const res = await call(t, s, 'POST', '/v1/party/class-change', {

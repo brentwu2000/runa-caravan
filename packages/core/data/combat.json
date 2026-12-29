@@ -156,6 +156,18 @@
     "respawnMaxMinutes": 180
   },
   "summonRewards": false,
+  "summons": {
+    "gear_turret": {
+      "name": "齒輪砲台",
+      "name_en": "Gear Turret",
+      "powerFromOwner": 1.0,
+      "hpFromOwner": 0.5,
+      "aps": 1.2,
+      "damageType": "physical",
+      "element": "none",
+      "ranged": true
+    }
+  },
   "monster": {
     "hp": {
       "coef": 25,

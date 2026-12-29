@@ -29,6 +29,7 @@ export const DISPLAY_FIELDS: Readonly<Record<string, readonly string[]>> = {
     'enabled',
     'weaponTypes',
     'offhandTypes',
+    'releaseGate',
   ],
   'skills.json': [
     'id',
@@ -186,6 +187,25 @@ export function exportConfigs(files: Readonly<Record<string, unknown>>): Record<
     id: 'techStats',
     labels: Object.entries(TECH_STAT_NAMES).map(([key, name]) => ({ key, name })),
   });
+  // M18 content gating: which class releaseGates the class-change menu shows as locked
+  const content = (
+    files['online.json'] as { content?: { demo: boolean; demoLockedGates: string[] } } | undefined
+  )?.content;
+  if (content !== undefined) {
+    ui.push({ id: 'content', lockedGates: content.demo ? [...content.demoLockedGates] : [] });
+  }
+  // party summon display names (combat.summons; power / hp shares stay on the server)
+  const summons = (
+    files['combat.json'] as
+      { summons?: Record<string, { name: string; name_en: string }> } | undefined
+  )?.summons;
+  if (summons !== undefined) {
+    out['summons.json'] = Object.entries(summons).map(([id, s]) => ({
+      id,
+      name: s.name,
+      name_en: s.name_en,
+    }));
+  }
   if (ui.length > 0) out['ui.json'] = ui;
   return out;
 }

@@ -73,6 +73,10 @@ export const BASE_STATS = [
   'critVsLowHp',
   'echoChance',
   'reactionEcho',
+  // M18 base classes: outgoing heals, poison per-stack damage, summon damage
+  'healPower',
+  'poisonDamage',
+  'summonDamage',
 ] as const;
 export const ECONOMY_STATS = [
   'goldFind',
@@ -315,6 +319,8 @@ const SummonAction = z.strictObject({
   do: z.literal('summon'),
   summonId: str,
   durationSec: nonNeg,
+  /** combat.summons only: multiplier on the summon's powerFromOwner (per skill level). */
+  power: numOrScaling.optional(),
   count: int.min(1).optional(),
 });
 
@@ -409,6 +415,8 @@ export const ClassDef = z.strictObject({
   weaponTypes: z.array(WeaponType),
   offhandTypes: z.array(WeaponType).optional(),
   role: str.optional(),
+  /** Content gate: locked while online.content.demo lists it in demoLockedGates. */
+  releaseGate: str.optional(),
 });
 export type ClassDef = z.infer<typeof ClassDef>;
 
@@ -762,6 +770,23 @@ export const CombatConfig = z.strictObject({
   }),
   mvp: z.strictObject({ respawnMinMinutes: num, respawnMaxMinutes: num }),
   summonRewards: z.boolean(),
+  /** Party summons scaled from their owner (summon actions may name these or a monster). */
+  summons: z
+    .record(
+      str,
+      z.strictObject({
+        name: str,
+        name_en: str,
+        /** Owner atk (or matk for magic) share, times 1 + owner summonDamage. */
+        powerFromOwner: nonNeg,
+        hpFromOwner: nonNeg,
+        aps: z.number().min(0.1).max(5),
+        damageType: DamageType,
+        element: Element,
+        ranged: z.boolean(),
+      }),
+    )
+    .default({}),
   monster: z.strictObject({
     hp: numbers,
     atk: numbers,
@@ -867,6 +892,11 @@ export type LootConfig = z.infer<typeof LootConfig>;
  * and guild boss (GDD 15.3) numbers.
  */
 export const OnlineConfig = z.strictObject({
+  /** Content gating (M18): the demo build sets demo true; classes whose releaseGate is in
+   *  demoLockedGates then refuse class changes (CLASS_GATED). Local dev keeps demo false. */
+  content: z
+    .strictObject({ demo: z.boolean(), demoLockedGates: z.array(str) })
+    .default({ demo: false, demoLockedGates: [] }),
   settle: z.strictObject({
     /** Offline dt cap; the excess is discarded. */
     maxOfflineHours: z.number().positive(),

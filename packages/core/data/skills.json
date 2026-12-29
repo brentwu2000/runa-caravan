@@ -565,5 +565,571 @@
       }
     ],
     "description": "對精英以上傷害 +3%/級"
+  },
+  {
+    "id": "mending_prayer",
+    "name": "癒合禱言",
+    "name_en": "Mending Prayer",
+    "classId": "cleric",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "party",
+    "element": "none",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "heal",
+          "percentMaxHp": {
+            "base": 0.18,
+            "perLevel": 0.015
+          },
+          "target": "party"
+        }
+      }
+    ],
+    "healThreshold": 0.6,
+    "cooldownSec": 5,
+    "mpCost": {
+      "base": 16,
+      "perLevel": 1.5
+    },
+    "runeSlots": 2,
+    "description": "隊友生命 < 60% 時施放，全隊回復最大生命 18%（+1.5%/級）"
+  },
+  {
+    "id": "blessing",
+    "name": "祝福",
+    "name_en": "Blessing",
+    "classId": "cleric",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "party",
+    "element": "none",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "def",
+            "op": "mul",
+            "value": {
+              "base": 0.15,
+              "perLevel": 0.015
+            }
+          },
+          "durationSec": 10,
+          "target": "party"
+        }
+      }
+    ],
+    "cooldownSec": 20,
+    "mpCost": {
+      "base": 18,
+      "perLevel": 2
+    },
+    "runeSlots": 2,
+    "description": "全隊防禦 +15%（+1.5%/級），10 秒"
+  },
+  {
+    "id": "sanctum_ring",
+    "name": "聖環",
+    "name_en": "Sanctum Ring",
+    "classId": "cleric",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "holy",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 1.4,
+      "perLevel": 0.1
+    },
+    "aoeRadius": 2,
+    "cooldownSec": 7,
+    "mpCost": {
+      "base": 14,
+      "perLevel": 1.5
+    },
+    "runeSlots": 2,
+    "description": "範圍聖屬性傷害"
+  },
+  {
+    "id": "holy_bolt",
+    "name": "聖光彈",
+    "name_en": "Holy Bolt",
+    "classId": "cleric",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "holy",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 1.8,
+      "perLevel": 0.14
+    },
+    "cooldownSec": 3,
+    "mpCost": {
+      "base": 9,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "單體聖屬性傷害"
+  },
+  {
+    "id": "devotion",
+    "name": "虔誠",
+    "name_en": "Devotion",
+    "classId": "cleric",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "healPower",
+        "op": "add",
+        "value": {
+          "base": 0.03,
+          "perLevel": 0.03
+        }
+      }
+    ],
+    "description": "治療量 +3%/級"
+  },
+  {
+    "id": "holy_affinity",
+    "name": "聖光親和",
+    "name_en": "Holy Affinity",
+    "classId": "cleric",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_holy",
+        "op": "add",
+        "value": {
+          "base": 0.03,
+          "perLevel": 0.03
+        }
+      }
+    ],
+    "description": "聖屬性傷害 +3%/級"
+  },
+  {
+    "id": "serene_mind",
+    "name": "寧靜",
+    "name_en": "Serene Mind",
+    "classId": "cleric",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "mpRegen",
+        "op": "mul",
+        "value": {
+          "base": 0.05,
+          "perLevel": 0.05
+        }
+      }
+    ],
+    "description": "MP 回復 +5%/級"
+  },
+  {
+    "id": "exorcism",
+    "name": "驅邪",
+    "name_en": "Exorcism",
+    "classId": "cleric",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "race": ["undead", "demon"]
+        },
+        "value": {
+          "base": 0.03,
+          "perLevel": 0.03
+        }
+      }
+    ],
+    "description": "對不死 / 惡魔傷害 +3%/級"
+  },
+  {
+    "id": "smoke_veil",
+    "name": "煙幕",
+    "name_en": "Smoke Veil",
+    "classId": "shadowstep",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "self",
+    "element": "none",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "flee",
+            "op": "add",
+            "value": {
+              "base": 30,
+              "perLevel": 2
+            }
+          },
+          "durationSec": 6,
+          "target": "self"
+        }
+      }
+    ],
+    "cooldownSec": 15,
+    "mpCost": {
+      "base": 12,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "自身閃避 +30（+2/級），6 秒"
+  },
+  {
+    "id": "shade_strike",
+    "name": "影襲",
+    "name_en": "Shade Strike",
+    "classId": "shadowstep",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "dark",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 2.0,
+      "perLevel": 0.15
+    },
+    "statusChance": 0.3,
+    "cooldownSec": 5,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "暗屬性重擊，詛咒機率 30%"
+  },
+  {
+    "id": "venom_edge",
+    "name": "淬毒刃",
+    "name_en": "Venom Edge",
+    "classId": "shadowstep",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "poison",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 0.6,
+      "perLevel": 0.05
+    },
+    "statusChance": 1.0,
+    "statusStacks": 2,
+    "cooldownSec": 4,
+    "mpCost": {
+      "base": 8,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "必定上 2 層毒"
+  },
+  {
+    "id": "twin_fang",
+    "name": "雙牙",
+    "name_en": "Twin Fang",
+    "classId": "shadowstep",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 1.0,
+      "perLevel": 0.08
+    },
+    "hits": 2,
+    "cooldownSec": 2,
+    "mpCost": {
+      "base": 6,
+      "perLevel": 0.5
+    },
+    "runeSlots": 2,
+    "description": "連擊 2 次"
+  },
+  {
+    "id": "keen_edge",
+    "name": "鋒銳",
+    "name_en": "Keen Edge",
+    "classId": "shadowstep",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critChance",
+        "op": "add",
+        "value": {
+          "base": 0.01,
+          "perLevel": 0.01
+        }
+      }
+    ],
+    "description": "暴擊 +1%/級"
+  },
+  {
+    "id": "shadow_dance",
+    "name": "影舞",
+    "name_en": "Shadow Dance",
+    "classId": "shadowstep",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": {
+          "base": 2,
+          "perLevel": 2
+        }
+      }
+    ],
+    "description": "閃避 +2/級"
+  },
+  {
+    "id": "toxin_lore",
+    "name": "毒理",
+    "name_en": "Toxin Lore",
+    "classId": "shadowstep",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "poisonDamage",
+        "op": "add",
+        "value": {
+          "base": 0.04,
+          "perLevel": 0.04
+        }
+      }
+    ],
+    "description": "中毒每層傷害 +4%/級"
+  },
+  {
+    "id": "execution",
+    "name": "處決",
+    "name_en": "Execution",
+    "classId": "shadowstep",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critDmg",
+        "op": "add",
+        "value": {
+          "base": 0.03,
+          "perLevel": 0.03
+        }
+      }
+    ],
+    "description": "暴擊傷害 +3%/級"
+  },
+  {
+    "id": "gear_turret",
+    "name": "齒輪砲台",
+    "name_en": "Gear Turret",
+    "classId": "artificer",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "self",
+    "element": "none",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "summon",
+          "summonId": "gear_turret",
+          "durationSec": 12,
+          "power": {
+            "base": 1.0,
+            "perLevel": 0.06
+          }
+        }
+      }
+    ],
+    "cooldownSec": 25,
+    "mpCost": {
+      "base": 20,
+      "perLevel": 2
+    },
+    "runeSlots": 2,
+    "description": "召喚齒輪砲台 12 秒，攻擊為自身 100%（+6%/級）"
+  },
+  {
+    "id": "spring_snare",
+    "name": "彈簧夾",
+    "name_en": "Spring Snare",
+    "classId": "artificer",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "earth",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 1.0,
+      "perLevel": 0.08
+    },
+    "statusChance": 1.0,
+    "cooldownSec": 10,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "地屬性傷害，必定束縛"
+  },
+  {
+    "id": "oil_bomb",
+    "name": "油彈",
+    "name_en": "Oil Bomb",
+    "classId": "artificer",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "fire",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 1.4,
+      "perLevel": 0.1
+    },
+    "aoeRadius": 2,
+    "statusChance": 0.3,
+    "cooldownSec": 7,
+    "mpCost": {
+      "base": 14,
+      "perLevel": 1.5
+    },
+    "runeSlots": 2,
+    "description": "範圍火屬性傷害，灼燒機率 30%"
+  },
+  {
+    "id": "bolt_volley",
+    "name": "弩機連射",
+    "name_en": "Bolt Volley",
+    "classId": "artificer",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 0.7,
+      "perLevel": 0.05
+    },
+    "hits": 3,
+    "cooldownSec": 3,
+    "mpCost": {
+      "base": 8,
+      "perLevel": 0.5
+    },
+    "runeSlots": 2,
+    "description": "連射 3 發"
+  },
+  {
+    "id": "tinkering",
+    "name": "機關精通",
+    "name_en": "Tinkering",
+    "classId": "artificer",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "summonDamage",
+        "op": "add",
+        "value": {
+          "base": 0.04,
+          "perLevel": 0.04
+        }
+      }
+    ],
+    "description": "召喚物傷害 +4%/級"
+  },
+  {
+    "id": "scavenger",
+    "name": "拾荒",
+    "name_en": "Scavenger",
+    "classId": "artificer",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "goldFind",
+        "value": {
+          "base": 0.02,
+          "perLevel": 0.02
+        }
+      }
+    ],
+    "description": "金幣尋找 +2%/級"
+  },
+  {
+    "id": "lucky_find",
+    "name": "好眼力",
+    "name_en": "Lucky Find",
+    "classId": "artificer",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "magicFind",
+        "value": {
+          "base": 0.015,
+          "perLevel": 0.015
+        }
+      }
+    ],
+    "description": "魔法尋找 +1.5%/級"
+  },
+  {
+    "id": "steady_aim",
+    "name": "穩定瞄準",
+    "name_en": "Steady Aim",
+    "classId": "artificer",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "hit",
+        "op": "add",
+        "value": {
+          "base": 3,
+          "perLevel": 3
+        }
+      }
+    ],
+    "description": "命中 +3/級"
   }
 ]

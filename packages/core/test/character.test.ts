@@ -139,7 +139,11 @@ describe('promotion (GDD 3.1)', () => {
     ch.level = 9;
     expect(promote(ch, data, 'blade_guard')).toBe('level_too_low');
     ch.level = 10;
-    expect(promote(ch, data, 'cleric')).toBe('class_disabled');
+    const closed = loadGameData((f) => {
+      const cls = f['classes.json'] as { id: string; enabled: boolean }[];
+      for (const c of cls) if (c.id === 'cleric') c.enabled = false;
+    });
+    expect(promote(ch, closed, 'cleric')).toBe('class_disabled');
     expect(promote(ch, data, 'no_such')).toBe('unknown_class');
     expect(promote(ch, data, 'recruit')).toBe('not_next_class');
     expect(promote(ch, data, 'blade_guard')).toBeNull();

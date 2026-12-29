@@ -193,7 +193,9 @@ export function checkReferences(
     err(path, `unknown ${what} '${id}' ${who}`);
     return false;
   };
-  /** Walks effects at any depth: summonId -> monster, modifySkill.skillId -> skill. */
+  /** combat.summons ids: party summons a summon action may name instead of a monster. */
+  const summonIds = new Set(Object.keys(configs.combat?.summons ?? {}));
+  /** Walks effects at any depth: summonId -> monster / summon, modifySkill.skillId -> skill. */
   const effectRefs = (value: unknown, path: string, who: string): void => {
     if (Array.isArray(value)) {
       value.forEach((v, i) => effectRefs(v, `${path}[${i}]`, who));
@@ -201,7 +203,8 @@ export function checkReferences(
     }
     if (!isObject(value)) return;
     if (typeof value['summonId'] === 'string') {
-      ref(tables.monsters, value['summonId'], 'monster', `${path}.summonId`, who);
+      const sid = value['summonId'];
+      if (!summonIds.has(sid)) ref(tables.monsters, sid, 'monster', `${path}.summonId`, who);
     }
     if (value['kind'] === 'modifySkill') {
       if (typeof value['skillId'] === 'string') {

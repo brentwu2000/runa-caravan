@@ -58,7 +58,8 @@ export type CombatEventType =
   | 'wipe'
   | 'stuck'
   | 'level_up'
-  | 'loot_roll';
+  | 'loot_roll'
+  | 'summon';
 export type EventValue = string | number | boolean;
 export interface CombatEvent {
   readonly type: CombatEventType;
@@ -588,6 +589,47 @@ export class Combat {
     m.nextAction = 1 / Math.max(0.1, m.stat('aps'));
     this.monsters.push(m);
     return m;
+  }
+
+  /**
+   * A combat.summons unit for a party owner (M18 gear_turret): power and hp are shares of the
+   * owner's, power × scale × (1 + owner summonDamage); hit / crit copy the owner. Monsters
+   * never target it; it never counts as a death; monsters it kills reward the party as usual.
+   */
+  partySummon(owner: Combatant, id: string, durationSec: number, scale = 1): Combatant | null {
+    const def = this.cfg.summons[id];
+    if (def === undefined) return null;
+    const s = new Combatant();
+    s.uid = this.nextUid();
+    s.side = 'party';
+    s.recordId = id;
+    s.isSummon = true;
+    s.ownerUid = owner.uid;
+    s.expireAt = this.time + durationSec;
+    s.damageType = def.damageType;
+    s.element = def.element;
+    s.ranged = def.ranged;
+    s.row = 'back';
+    s.level = owner.level;
+    const power =
+      this.power(owner, def.damageType) *
+      def.powerFromOwner *
+      scale *
+      Math.max(0, 1 + owner.stat('summonDamage'));
+    s.stats = {
+      maxHp: Math.max(1, owner.maxHp() * def.hpFromOwner),
+      [def.damageType === 'magic' ? 'matk' : 'atk']: power,
+      aps: def.aps,
+      hit: owner.stat('hit'),
+      critChance: owner.stat('critChance'),
+      critDmg: owner.stat('critDmg'),
+    };
+    s.hp = s.maxHp();
+    s.x = def.ranged ? owner.x : this.frontX;
+    s.nextAction = 0;
+    this.allies.push(s);
+    this.emit('summon', { src: owner.uid, uid: s.uid, id });
+    return s;
   }
 
   /** Sum of an economy stat over the party (goldFind, magicFind, ...). */
@@ -1127,7 +1169,10 @@ export class Combat {
     cur.remaining = Math.max(cur.remaining, dur);
     cur.value = Math.max(cur.value, value);
     if (src !== null) {
-      cur.power = Math.max(cur.power, this.power(src, dtype !== '' ? dtype : src.damageType));
+      let power = this.power(src, dtype !== '' ? dtype : src.damageType);
+      // poisonDamage (M18 toxin_lore): the applier's per-stack poison damage
+      if (sid === 'poison') power *= Math.max(0, 1 + src.stat('poisonDamage'));
+      cur.power = Math.max(cur.power, power);
     }
     let n = cur.stacks + Math.max(1, stacks);
     switch (sid) {
@@ -1383,7 +1428,8 @@ export class Combat {
         break;
       }
       case 'heal': {
-        const pct = valueAt(a.percentMaxHp, level);
+        // healPower (M18 devotion): the healer's outgoing heals; healTaken still applies
+        const pct = valueAt(a.percentMaxHp, level) * Math.max(0, 1 + owner.stat('healPower'));
         if (a.target === 'party') {
           for (const al of this.alliesOf(owner)) this.heal(al, al.maxHp() * pct);
         } else {
@@ -1392,6 +1438,13 @@ export class Combat {
         break;
       }
       case 'summon': {
+        if (owner.side === 'party' && a.summonId in this.cfg.summons) {
+          const scale = a.power === undefined ? 1 : valueAt(a.power, level);
+          for (let i = 0; i < (a.count ?? 1); i++) {
+            this.partySummon(owner, a.summonId, a.durationSec, scale);
+          }
+          break;
+        }
         if (!this.data.monsters.has(a.summonId)) return;
         const count = a.count ?? 1;
         for (let i = 0; i < count; i++) {

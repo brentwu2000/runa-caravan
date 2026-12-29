@@ -95,6 +95,20 @@ describe('export-client-data', () => {
           { key: 'mdef', name: '魔防' },
         ],
       },
+      // M18: local dev data (online.content.demo false) locks no class release gate
+      { id: 'content', lockedGates: [] },
+    ]);
+  });
+
+  it('exports the new classes with their release gate and summon names only', () => {
+    const classes = out['classes.json'] as { id: string; releaseGate?: string }[];
+    for (const id of ['cleric', 'shadowstep', 'artificer']) {
+      expect(classes.find((c) => c.id === id)?.releaseGate).toBe('post_demo');
+    }
+    expect(classes.find((c) => c.id === 'blade_guard')?.releaseGate).toBeUndefined();
+    expect((out['skills.json'] as unknown[]).length).toBe(48);
+    expect(out['summons.json']).toEqual([
+      { id: 'gear_turret', name: '齒輪砲台', name_en: 'Gear Turret' },
     ]);
   });
 

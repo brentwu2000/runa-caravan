@@ -79,7 +79,7 @@ export async function boostParty(
   t: TestApp,
   accountId: string,
   level: number,
-  classes: readonly string[] = ['blade_guard', 'arcanist', 'cleric'],
+  classes: readonly string[] = ['blade_guard', 'arcanist', 'recruit'],
 ): Promise<void> {
   const data = t.game.data;
   await withPlayerLocked(t.db, accountId, async (tx, p) => {

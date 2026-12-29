@@ -44,10 +44,13 @@ export async function createTestApp(
     logger?: { level: string; stream?: { write(msg: string): void } };
     /** Run the app on a DevClock over the test clock (POST /v1/admin/dev/clock). */
     devClock?: boolean;
+    /** Game data other than the shared real data (e.g. the demo content flag on). */
+    game?: LoadedGameData;
   } = {},
 ): Promise<TestApp> {
   const env = testEnv();
   game ??= loadGameData();
+  const gameData = opts.game ?? game;
   const db = createPrisma(env.databaseUrl, 30);
   const redis = new Redis(env.redisUrl);
   const clock: Clock = opts.clock ?? {
@@ -62,7 +65,7 @@ export async function createTestApp(
     jwtSecret: JWT_SECRET,
     db,
     redis,
-    game,
+    game: gameData,
     now: devClock?.now ?? (() => clock.t),
     ...(devClock === undefined ? {} : { devClock }),
     rateLimitPrefix: `rl-${randomUUID()}`,
@@ -77,7 +80,7 @@ export async function createTestApp(
     app,
     db,
     redis,
-    game,
+    game: gameData,
     clock,
     async close() {
       await app.close();

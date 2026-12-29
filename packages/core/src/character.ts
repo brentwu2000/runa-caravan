@@ -43,6 +43,7 @@ export type CharacterError =
   | 'not_enough_points'
   | 'unknown_class'
   | 'class_disabled'
+  | 'class_gated'
   | 'not_next_class'
   | 'level_too_low'
   | 'unknown_skill'
@@ -192,10 +193,21 @@ export function classChain(ch: Character, data: GameData): string[] {
   return out;
 }
 
+/**
+ * Whether a class is locked by content gating (M18): online.content.demo is on and the
+ * class's releaseGate is one of demoLockedGates. Unknown classes are not gated.
+ */
+export function classGated(data: GameData, classId: string): boolean {
+  const gate = data.classes.get(classId)?.releaseGate;
+  const content = data.online.content;
+  return content.demo && gate !== undefined && content.demoLockedGates.includes(gate);
+}
+
 export function canPromote(ch: Character, data: GameData, targetId: string): CharacterError | null {
   const target = data.classes.get(targetId);
   if (target === undefined) return 'unknown_class';
   if (!target.enabled) return 'class_disabled';
+  if (classGated(data, targetId)) return 'class_gated';
   if (target.parentId !== ch.classId) return 'not_next_class';
   if (ch.level < target.unlockLevel) return 'level_too_low';
   return null;

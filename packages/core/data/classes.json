@@ -96,7 +96,7 @@
     "id": "cleric",
     "name": "聖職者",
     "name_en": "Cleric",
-    "enabled": false,
+    "enabled": true,
     "tier": "base",
     "unlockLevel": 10,
     "hpMod": 1.0,
@@ -113,16 +113,17 @@
     "weaponTypes": ["staff"],
     "role": "補師 / 混合",
     "offhandTypes": ["orb"],
-    "parentId": "recruit"
+    "parentId": "recruit",
+    "releaseGate": "post_demo"
   },
   {
     "id": "shadowstep",
     "name": "影行者",
     "name_en": "Shadowstep",
-    "enabled": false,
+    "enabled": true,
     "tier": "base",
     "unlockLevel": 10,
-    "hpMod": 0.9,
+    "hpMod": 1.15,
     "mpMod": 0.9,
     "baseAps": 1.4,
     "primaryStats": ["agi", "luk"],
@@ -135,18 +136,19 @@
     },
     "weaponTypes": ["sword"],
     "role": "刺殺 / 持續傷害",
-    "parentId": "recruit"
+    "parentId": "recruit",
+    "releaseGate": "post_demo"
   },
   {
     "id": "artificer",
     "name": "機關師",
     "name_en": "Artificer",
-    "enabled": false,
+    "enabled": true,
     "tier": "base",
     "unlockLevel": 10,
     "hpMod": 1.1,
     "mpMod": 1.0,
-    "baseAps": 0.9,
+    "baseAps": 1.0,
     "primaryStats": ["dex", "luk"],
     "damageType": "physical",
     "row": "back",
@@ -158,6 +160,7 @@
     "weaponTypes": ["bow"],
     "role": "召喚 / 經濟",
     "offhandTypes": ["quiver"],
-    "parentId": "recruit"
+    "parentId": "recruit",
+    "releaseGate": "post_demo"
   }
 ]

@@ -264,3 +264,14 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-28 | 縮圖時寬度 ≤ 4 px 的細線方塊覆蓋率門檻降為 0.2；去影子只刪寬而扁的黑色群塊 | 藤蔓等細線消失、細腳可能被誤刪 |
 | 2026-12-28 | 旅團日誌也改為被動視窗（`WindowTracker.make_passive`）；被動視窗的焦點只有在玩家於視窗內按過鍵或滑鼠後才算 ACTIVE，失焦即重置 | 啟動時 OS 會自動把焦點交給新視窗，日誌與引導卡因此整段卡在 30 FPS（CPU 6–7%） |
 | 2026-12-28 | 日誌開著不自動關閉 | 實測（回訪帳號、閒置 120 s、兩輪）日誌開著比開機後關掉多 CPU 約 0.4 個百分點（獨立驗證在另一帳號量到約 1.3，macOS 背景負載下數字浮動，以 Windows 實測為準）；繪製次數相同，多出的是第二個視窗每次跟著主畫面重繪與呈現；離線摘要是玩家該看的內容，不值得為此自動收起 |
+| 2026-12-29 | M18 新職業以資料旗標控管：`classes.json` 三職業 `enabled: true` 並加 `releaseGate: "post_demo"`；`online.json` 新增 `content: { demo, demoLockedGates: ["post_demo"] }`，本機開發 `demo: false`（全開），試玩版建置改成 `demo: true`；core `classGated()` 讓 `canPromote` 回 `class_gated`，伺服器回 409 `CLASS_GATED`；客戶端資料匯出 `releaseGate` 與 ui `content.lockedGates` | 試玩版維持原 3 職業範圍，正式版只改一個旗標；決定由協調者事先做出 |
+| 2026-12-29 | M18 三職業技能採 post-demo-content 草案名稱與機制，數值以 sim 調整（最終值見 docs/balance/m18-classes.md 與 GDD 4.3） | GDD 4.3 原本只有 3 職業 |
+| 2026-12-29 | 武器類型沿用 classes.json：cleric staff + orb、shadowstep sword、artificer bow + quiver；不新增 dagger / hammer 底材；起始武器 staff_1 / sword_1 / bow_1；`tools/sim_gear.json` 的預設與職業無關（只給武器攻擊與防具），新職業不需另加預設 | 草案預設 #3；不動 items.json |
+| 2026-12-29 | 雙前排仇恨沿用既有規則：`frontShare 0.7` 由所有前排平分、後排平分其餘 30%（combat.monsterTarget 早已依人數平分），只補測試 | 草案預設 #4；不改程式 |
+| 2026-12-29 | 隊伍可重複職業，不加限制 | 草案預設 #5，最簡單 |
+| 2026-12-29 | DSL 新增 3 個 stat key：`healPower`（施放者的治療量加成，乘在 heal action 上，目標的 healTaken / 詛咒仍照算）、`poisonDamage`（施毒者每層毒傷，套用時乘進毒的 power）、`summonDamage`（召喚物攻擊加成）；公式結構不變 | 虔誠、毒理、機關精通需要；草案觸及點 #2 |
+| 2026-12-29 | 召喚物 `gear_turret` 定義放在 `combat.json` 的 `summons`（不放 monsters.json，避免進圖鑑 / 魂卡 / 掉落外鍵）：攻擊 = 召喚者 atk × powerFromOwner(1.0) × 技能等級倍率(1.0 +0.06/級) × (1 + summonDamage)，生命 = 召喚者生命 × 0.5，命中 / 暴擊沿用召喚者；summon action 新增可選 `power`（只對 combat.summons 生效）；summonId 外鍵可指向 monsters 或 combat.summons | 草案預設 #8：以召喚者 atk 倍率計 |
+| 2026-12-29 | 「砲台不計擊殺獎勵」解讀為：砲台本身被打倒 / 到期不算死亡、不給任何獎勵、不算 summonKills；砲台打倒的怪物照常給隊伍獎勵（算在召喚者的傷害）。`summonRewards: false` 原本就只管「被召喚出來的怪物」 | 若砲台擊殺不給獎勵，機關師會直接拖慢經驗，違背 ±20% 驗收 |
+| 2026-12-29 | 新增戰鬥事件 `summon`（src、uid、id），供之後客戶端砲台演出使用 | 純演出資料 |
+| 2026-12-29 | 平衡調整（相對草案）：holy_bolt 1.8(+0.14)、sanctum_ring 1.4(+0.10) 7s、mending_prayer 18%(+1.5%) 5s、shade_strike 2.0(+0.15)、twin_fang 1.0(+0.08)×2、bolt_volley 0.7(+0.05)×3、oil_bomb 1.4(+0.10) 7s；shadowstep hpMod 0.9→1.15、artificer baseAps 0.9→1.0；砲台 powerFromOwner 1.0、aps 1.2 | 草案數值下 shadowstep,cleric,artificer 打不過 great_mochi（20/20 團滅）、Lv15→30 5.05 h；調整後 4 組新隊伍全部達 GDD 14，經驗差距 ≤ 15% |
+| 2026-12-29 | 測試輔助 `boostParty` 預設職業由 `['blade_guard','arcanist','cleric']` 改為 `['blade_guard','arcanist','recruit']` | 原本 cleric 未開放、實際留在 recruit；保持既有測試行為不變 |

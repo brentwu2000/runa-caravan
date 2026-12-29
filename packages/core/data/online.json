@@ -1,4 +1,8 @@
 {
+  "content": {
+    "demo": false,
+    "demoLockedGates": ["post_demo"]
+  },
   "settle": {
     "maxOfflineHours": 12,
     "minIntervalSec": 10,
@@ -261,6 +265,27 @@
         }
       ],
       "ranger": [
+        {
+          "baseId": "bow_1",
+          "rarity": "common",
+          "ilvl": 1
+        }
+      ],
+      "cleric": [
+        {
+          "baseId": "staff_1",
+          "rarity": "common",
+          "ilvl": 1
+        }
+      ],
+      "shadowstep": [
+        {
+          "baseId": "sword_1",
+          "rarity": "common",
+          "ilvl": 1
+        }
+      ],
+      "artificer": [
         {
           "baseId": "bow_1",
           "rarity": "common",

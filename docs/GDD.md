@@ -173,6 +173,48 @@ type Skill = {
 | gale_step | 疾風步 | 被動 | | | | 閃避 +2/級 |
 | hunter_instinct | 獵人本能 | 被動 | | | | 對精英以上傷害 +3%/級 |
 
+**聖職者 cleric**（M18，`releaseGate: post_demo`）
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| mending_prayer | 癒合禱言 | 主動 | party | — | — | 5s | 隊友生命 < 60% 才放；全隊回復最大生命 18%（+1.5%/級） |
+| blessing | 祝福 | 主動 | party | — | — | 20s | 全隊防禦 +15%（+1.5%/級），10 秒 |
+| sanctum_ring | 聖環 | 主動 | aoe r=2 | holy | 1.4 (+0.10) | 7s | |
+| holy_bolt | 聖光彈 | 主動 | single | holy | 1.8 (+0.14) | 3s | |
+| devotion | 虔誠 | 被動 | | | | | 治療量 +3%/級（healPower） |
+| holy_affinity | 聖光親和 | 被動 | | | | | 聖屬性傷害 +3%/級 |
+| serene_mind | 寧靜 | 被動 | | | | | MP 回復 +5%/級 |
+| exorcism | 驅邪 | 被動 | | | | | 對 undead / demon 傷害 +3%/級 |
+
+**影行者 shadowstep**（M18，前排，`releaseGate: post_demo`）
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| smoke_veil | 煙幕 | 主動 | self | — | — | 15s | 自身閃避 +30（+2/級），6 秒 |
+| shade_strike | 影襲 | 主動 | single | dark | 2.0 (+0.15) | 5s | 詛咒機率 30% |
+| venom_edge | 淬毒刃 | 主動 | single | poison | 0.6 (+0.05) | 4s | 必定上 2 層毒 |
+| twin_fang | 雙牙 | 主動 | single, 2 hits | — | 1.0 (+0.08) ×2 | 2s | |
+| keen_edge | 鋒銳 | 被動 | | | | | 暴擊 +1%/級 |
+| shadow_dance | 影舞 | 被動 | | | | | 閃避 +2/級 |
+| toxin_lore | 毒理 | 被動 | | | | | 中毒每層傷害 +4%/級（poisonDamage） |
+| execution | 處決 | 被動 | | | | | 暴擊傷害 +3%/級 |
+
+**機關師 artificer**（M18，`releaseGate: post_demo`）
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| gear_turret | 齒輪砲台 | 主動 | self | — | — | 25s | 召喚砲台 12 秒：攻擊 = 自身 atk ×100%（+6%/級）×(1+召喚物傷害)，攻速 1.2，遠程；怪物不會以它為目標 |
+| spring_snare | 彈簧夾 | 主動 | single | earth | 1.0 (+0.08) | 10s | 必定束縛 |
+| oil_bomb | 油彈 | 主動 | aoe r=2 | fire | 1.4 (+0.10) | 7s | 灼燒機率 30% |
+| bolt_volley | 弩機連射 | 主動 | single, 3 hits | — | 0.7 (+0.05) ×3 | 3s | |
+| tinkering | 機關精通 | 被動 | | | | | 召喚物傷害 +4%/級（summonDamage） |
+| scavenger | 拾荒 | 被動 | | | | | 金幣尋找 +2%/級 |
+| lucky_find | 好眼力 | 被動 | | | | | 魔法尋找 +1.5%/級 |
+| steady_aim | 穩定瞄準 | 被動 | | | | | 命中 +3/級 |
+
+職業數值（classes.json）：cleric hpMod 1.0 / baseAps 0.8；shadowstep hpMod 1.15 / baseAps 1.4；artificer hpMod 1.1 / baseAps 1.0。
+試玩版建置把 `online.json` 的 `content.demo` 設為 true，這三個職業便無法轉職（`CLASS_GATED`）。平衡結果見 `docs/balance/m18-classes.md`。
+
 ### 4.4 技能符文 [MVP 做 10 種]
 
 每個主動技能 2 個符文孔。符文從精英與 MVP 掉落，可隨時拆裝不損毀。

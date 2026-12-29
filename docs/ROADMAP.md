@@ -221,3 +221,41 @@
 ## 之後（不在試玩版範圍）
 
 剩下 3 個基礎職業與全部進階職業、區域 3–8、轉生、寵物、營地、賽季、難度分級、神話與遠古稀有度、Steam 成就與雲端相關整合、正式營運的客服與管理後台。
+
+---
+
+## M18 三個基礎職業：聖職者、影行者、機關師（草案，見 docs/plans/post-demo-content.md）
+
+- [x] core：`skills.json` 補 cleric / shadowstep / artificer 各 8 招（4 主動 + 4 被動，名稱原創），`classes.json` 三職業 `enabled: true`
+- [x] core：`online.account.classStarterItems` 補三職業起始武器；`combat.json` 新增召喚物 `gear_turret`；DSL 缺的 stat key 補進 schema（記 DECISIONS.md）
+- [x] core 測試：每招施放與效果、治療只在隊友生命 < 60% 施放、召喚物不計擊殺獎勵、雙前排平分 `frontShare`
+- [x] server：三職業轉職、起始武器、一鍵比較的整合測試
+- [ ] client：重匯客戶端資料；轉職選單與技能樹顯示 6 職業（1280×720 放得下）；技能圖示與聖光 / 毒 / 砲台演出
+- [x] `tools/sim_gear.json` 補新職業白裝預設；GDD 4.3 補三職業技能表
+
+**驗收**
+- [x] sim 4 組新隊伍（`blade_guard,cleric,ranger`、`shadowstep,arcanist,ranger`、`blade_guard,arcanist,artificer`、`shadowstep,cleric,artificer`）20 種子中位數皆達 GDD 14：Lv 1→15 45–90 分、Lv 15→30 3–5 小時、wheatfield_1 每小時 600–1000 殺、死亡 < 3 / 小時、great_mochi 60–120 秒
+- [x] 每組每小時經驗與原隊伍差距 ±20% 內；含 artificer 的隊伍每小時金幣不超過基準 +25%
+- [x] 原隊伍 `blade_guard,arcanist,ranger` 的 GDD 14 指標不退步；單次效率計算 < 50 ms
+- [ ] 從新帳號只用面板把三名隊員各轉成新職業並掛機；截圖 `M18-*.png`
+- [ ] `pnpm check` 全通過（含 ip-check）
+
+---
+
+## M19 區域 3 赤砂荒原（草案，見 docs/plans/post-demo-content.md）
+
+- [ ] core：`maps.json` 新增 redsand_1 / redsand_2 / redsand_nest（Lv 30–45，unlockAfter 接 mossgrove_hollow）
+- [ ] core：`monsters.json` 新增 14 隻（11 一般、2 精英、Boss `sandpit_wormmother`）並補 sand_whale_saha 能力；名稱依 GDD 1 命名規則原創
+- [ ] core：`cards.json` 補新怪魂卡；`regions.json` redsand 加 `cardPage` 並 `mvp: true`；`legendaries.json` +3（redsand 全區、Boss、MVP 來源）
+- [ ] core：`items.json` 各類底材補 ilvl 35 / 40 / 45；`affixes.json` 補 minIlvl 30 / 40 tier
+- [ ] server：第 3 隻 MVP 排程與挑戰、排行榜新增一榜、redsand_1 解鎖條件的整合測試
+- [ ] client：地圖選擇、魂卡冊頁籤、MVP 倒數顯示區域 3；`tools/art-map.json` 補 14 隻怪物與地圖背景（CC0 來源記 CREDITS.md，無素材用程式繪製）
+- [ ] GDD 6.3 / 7.3 / 14 補區域 3 怪物、地圖與平衡目標；決定記 DECISIONS.md
+
+**驗收**
+- [ ] sim 20 種子中位數：Lv 30→45 7–11 小時；sand_whale_saha（Lv 45 隊伍、掉落裝）60–120 秒；區域 3 同等級地圖死亡 < 3 / 小時
+- [ ] 進區後第一件傳說 2–6 小時（含保底）、第一張魂卡 1–4 小時
+- [ ] 8 小時離線結算期望收穫與逐 tick sim 差距 < 15%；8 小時金幣收入記到 DECISIONS.md
+- [ ] 兩個帳號同時在線收到 sand_whale_saha 出現並各自挑戰
+- [ ] 截圖 `M19-*.png`（三張地圖、MVP 演出、魂卡冊頁），無破圖與文字超框
+- [ ] `pnpm check` 全通過（含 ip-check）

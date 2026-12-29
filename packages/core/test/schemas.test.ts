@@ -86,7 +86,7 @@ describe('real data', () => {
     expect(errors).toEqual([]);
     expect(data).not.toBeNull();
     expect(data?.classes.size).toBe(7);
-    expect(data?.skills.size).toBe(24);
+    expect(data?.skills.size).toBe(48);
     expect(data?.runes.size).toBe(10);
     expect(data?.monsters.size).toBe(41);
     expect(data?.maps.size).toBe(7);
