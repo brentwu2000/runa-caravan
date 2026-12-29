@@ -59,7 +59,9 @@ export type CombatEventType =
   | 'stuck'
   | 'level_up'
   | 'loot_roll'
-  | 'summon';
+  | 'summon'
+  /** A trigger with a display `fx` fired (src, id, fx, durationSec). */
+  | 'ability';
 export type EventValue = string | number | boolean;
 export interface CombatEvent {
   readonly type: CombatEventType;
@@ -1340,6 +1342,19 @@ export class Combat {
     if (!this.rng.chance(valueAt(e.chance, level))) return;
     if (e.cooldownSec !== undefined) owner.triggerCd.set(key, e.cooldownSec);
     this.doAction(owner, e.action, level, ctx);
+    this.emitFx(owner, e);
+  }
+
+  /** Display cue of a trigger that fired (no rng, no state: script `ability`). */
+  private emitFx(owner: Combatant, e: TriggerEffect): void {
+    if (e.fx === undefined) return;
+    const a = e.action as { durationSec?: number };
+    this.emit('ability', {
+      src: owner.uid,
+      id: owner.recordId,
+      fx: e.fx,
+      durationSec: a.durationSec ?? 0,
+    });
   }
 
   /**
@@ -1366,6 +1381,7 @@ export class Combat {
         if (this.rng.chance(valueAt(e.chance, entry.level))) {
           if (e.cooldownSec !== undefined) c.triggerCd.set(cdKey, e.cooldownSec);
           this.doAction(c, e.action, entry.level, { target: null });
+          this.emitFx(c, e);
         }
       }
     }

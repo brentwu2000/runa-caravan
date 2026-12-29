@@ -6,7 +6,9 @@
 //
 //   pnpm --filter @rune/server dev:grant -- --account=<uuid> [--backdate-hours=12]
 //     [--item=<baseId>:<rarity>:<ilvl>]... [--card=<cardId>:<n>]... [--rune=<id>:<n>]...
-//     [--material=<key>:<n>]... [--gold=<n>]
+//     [--material=<key>:<n>]... [--gold=<n>] [--level=<n>]
+//   (--level raises every party member to Lv n with 0 xp; the points are left unspent for
+//   the panel's auto stats / auto skills, and the next settle opens the maps of that level)
 //   pnpm --filter @rune/server dev:grant -- --account=<uuid> --close-mvp=<eventId>
 //
 // --close-mvp ends an open MVP window now (closes_at = now, nothing else): the scheduler's
@@ -53,6 +55,7 @@ const items = many('item').map(([baseId, rarity, ilvl]) => ({
   ilvl: Number(ilvl ?? '1'),
 }));
 const backdateHours = Number(one('backdate-hours') ?? '0');
+const level = Number(one('level') ?? '0');
 const now = Date.now();
 
 const closeMvp = one('close-mvp');
@@ -94,6 +97,13 @@ try {
       for (const [k, n] of Object.entries(more)) out[k] = (out[k] ?? 0) + n;
       return out;
     };
+    if (level > 0) {
+      const max = game.data.progression.levelCap;
+      await tx.character.updateMany({
+        where: { playerId: accountId, level: { lt: level } },
+        data: { level: Math.min(level, max), xp: 0 },
+      });
+    }
     const goldDelta = BigInt(Number(one('gold') ?? '0'));
     await recordGold(tx, now, accountId, 'dev_grant', goldDelta);
     await tx.player.update({

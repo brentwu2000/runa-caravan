@@ -249,7 +249,7 @@
 - [x] core：`cards.json` 補新怪魂卡；`regions.json` redsand 加 `cardPage` 並 `mvp: true`；`legendaries.json` +3（redsand 全區、Boss、MVP 來源）
 - [x] core：`items.json` 各類底材補 ilvl 35 / 40 / 45；`affixes.json` 補 minIlvl 30 / 40 tier
 - [x] server：第 3 隻 MVP 排程與挑戰、排行榜新增一榜、redsand_1 解鎖條件的整合測試
-- [ ] client：地圖選擇、魂卡冊頁籤、MVP 倒數顯示區域 3；`tools/art-map.json` 補 14 隻怪物與地圖背景（CC0 來源記 CREDITS.md，無素材用程式繪製）
+- [x] client：地圖選擇、魂卡冊頁籤、MVP 倒數顯示區域 3；`tools/art-map.json` 補 14 隻怪物與地圖背景（CC0 來源記 CREDITS.md，無素材用程式繪製）
 - [x] GDD 6.3 / 7.3 / 14 補區域 3 怪物、地圖與平衡目標；決定記 DECISIONS.md
 
 **驗收**
@@ -257,5 +257,5 @@
 - [x] 進區後第一件傳說 2–6 小時（含保底）、第一張魂卡 1–4 小時
 - [x] 8 小時離線結算期望收穫與逐 tick sim 差距 < 15%；8 小時金幣收入記到 DECISIONS.md
 - [x] 兩個帳號同時在線收到 sand_whale_saha 出現並各自挑戰
-- [ ] 截圖 `M19-*.png`（三張地圖、MVP 演出、魂卡冊頁），無破圖與文字超框
-- [ ] `pnpm check` 全通過（含 ip-check）
+- [x] 截圖 `M19-*.png`（三張地圖、MVP 演出、魂卡冊頁），無破圖與文字超框
+- [x] `pnpm check` 全通過（含 ip-check）

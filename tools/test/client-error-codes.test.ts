@@ -53,8 +53,7 @@ const PENDING_CLIENT_M11 = new Set<string>([]);
 const PENDING_CLIENT_M12 = new Set<string>([]);
 // M18 content gating: empty, the M18 client half covers CLASS_GATED.
 const PENDING_CLIENT_M18 = new Set<string>([]);
-// M19 content gating of region 3: the M19 client step adds MAP_GATED.
-const PENDING_CLIENT_M19 = new Set<string>(['MAP_GATED']);
+const PENDING_CLIENT_M19 = new Set<string>([]);
 const PENDING = new Set([
   ...PENDING_CLIENT_M11,
   ...PENDING_CLIENT_M12,

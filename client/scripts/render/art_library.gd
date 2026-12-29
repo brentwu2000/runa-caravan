@@ -53,12 +53,14 @@ func body_width(id: String) -> int:
 	return Js.i(e, "bodyW", frame_size(id).x)
 
 
-## Bag / equipment icon of an item: by weapon or offhand type first, then by slot
-## (`icon/item_<type>` / `icon/item_<slot>` in the manifest); null when there is none.
+## Bag / equipment icon of an item: a legendary's own picture first, then by weapon or
+## offhand type, then by slot (`icon/legendary_<id>`, `icon/item_<type>`, `icon/item_<slot>`
+## in the manifest); null when there is none.
 func item_icon(item: Dictionary, names: ClientData) -> Texture2D:
 	var base: Dictionary = names.record("items", Js.s(item, "baseId")) if names != null else {}
 	var slot: String = Js.s(item, "slot", Js.s(base, "slot"))
-	for key: String in ["icon/item_" + Js.s(base, "weaponType"), "icon/item_" + slot]:
+	var leg: String = Js.s(item, "legendaryId")
+	for key: String in ["icon/legendary_" + leg, "icon/item_" + Js.s(base, "weaponType"), "icon/item_" + slot]:
 		if not key.ends_with("_") and has(key):
 			return texture(key)
 	return null
@@ -150,6 +152,12 @@ func card_icon(monster_key: String, mvp: bool) -> Texture2D:
 	var src: Rect2i = Rect2i(used.position.x + (used.size.x - CARD_WINDOW.size.x) / 2, used.position.y - 1, CARD_WINDOW.size.x, CARD_WINDOW.size.y)
 	if used.size.y < CARD_WINDOW.size.y:
 		src.position.y = used.position.y - (CARD_WINDOW.size.y - used.size.y) / 2
+	# a wide figure whose face is not at the top centre names its portrait centre
+	var at: Array = Js.arr(entry(monster_key), "cardAt")
+	if at.size() == 2:
+		var ax: float = type_convert(at[0], TYPE_FLOAT)
+		var ay: float = type_convert(at[1], TYPE_FLOAT)
+		src.position = Vector2i(roundi(ax) - CARD_WINDOW.size.x / 2, roundi(ay) - CARD_WINDOW.size.y / 2)
 	var clip: Rect2i = src.intersection(Rect2i(Vector2i.ZERO, fs))
 	if clip.size.x > 0 and clip.size.y > 0:
 		card.blend_rect(fig, clip, CARD_WINDOW.position + clip.position - src.position)

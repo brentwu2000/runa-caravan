@@ -5,6 +5,9 @@ extends PanelTab
 ## (fallback / canClear / stuckReason, GDD 5.5), and the MVP auto-go toggle (GDD 6.5,
 ## stored by the server via POST /idle/mvp-auto; the event itself is on the MVP page).
 
+## A region the demo build has not opened (the class dialog's lock colour).
+const GATED_COLOR: Color = Color("e0804a")
+
 var rows_box: VBoxContainer
 var hint_box: VBoxContainer
 var mvp_toggle: CheckButton
@@ -45,6 +48,7 @@ func refresh() -> void:
 	for mp: Dictionary in names.rows("maps"):
 		var id: String = Js.s(mp, "id")
 		var unlocked: bool = m.unlocked_maps.has(id)
+		var gated: bool = PanelModel.map_gated(id, names)
 		var current: bool = id == m.map_id
 		var row: PanelContainer = PanelContainer.new()
 		row.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BUTTON_HOVER if current else UiTheme.PANEL, UiTheme.ACCENT if current else UiTheme.FRAME_DIM, 2 if current else 1, 6))
@@ -54,34 +58,40 @@ func refresh() -> void:
 		var lr: Array = Js.arr(mp, "levelRange")
 		var range_text: String = "Lv %s–%s" % [str(lr[0]) if lr.size() > 0 else "?", str(lr[1]) if lr.size() > 1 else "?"]
 		var title: Label = UiTheme.label(Js.s(mp, "name"), 15, UiTheme.TEXT if unlocked else UiTheme.TEXT_DIM)
-		title.custom_minimum_size = Vector2(170, 0)
+		title.custom_minimum_size = Vector2(120, 0)
 		line.add_child(title)
 		var region: Label = UiTheme.label(names.name_of("regions", Js.s(mp, "regionId")), 13, UiTheme.TEXT_DIM)
-		region.custom_minimum_size = Vector2(110, 0)
+		region.custom_minimum_size = Vector2(80, 0)
 		line.add_child(region)
 		var lvl: Label = UiTheme.label(range_text.replace(".0", ""), 13)
-		lvl.custom_minimum_size = Vector2(90, 0)
+		lvl.custom_minimum_size = Vector2(76, 0)
 		line.add_child(lvl)
 		var boss: String = Js.s(mp, "bossId")
 		var boss_l: Label = UiTheme.label("王：%s" % names.name_of("monsters", boss) if not boss.is_empty() else "", 12, UiTheme.TEXT_DIM)
 		boss_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# region 3 rows carry both a boss and an MVP: the boss name keeps its own room
+		boss_l.custom_minimum_size = Vector2(110 if not boss.is_empty() else 0, 0)
 		boss_l.clip_text = true
 		boss_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		line.add_child(boss_l)
 		# the map's MVP (the demo's goal lives in the cellar): a visible tag, not just a tooltip
 		var mvp_id: String = Js.s(mp, "mvpId")
 		var mvp_l: Label = UiTheme.label("★ MVP：%s" % names.name_of("monsters", mvp_id) if not mvp_id.is_empty() else "", 12, UiTheme.ACCENT)
-		mvp_l.custom_minimum_size = Vector2(190 if not mvp_id.is_empty() else 0, 0)
+		mvp_l.custom_minimum_size = Vector2(170 if not mvp_id.is_empty() else 0, 0)
 		mvp_l.clip_text = true
 		mvp_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		mvp_l.mouse_filter = Control.MOUSE_FILTER_PASS
 		mvp_l.tooltip_text = "MVP 定時出現在這張地圖；地圖解鎖後可在「MVP」頁或工作列挑戰" if not mvp_id.is_empty() else ""
 		line.add_child(mvp_l)
-		var state: String = "目前所在" if current else ("已解鎖" if unlocked else "未解鎖")
-		line.add_child(UiTheme.label(state, 13, UiTheme.ACCENT if current else (UiTheme.OK_COLOR if unlocked else UiTheme.TEXT_DIM)))
+		var state: String = "目前所在" if current else ("已解鎖" if unlocked else ("試玩版未開放" if gated else "未解鎖"))
+		var state_l: Label = UiTheme.label(state, 13, UiTheme.ACCENT if current else (UiTheme.OK_COLOR if unlocked else (GATED_COLOR if gated else UiTheme.TEXT_DIM)))
+		state_l.custom_minimum_size = Vector2(84, 0)
+		line.add_child(state_l)
 		var mid: String = id
 		var go: Button = UiTheme.button("前往", func() -> void: change_map(mid))
 		go.disabled = current or not unlocked
+		if gated and not unlocked:
+			go.tooltip_text = ErrorMessages.text("MAP_GATED")
 		line.add_child(go)
 	_draw_hint()
 	mvp_toggle.set_pressed_no_signal(m.mvp_auto_go)

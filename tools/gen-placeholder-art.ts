@@ -868,6 +868,45 @@ const ICONS: Record<string, (img: Img) => void> = {
     img.rect(9, 7, 4, 2, hex('#fff4b0'));
     img.outline(hex('#6b3a00'));
   },
+  fx_burrow: (img) => {
+    // a sand mound with a dorsal fin cutting through it (a monster under the sand)
+    img.ellipse(8, 13, 7.5, 3, hex('#b85a2e'));
+    img.ellipse(8, 12.5, 6, 2, hex('#d8834a'));
+    img.rect(4, 12, 3, 1, hex('#eeb078'));
+    for (let k = 0; k < 6; k++) img.rect(7, 4 + k, Math.max(1, 6 - k), 1, hex('#8a6239'));
+    img.line(7, 4, 7, 10, hex('#e0bb88'));
+    img.outline(hex('#3a160c'));
+  },
+  fx_shield: (img) => {
+    // a pale sand-gold shell (the dive's barrier)
+    img.ellipse(8, 8, 6.5, 6.5, hex('#e8c878'));
+    img.ellipse(8, 8, 4.5, 4.5, [0, 0, 0, 0]);
+    img.set(5, 4, hex('#fff4c8'));
+    img.set(4, 5, hex('#fff4c8'));
+    img.outline(hex('#5a3a10'));
+  },
+  fx_sand_wave: (img) => {
+    // a curling crest of sand
+    img.ellipse(7, 10, 6.5, 4, hex('#b85a2e'));
+    img.ellipse(9, 8, 5, 3.5, hex('#d8834a'));
+    img.ellipse(11, 7, 2.5, 2, [0, 0, 0, 0]);
+    img.rect(3, 9, 4, 1, hex('#eeb078'));
+    img.set(13, 5, hex('#eeb078'));
+    img.set(14, 4, hex('#d8834a'));
+    img.outline(hex('#3a160c'));
+  },
+  fx_stun: (img) => {
+    // three dizzy stars in a ring
+    const star = (cx: number, cy: number, c: Rgba): void => {
+      img.rect(cx - 1, cy, 3, 1, c);
+      img.rect(cx, cy - 1, 1, 3, c);
+    };
+    star(3, 9, hex('#ffe066'));
+    star(8, 5, hex('#fff4b0'));
+    star(13, 9, hex('#ffe066'));
+    img.line(5, 11, 11, 11, hex('#f0a830'));
+    img.outline(hex('#4a3000'));
+  },
   card: cardBack,
   card_face: (img) => cardFace(img, false),
   card_face_mvp: (img) => cardFace(img, true),
@@ -904,6 +943,8 @@ export interface SpriteEntry {
   /** 'cc0' when composed from client/assets/art (see CREDITS.md); absent for placeholders. */
   source?: 'cc0';
   bodyW?: number;
+  /** Soul-card portrait centre in frame px (art-map `cardAt`). */
+  cardAt?: readonly [number, number];
 }
 
 export interface Manifest {
@@ -1047,6 +1088,7 @@ export function buildArt(
         entry.source = 'cc0';
         // only when a weapon or a lunge makes the cell wider than the figure
         if (c.bodyW !== undefined && c.bodyW < c.frameW) entry.bodyW = c.bodyW;
+        if (e.cardAt !== undefined) entry.cardAt = e.cardAt;
       }
     }
   }

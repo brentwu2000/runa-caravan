@@ -133,6 +133,8 @@ export interface TileLayout {
     cols?: number;
     size?: number;
     flipX?: boolean;
+    /** Recolours of this tile alone (red sand over a shared floor tile). */
+    ops?: readonly Op[];
   }[];
 }
 
@@ -188,6 +190,18 @@ export interface SpriteMapEntry {
    * ignore it. gen-placeholder-art sets it per tier and size unless the entry does.
    */
   fit?: readonly [number, number];
+  /**
+   * Scale2x passes on the source before `fit` (each doubles it, edges stay pixel-art smooth):
+   * with `fit`, a 32 px tile can stand larger than its source (the largest MVP, <= 45 px).
+   */
+  grow?: number;
+  /**
+   * Item tiles with a cast shadow (DCSS items): drops translucent pixels and black pixels
+   * that touch no coloured pixel (the shadow), keeping the black contour of the picture.
+   */
+  unshadow?: boolean;
+  /** Soul-card portrait: centre of the card window in frame px (default: head and shoulders). */
+  cardAt?: readonly [number, number];
   outline?: string;
   note?: string;
 }
@@ -787,8 +801,68 @@ function composeLayout(l: TileLayout, load: Loader): Img {
       p.src,
     );
     if (p.flipX === true) t = flipped(t);
+    for (const op of p.ops ?? []) applyOp(t, op);
     out.blit(t, p.x, p.y);
   }
+  return out;
+}
+
+/** See SpriteMapEntry.unshadow. */
+export function unshadow(img: Img): Img {
+  const out = copyOf(img);
+  const black = (c: Rgba): boolean => c[3] > 0 && c[0] + c[1] + c[2] < 24;
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.w; x++) {
+      const c = get(img, x, y);
+      if (c[3] === 0) continue;
+      if (c[3] < 200) {
+        out.set(x, y, [0, 0, 0, 0]);
+        continue;
+      }
+      if (!black(c)) continue;
+      let touches = false;
+      for (let dy = -1; dy <= 1 && !touches; dy++)
+        for (let dx = -1; dx <= 1 && !touches; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= img.w || yy >= img.h) continue;
+          const n = get(img, xx, yy);
+          if (n[3] >= 200 && !black(n)) touches = true;
+        }
+      if (!touches) out.set(x, y, [0, 0, 0, 0]);
+    }
+  return out;
+}
+
+/**
+ * Scale2x (EPX): doubles a picture; a pixel's corner takes a neighbour's colour where two
+ * neighbours agree, so diagonal edges stay stepped instead of turning into 2x2 blocks.
+ */
+export function scale2x(img: Img): Img {
+  const out = new Img(img.w * 2, img.h * 2);
+  const at = (x: number, y: number): Rgba =>
+    get(img, Math.min(img.w - 1, Math.max(0, x)), Math.min(img.h - 1, Math.max(0, y)));
+  const same = (a: Rgba, b: Rgba): boolean =>
+    a[3] === b[3] && (a[3] === 0 || (a[0] === b[0] && a[1] === b[1] && a[2] === b[2]));
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.w; x++) {
+      const p = at(x, y);
+      const a = at(x, y - 1);
+      const b = at(x + 1, y);
+      const c = at(x - 1, y);
+      const d = at(x, y + 1);
+      const q = !same(a, d) && !same(c, b);
+      const corners: Rgba[] = [
+        q && same(c, a) ? a : p,
+        q && same(a, b) ? b : p,
+        q && same(d, c) ? c : p,
+        q && same(b, d) ? d : p,
+      ];
+      corners.forEach((v, i) => {
+        if (v[3] > 0) out.set(x * 2 + (i % 2), y * 2 + Math.floor(i / 2), v);
+      });
+    }
   return out;
 }
 
@@ -881,6 +955,8 @@ function ring(img: Img, c: Rgba): void {
 export function compose(id: string, e: SpriteMapEntry, load: Loader): Composed {
   if (e.layout !== undefined) {
     const img = composeLayout(e.layout, load);
+    // a ground strip may be recoloured too (a map palette over shared tiles)
+    for (const op of e.ops ?? []) applyOp(img, op);
     return { img, frameW: img.w, frameH: img.h, frames: 1 };
   }
   const specs = frameList(e);
@@ -896,8 +972,12 @@ export function compose(id: string, e: SpriteMapEntry, load: Loader): Composed {
   const frames = specs.map((f, i) => {
     let img =
       f.drawn !== undefined ? copyOf(f.drawn) : cut(load(f.src), f.rect, `${id} (${f.src})`);
-    if (e.fit !== undefined && f.drawn === undefined && e.hero === undefined)
-      img = fitDown(dropShadow(img), e.fit[0], e.fit[1]);
+    if (e.unshadow === true) img = unshadow(img);
+    if (e.fit !== undefined && f.drawn === undefined && e.hero === undefined) {
+      img = dropShadow(img);
+      for (let g = 0; g < (e.grow ?? 0); g++) img = scale2x(img);
+      img = fitDown(img, e.fit[0], e.fit[1]);
+    }
     if ((f.squash ?? 0) > 0) {
       const b = bbox(img);
       if (b !== null) {

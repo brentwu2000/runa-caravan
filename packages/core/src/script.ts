@@ -16,7 +16,9 @@ export type ScriptEventKind =
   /** A party member cast a skill with a display cue (skills.json `fx`): heal, poison ... */
   | 'cast'
   /** A party member set up a summon (combat.summons) for durationMs. */
-  | 'summon';
+  | 'summon'
+  /** A monster trigger with a display `fx` fired (MVP / guild boss fights): burrow ... */
+  | 'ability';
 
 export interface ScriptEvent {
   tMs: number;
@@ -43,8 +45,10 @@ export interface ScriptEvent {
   skillId?: string;
   /** summon: the combat.summons id. */
   summonId?: string;
-  /** summon: how long it stays. */
+  /** summon / ability: how long it lasts (ability: 0 when instant). */
   durationMs?: number;
+  /** ability: the trigger's display fx (monsters.json `fx`). */
+  fx?: 'burrow' | 'sand_wave' | 'quake';
 }
 
 /**

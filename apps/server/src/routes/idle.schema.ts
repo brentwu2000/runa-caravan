@@ -77,6 +77,7 @@ export const ScriptEventDto = z.strictObject({
     'bossHp',
     'cast',
     'summon',
+    'ability',
   ]),
   monsterId: z.string().optional(),
   /** Drops: legendary id or base id (display); cards: card id. */
@@ -94,6 +95,8 @@ export const ScriptEventDto = z.strictObject({
   /** summon: combat.summons id and how long it stays. */
   summonId: z.string().optional(),
   durationMs: z.number().int().optional(),
+  /** ability: the monster trigger's display cue (MVP fights). */
+  fx: z.enum(['burrow', 'sand_wave', 'quake']).optional(),
 });
 
 export const SettleResponse = z.strictObject({

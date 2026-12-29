@@ -14,25 +14,6 @@ const read = <T>(f: string): T =>
 const monsters = read<MonsterArtInput[]>('monsters.json');
 const classes = read<{ id: string; weaponTypes?: string[] }[]>('classes.json');
 const art = loadArtMap();
-/** M19 region 3 monsters from the core step; tools/art-map.json maps them in the art step. */
-const M19_ART_PENDING = new Set(
-  [
-    'datepalm_crab',
-    'tumble_cactus',
-    'hourglass_beetle',
-    'spice_jar_sprite',
-    'fennec_bandit',
-    'sunbask_lizard',
-    'canvas_ray',
-    'rusted_anchor_walker',
-    'barnacle_deckhand',
-    'copper_kettle_lurker',
-    'mirage_moth',
-    'camelbell_brigand',
-    'drowned_helmsman',
-    'sandpit_wormmother',
-  ].filter((id) => art.map.sprites[`monster/${id}`] === undefined),
-);
 
 function pngs(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -86,12 +67,14 @@ describe('art-map (CC0 sprites)', () => {
         expect((e?.frameH ?? 0) * 2, key).toBeLessThanOrEqual(90);
       }
     }
-    // every monster has a composed sprite (no procedural placeholder left on the strip);
-    // the region 3 monsters (M19 core step) get theirs in the M19 art step
-    for (const m of monsters) {
-      if (M19_ART_PENDING.has(m.id)) continue;
-      expect(manifest.sprites[`monster/${m.id}`]?.source, m.id).toBe('cc0');
-    }
+    // every monster has a composed sprite (no procedural placeholder left on the strip)
+    for (const m of monsters) expect(manifest.sprites[`monster/${m.id}`]?.source, m.id).toBe('cc0');
+    // legendary icons name a legendary of core data
+    const legs = new Set(
+      read<{ id: string }[]>('legendaries.json').map((l) => `icon/legendary_${l.id}`),
+    );
+    for (const key of Object.keys(art.map.sprites))
+      if (key.startsWith('icon/legendary_')) expect(legs.has(key), key).toBe(true);
   });
 
   // 2026-12-24: the user allows a resemblance in style and monster types (CLAUDE.md rule 2), so
@@ -151,6 +134,10 @@ describe('art-map (CC0 sprites)', () => {
     for (const m of monsters)
       if ((m.tier ?? 'normal') === 'normal')
         expect(figureH(`monster/${m.id}`), m.id).toBeLessThan(mvpMin);
+    // the sand whale (GDD: larger than the other MVPs) is grown to the tallest figure
+    const whale = figureH('monster/sand_whale_saha');
+    for (const m of monsters)
+      if (m.id !== 'sand_whale_saha') expect(figureH(`monster/${m.id}`), m.id).toBeLessThan(whale);
   });
 
   it('finishes every actor with the shared ink outline and palette', () => {

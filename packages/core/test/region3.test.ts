@@ -185,6 +185,31 @@ describe('MVP scheduling and sand_whale_saha', () => {
     expect(a.damage).toBe(b.damage);
     expect(a.script.length).toBeGreaterThan(0);
   });
+
+  it('the challenge script carries the display cues of the dive, the sand wave and the stun', () => {
+    // a party that lasts past 50% hp and past the 15 s / 20 s ticks
+    const party = ['blade_guard', 'arcanist', 'ranger'].map((id) => member(id, 45));
+    const r = challengeMvp(data, { party, mvpId: 'sand_whale_saha', seed: 11, pity: 0 });
+    const cues = r.script.filter((e) => e.kind === 'ability');
+    for (const e of cues) expect(e.monsterId).toBe('sand_whale_saha');
+    const fx = new Set(cues.map((e) => e.fx));
+    expect(fx).toEqual(new Set(['burrow', 'sand_wave', 'quake']));
+    const dive = cues.find((e) => e.fx === 'burrow');
+    expect(dive?.durationMs).toBe(3000);
+    // display only: the same fight with the fx tags stripped gives the same result
+    const plain = loadGameData((files) => {
+      for (const m of files['monsters.json'] as { abilities?: Record<string, unknown>[] }[])
+        for (const a of m.abilities ?? []) delete a['fx'];
+    });
+    const q = challengeMvp(plain, { party, mvpId: 'sand_whale_saha', seed: 11, pity: 0 });
+    expect(q.damage).toBe(r.damage);
+    expect(q.seconds).toBe(r.seconds);
+    // (times may differ by the 1 ms a colliding cue moves its neighbour: compare the rest)
+    const rest = (s: typeof r.script): unknown[] =>
+      s.filter((e) => e.kind !== 'ability').map((e) => ({ ...e, tMs: 0 }));
+    expect(rest(q.script)).toEqual(rest(r.script));
+    expect(q.script.some((e) => e.kind === 'ability')).toBe(false);
+  });
 });
 
 describe('shield durationSec', () => {

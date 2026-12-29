@@ -3,8 +3,10 @@ extends Node2D
 ## Plays settle event scripts (GDD 11.3): monsters walk in on "spawn", the party strikes
 ## and the monster dies on "kill", rarity-colored beams on "drop", a gold glow on "card",
 ## reaction names, level-ups and knock-downs, skill cues on "cast" (heal / poison / curse /
-## bind, from the skill's display `fx`) and party summons on "summon" (the artificer's
-## turret stands ahead of the party for the server's durationMs and shoots on kills). Only
+## bind, from the skill's display `fx`), party summons on "summon" (the artificer's
+## turret stands ahead of the party for the server's durationMs and shoots on kills) and
+## monster ability cues on "ability" (an MVP diving under the sand behind a shield for the
+## server's durationMs, a sand wave over the party, dizzy stars of a stun). Only
 ## the event timing comes from the server; swings, hit sparks, shots and damage numbers are
 ## pure decoration (random jitter is allowed in render/ only, CLAUDE.md 5).
 
@@ -44,6 +46,12 @@ const SUMMON_DX: int = 18
 ## Cue colors of the skill name over the caster, per skill `fx`.
 const FX_COLORS: Dictionary = {
 	"heal": Color("8ff0a0"), "poison": Color("b8ee7a"), "curse": Color("d8a8ff"), "bind": Color("c8d0e0"),
+}
+## Monster ability cues (event "ability", the trigger's display fx): [label, color].
+const ABILITY_CUES: Dictionary = {
+	"burrow": ["潛沙", Color("f0cf6a")],
+	"sand_wave": ["沙浪", Color("eeb078")],
+	"quake": ["震地", Color("ffe066")],
 }
 
 var art: ArtLibrary
@@ -167,19 +175,29 @@ func _process(_delta: float) -> void:
 		return
 	var tick: int = FpsGovernor.idle_tick(now)
 	if tick != _idle_tick:
-		_idle_tick = tick
-		var due: Array[Callable] = _on_tick.duplicate()
-		_on_tick.clear()
-		for c: Callable in due:
-			c.call()
-		_step_tick_fx()
-		_step_idle_all(tick)
+		_run_idle_tick(tick)
 	for ev: Dictionary in queue.pop_due(now):
 		play_event(ev)
 	for i: int in range(_monsters.size() - 1, -1, -1):
 		var mon: Dictionary = _monsters[i]
 		if now - Js.i(mon, "born") > STALE_MS and not (Js.s(mon, "id") == _mvp_id and now < _exclusive_until):
 			_despawn(i, false)
+
+
+## One tick of the shared idle clock: queued cue work, cue marks, idle frames.
+func _run_idle_tick(tick: int) -> void:
+	_idle_tick = tick
+	var due: Array[Callable] = _on_tick.duplicate()
+	_on_tick.clear()
+	for c: Callable in due:
+		c.call()
+	_step_tick_fx()
+	_step_idle_all(tick)
+
+
+## Tests: one idle tick now (with `paused` set, the real clock drives nothing).
+func step_idle_tick() -> void:
+	_run_idle_tick(_idle_tick + 1)
 
 
 func play_event(ev: Dictionary) -> void:
@@ -213,6 +231,8 @@ func play_event(ev: Dictionary) -> void:
 			_on_tick.append(_cast_cue.bind(Js.i(ev, "member"), Js.s(ev, "skillId")))
 		"summon":
 			_on_tick.append(_summon.bind(Js.i(ev, "member"), Js.s(ev, "summonId"), Js.i(ev, "durationMs")))
+		"ability":
+			_on_tick.append(_ability_cue.bind(Js.s(ev, "monsterId", _mvp_id), Js.s(ev, "fx"), Js.i(ev, "durationMs")))
 		"mvpEnd":
 			_hide_boss_bar()
 			_mvp_id = ""
@@ -463,17 +483,23 @@ func _cast_cue(member: int, skill_id: String) -> void:
 			_mark("icon/fx_" + fx, node.position + Vector2(0, -h * 0.6), -2.0 * px)
 
 
-## A small pixel mark for TICK_FX_TICKS idle ticks, drifting `rise` px per tick.
-func _mark(sprite_id: String, pos: Vector2, rise: float) -> void:
+## A small pixel mark for `ticks` idle ticks (TICK_FX_TICKS by default), drifting `rise` px
+## per tick; `done` runs when it is gone.
+func _mark(sprite_id: String, pos: Vector2, rise: float, ticks: int = TICK_FX_TICKS, size: float = 0.75, done: Callable = Callable()) -> void:
 	if not art.has(sprite_id):
+		if done.is_valid():
+			done.call()
 		return
 	var s: Sprite2D = Sprite2D.new()
 	s.texture = art.texture(sprite_id)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.position = pos.round()
-	s.scale = Vector2(px * 0.75, px * 0.75)
+	s.scale = Vector2(px * size, px * size)
 	add_child(s)
-	_tick_fx.append({"node": s, "left": TICK_FX_TICKS, "dy": rise})
+	var fx: Dictionary = {"node": s, "left": ticks, "dy": rise}
+	if done.is_valid():
+		fx["done"] = done
+	_tick_fx.append(fx)
 
 
 ## A short outlined label for TICK_FX_TICKS idle ticks (skill and summon names).
@@ -502,6 +528,9 @@ func _step_tick_fx() -> void:
 			if is_instance_valid(node):
 				node.queue_free()
 			_tick_fx.remove_at(i)
+			var done: Callable = fx.get("done", Callable())
+			if done.is_valid():
+				done.call()
 			continue
 		fx["left"] = left
 		var n2: Node2D = node as Node2D
@@ -512,6 +541,60 @@ func _step_tick_fx() -> void:
 			c.position.y += Js.f(fx, "dy")
 		if left == 0:
 			node.modulate.a = 0.5
+
+
+## A monster ability cue (event "ability", run on an idle tick): its name over the monster
+## and the fx: "burrow" hides the monster under a sand mound with a shield shell for the
+## server's durationMs, "sand_wave" sends sand crests over the party, "quake" puts dizzy
+## stars over every member. Unknown fx or a monster not on the field show nothing.
+func _ability_cue(monster_id: String, fx: String, duration_ms: int) -> void:
+	var idx: int = _find(monster_id)
+	if idx < 0 or not ABILITY_CUES.has(fx):
+		return
+	var mon: Dictionary = _monsters[idx]
+	var node: AnimatedSprite2D = mon["node"]
+	var cue: Array = ABILITY_CUES[fx]
+	var h: float = art.frame_size("monster/%s" % monster_id).y * px
+	var half_w: float = art.body_width("monster/%s" % monster_id) * px * 0.5
+	# beside the figure (an MVP is nearly as tall as the strip; the space between it and
+	# the party is free during its fight), clear of the boss bar and the banner
+	var color: Color = cue[1]
+	_tick_label(Vector2(node.position.x - half_w - 24, node.position.y - h * 0.45), str(cue[0]), color)
+	match fx:
+		"burrow":
+			_burrow(mon, duration_ms)
+		"sand_wave":
+			for m: AnimatedSprite2D in _party:
+				_mark("icon/fx_sand_wave", m.position + Vector2(6 * px, -4 * px), -1.0 * px)
+		"quake":
+			for m: AnimatedSprite2D in _party:
+				_mark("icon/fx_stun", m.position + Vector2(0, -24 * px), 0.0)
+
+
+## The monster goes under the sand: hidden for `duration_ms` (whole idle ticks), a mound
+## with a fin where it stood and the shield shell over it; it comes back on an idle tick.
+func _burrow(mon: Dictionary, duration_ms: int) -> void:
+	var node: AnimatedSprite2D = mon["node"]
+	if Js.b(mon, "burrowed") or not is_instance_valid(node):
+		return
+	mon["burrowed"] = true
+	node.visible = false
+	var ticks: int = maxi(1, roundi(duration_ms * FpsGovernor.IDLE_ANIM_FPS / 1000.0))
+	var back: Callable = func() -> void:
+		mon["burrowed"] = false
+		if is_instance_valid(node):
+			node.visible = true
+	_mark("icon/fx_burrow", node.position + Vector2(0, -8 * px), 0.0, ticks, 1.5, back)
+	_mark("icon/fx_shield", node.position + Vector2(0, -16 * px), 0.0, ticks, 1.5)
+
+
+## Monsters under the sand right now (tests, screenshots).
+func burrowed_count() -> int:
+	var n: int = 0
+	for mon: Dictionary in _monsters:
+		if Js.b(mon, "burrowed"):
+			n += 1
+	return n
 
 
 ## Cue marks on the field (tests).
@@ -592,6 +675,11 @@ func _turret_shots(target: Vector2) -> void:
 		var tw: Tween = create_tween()
 		tw.tween_property(b, "position", target.round(), 0.12)
 		tw.tween_callback(b.queue_free)
+
+
+## Monsters on the field (tests, acceptance runs).
+func monster_count() -> int:
+	return _monsters.size()
 
 
 ## Party summons on the field (tests, screenshots).

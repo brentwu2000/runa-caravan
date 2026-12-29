@@ -995,6 +995,7 @@
         "on": "hpBelow",
         "threshold": 0.5,
         "chance": 1,
+        "fx": "burrow",
         "action": {
           "do": "shield",
           "scale": "maxHp",
@@ -1008,6 +1009,7 @@
         "on": "hpBelow",
         "threshold": 0.5,
         "chance": 1,
+        "fx": "sand_wave",
         "action": {
           "do": "damage",
           "element": "earth",
@@ -1021,6 +1023,7 @@
         "on": "tick",
         "chance": 1,
         "cooldownSec": 15,
+        "fx": "sand_wave",
         "action": {
           "do": "damage",
           "element": "earth",
@@ -1034,6 +1037,7 @@
         "on": "tick",
         "chance": 1,
         "cooldownSec": 20,
+        "fx": "quake",
         "action": {
           "do": "applyStatus",
           "status": "stun",

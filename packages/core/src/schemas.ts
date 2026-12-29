@@ -241,6 +241,8 @@ const TriggerEffect = z
     cooldownSec: nonNeg.optional(),
     everyN: int.min(1).optional(),
     threshold: unit.optional(),
+    /** Display only: the strip's cue when the trigger fires (event script `ability`). */
+    fx: z.enum(['burrow', 'sand_wave', 'quake']).optional(),
     when: z
       .strictObject({
         attackElement: Element.optional(),

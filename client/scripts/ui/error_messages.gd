@@ -34,6 +34,7 @@ const TABLE: Dictionary = {
 	"PLAYER_NOT_FOUND": "找不到玩家資料",
 	"UNKNOWN_MAP": "沒有這張地圖",
 	"MAP_LOCKED": "這張地圖還沒解鎖",
+	"MAP_GATED": "試玩版尚未開放這個地區",
 	# party
 	"CHARACTER_NOT_FOUND": "找不到這位隊員",
 	"SLOT_EMPTY": "這個欄位沒有裝備",

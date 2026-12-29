@@ -296,3 +296,13 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-29 | sim：`--progress=1 --hours` ≥ 16 時加報 Lv30→45、區域 3 首件傳說 / 首張魂卡（進區後起算）、各地圖金幣/h；sand_whale_saha 用每個種子到 Lv45 時的隊伍（掉落裝）各打一次 | 「Lv 45 隊伍、掉落裝」最接近玩家實際狀態；短跑（預設 8 h）不受影響 |
 | 2026-12-29 | 對照 HEAD 5344fee：5 組進度 sim（seed 1000、原組合另加 seed 42，8 h）的 GDD 14 原有 20 列數字完全相同；great_mochi / ancient_mossking（Lv15 / Lv30，藍 / 黃，5 組 × 20 種子）每場秒數、傷害、死亡、掉落數完全相同；wheatfield_3 / wheatfield_cellar / mossgrove_2 / mossgrove_hollow 固定地圖（含 Boss）輸出完全相同 | 確認 shield durationSec、hpBelow 鍵、精煉分段不影響既有內容 |
 | 2026-12-29 | 客戶端 MAP_GATED 訊息與 14 隻新怪美術留給 M19 客戶端 / 美術步驟：`client-error-codes` 測試暫列 PENDING_CLIENT_M19，`art-compose` 測試暫時跳過這 14 隻 | 本步驟只做 core / server / data |
+| 2026-12-29 | M19 美術：區域 3 的 14 隻怪物用 DCSS 32×32 tiles（CC0）重新上色成沙漠色盤（椰棗寄居蟹 fire_crab、滾草仙人掌 bush_3、沙漏甲蟲 giant_mite、香料罐精 misc_bottle、耳廓狐盜 jackal、曬日蜥 iguana、帆布魟 giant_bat、鏽錨行者 guardian_golem、藤壺甲板手 bog_body、銅壺伏怪 magic_lamp、蜃氣蛾 moth_of_wrath、駝鈴盜首 yaktaur_captain、沉船舵手 wight_king、流沙蠕母 rock_worm）；地面用已收錄的 Kenney Tiny Dungeon 沙地 tile 逐格重新上色成赤砂，配 Tiny Farm 石塊 / 枯枝、Tiny Dungeon 船板 / 欄杆 / 寶箱 | 沿用 M16–M17 的素材與後製，風格一致；沒有新的素材包 |
+| 2026-12-29 | 沙鯨．薩哈改為先 Scale2x 放大再縮到 48×43 框內（`grow`），加外框約 45×43 px（工作列上限 45 px），是最大的 MVP（其他 MVP 32 px）；art-compose 新增 `grow`、`unshadow`（去掉 DCSS 物品的投影）、版面 tile 的逐格 `ops` | GDD 寫沙鯨體型比其他 MVP 大；45 px 是 96 px 工作列的上限 |
+| 2026-12-29 | 傳說裝備可以有自己的圖示 `icon/legendary_<id>`，客戶端先找它，沒有才用類型 / 欄位圖示；目前只有 M19 的三件（蜃影披紗 cloak_4、蠕母之顎 scimitar_2、鯨歌長弓 longbow_2） | 舊傳說維持原樣，之後要補只加 art-map 一筆 |
+| 2026-12-29 | 怪物觸發效果新增顯示用 `fx`（burrow / sand_wave / quake），觸發時 combat 送 `ability` 事件、MVP / 公會 Boss 腳本出 `ability`（monsterId、fx、durationMs）；不擲骰、不改狀態，拿掉 fx 戰鬥結果相同（core 測試） | 客戶端要知道沙鯨何時潛沙、掀沙浪、震地，但不能在客戶端寫 50% 門檻或冷卻 |
+| 2026-12-29 | 工作列沙鯨演出：潛沙時隱藏本體、原地顯示沙丘背鰭與護盾圈，持續伺服器給的 durationMs（換算成整數個閒置 tick）後再出現；沙浪在隊員腳邊出沙浪標記、震地在頭上出暈眩星星；文字標在怪物左側；全部在共用 3 Hz 閒置時鐘上切換，不用 tween | 比照 M18 砲台：不讓畫面停在 BURST |
+| 2026-12-29 | 地圖頁：區域帶 releaseGate 且在 ui.json content.lockedGates 時顯示「試玩版未開放」（橘色），前往鈕停用、提示 MAP_GATED 文字；欄寬調整（名稱 120、區域 80、等級 76、王 ≥110、MVP 170） | 試玩版顯示比照 M18 轉職鎖；區域 3 的列同時有王與 MVP，原本王的名字被擠成「王：」 |
+| 2026-12-29 | `dev:grant` 新增 `--level=<n>`（DEV-ONLY，把隊員升到 Lv n、經驗歸零、點數留給面板自動配點）；`--acceptance=m19` 用它從新訪客直達 Lv 30，`--perf-map` 模式做 CPU 對照帳號 | 靠結算練到 30 級要好幾小時離線時間與換圖，驗收只需要能進區域 3 |
+| 2026-12-29 | 魂卡肖像可在 art-map 指定 `cardAt`（框內中心點，寫進 manifest）；沙鯨的頭在左側，預設的「上方置中」只會框到背鰭 | 只有身形不對稱的少數怪需要，其他怪維持預設裁切 |
+| 2026-12-29 | 赤砂三張地圖的地面道具全部放在 x ≥ 84 texel（隊伍站位約佔前 76 texel），地面先畫、角色後畫，所以道具永遠在角色後方，也不會擠在隊伍格裡 | 避免岩石看起來在隊伍前/後亂跳 |
+| 2026-12-29 | Stage 的閒置時脈主體抽成 `_run_idle_tick()`，測試用 `step_idle_tick()`（搭配 `paused`）手動推進，提示時長以 tick 驗證 | 3 Hz 時脈與真實等待會互相競爭，測試不穩 |

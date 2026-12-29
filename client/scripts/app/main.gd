@@ -13,6 +13,7 @@ extends Control
 ## --acceptance=m12 (MarketAcceptance, two instances with --role=a|b),
 ## --acceptance=m13 (OnboardingAcceptance: the 5-step guide with a fresh guest),
 ## --acceptance=m18 (M18Acceptance: the three new classes and the turret on a fresh guest),
+## --acceptance=m19 (M19Acceptance: region 3 maps, a settle on redsand_1, the sand whale),
 ## --session=<name> (own login file, see session.gd), --open-audio (opens the audio
 ## settings window; a capture also saves it as <name>-audio.png).
 ##
@@ -212,6 +213,11 @@ func _ready() -> void:
 		drv18.name = "M18Acceptance"
 		add_child(drv18)
 		drv18.begin(self)
+	elif _acceptance == "m19":
+		var drv19: M19Acceptance = M19Acceptance.new()
+		drv19.name = "M19Acceptance"
+		add_child(drv19)
+		drv19.begin(self)
 	Session.start()
 
 

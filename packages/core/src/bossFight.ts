@@ -54,6 +54,16 @@ function eventToScript(
         durationMs: Math.round(Number(e['durationSec']) * 1000),
       };
     }
+    case 'ability': {
+      if (partyIndex.has(Number(e['src']))) return null;
+      return {
+        tMs,
+        kind: 'ability',
+        monsterId: String(e['id']),
+        fx: e['fx'] as NonNullable<ScriptEvent['fx']>,
+        durationMs: Math.round(Number(e['durationSec']) * 1000),
+      };
+    }
     default:
       return null;
   }

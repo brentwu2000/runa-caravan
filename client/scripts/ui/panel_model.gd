@@ -597,6 +597,17 @@ static func class_gated(class_id: String, names: ClientData) -> bool:
 	return Js.strings(Js.arr(names.record("ui", "content"), "lockedGates")).has(gate)
 
 
+## Whether the map's region is locked by a content gate (regions.json releaseGate listed
+## in ui.json content.lockedGates: the demo build). Display only: the server answers
+## MAP_GATED and never puts such a map in unlockedMaps.
+static func map_gated(map_id: String, names: ClientData) -> bool:
+	var region: Dictionary = names.record("regions", Js.s(names.record("maps", map_id), "regionId"))
+	var gate: String = Js.s(region, "releaseGate")
+	if gate.is_empty():
+		return false
+	return Js.strings(Js.arr(names.record("ui", "content"), "lockedGates")).has(gate)
+
+
 ## Item names a class change to `class_id` hands out (ui.json classStarters).
 static func class_starter_names(class_id: String, names: ClientData) -> Array[String]:
 	var out: Array[String] = []

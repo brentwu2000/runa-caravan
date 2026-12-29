@@ -58,8 +58,8 @@ func _run() -> void:
 	if not only_map.is_empty():
 		quit(0)
 		return
-	# every MVP on the strip (the two region MVPs on their own maps)
-	var homes: Dictionary = {"great_mochi": "wheatfield_cellar", "ancient_mossking": "mossgrove_hollow"}
+	# every MVP on the strip (the three region MVPs on their own maps)
+	var homes: Dictionary = {"great_mochi": "wheatfield_cellar", "ancient_mossking": "mossgrove_hollow", "sand_whale_saha": "redsand_nest"}
 	for m: Dictionary in data.rows("monsters"):
 		if Js.s(m, "tier") == "mvp":
 			var mid: String = Js.s(m, "id")
@@ -182,7 +182,7 @@ func _cards() -> void:
 	var keys: Array[Array] = []
 	for m: Dictionary in data.rows("monsters"):
 		var tier: String = Js.s(m, "tier")
-		if tier == "mvp" or Js.s(m, "id") in ["mochi_strawberry", "bog_frog", "toxic_parasol", "boarman_grunt", "hollow_warden", "windmill_keeper"]:
+		if tier == "mvp" or Js.s(m, "id") in ["mochi_strawberry", "bog_frog", "toxic_parasol", "boarman_grunt", "hollow_warden", "windmill_keeper", "datepalm_crab", "camelbell_brigand", "sandpit_wormmother"]:
 			keys.append([Js.s(m, "id"), tier == "mvp"])
 	var i: int = 0
 	for k: Array in keys:
@@ -217,7 +217,21 @@ func _mvp(mvp_id: String, map_id: String) -> void:
 	var script: Array = [{"tMs": 0, "kind": "spawn", "monsterId": mvp_id}]
 	for i: int in range(1, 8):
 		script.append({"tMs": i * 400, "kind": "bossHp", "monsterId": mvp_id, "hpPct": 1.0 - i * 0.08})
+	if mvp_id == "sand_whale_saha":
+		# the whale's cues as a challenge script carries them: a sand wave, the dive under
+		# the sand at half hp (3 s), then the stun quake while it is still under
+		script.append({"tMs": 300, "kind": "ability", "monsterId": mvp_id, "fx": "sand_wave", "durationMs": 0})
+		script.append({"tMs": 1000, "kind": "ability", "monsterId": mvp_id, "fx": "burrow", "durationMs": 3000})
+		script.append({"tMs": 1500, "kind": "ability", "monsterId": mvp_id, "fx": "quake", "durationMs": 1000})
+		script.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Js.i(a, "tMs") < Js.i(b, "tMs"))
 	stage.play_mvp({"mvpId": mvp_id, "script": script}, "MVP「%s」" % data.name_of("monsters", mvp_id), "")
+	if mvp_id == "sand_whale_saha":
+		# the whale in view with the sand wave, then under the sand during the quake
+		await _wait(0.75)
+		await _capture("mvp-%s" % mvp_id)
+		await _wait(1.45)
+		await _capture("mvp-%s-burrow" % mvp_id)
+		return
 	await _wait(2.2)
 	await _capture("mvp-%s" % mvp_id)
 
@@ -229,7 +243,7 @@ func _gallery() -> void:
 		holder.queue_free()
 	var monsters: Array[Dictionary] = data.rows("monsters")
 	var cols: int = 14
-	var cell: Vector2 = Vector2(92, 200)
+	var cell: Vector2 = Vector2(92, 224)
 	var rows: int = ceili((monsters.size() + data.rows("classes").size() * 2 + cols) / float(cols))
 	root.size = Vector2i(roundi(cols * cell.x), roundi(rows * cell.y))
 	holder = Control.new()
@@ -266,8 +280,9 @@ func _gallery() -> void:
 			t.texture = art.frame(key, shown[j])
 			t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			t.size = Vector2(sz)
-			t.scale = Vector2(2, 2) if sz.y <= 40 and sz.x * 2 <= cell.x * wide else Vector2(1, 1)
-			t.position = origin + Vector2(4, 14 + j * 84)
+			# every sprite at the strip's 2x (the MVP cap is 45 px: 90 px tall)
+			t.scale = Vector2(2, 2) if sz.y <= 45 and sz.x * 2 <= cell.x * wide else Vector2(1, 1)
+			t.position = origin + Vector2(2, 12 + j * 92)
 			holder.add_child(t)
 		# a long id wraps onto a second line inside its own cell
 		var l: Label = Label.new()
