@@ -213,18 +213,50 @@ export function canPromote(ch: Character, data: GameData, targetId: string): Cha
   return null;
 }
 
+/**
+ * Promotes one step down the class tree (GDD 3.1: Lv 10 base, Lv 50 advanced). Level, xp,
+ * attributes, skills and gear stay; the new class's promotionSkillPoints become unspent.
+ */
 export function promote(ch: Character, data: GameData, targetId: string): CharacterError | null {
   const err = canPromote(ch, data, targetId);
   if (err === null) ch.classId = targetId;
   return err;
 }
 
+/** Classes the member may promote to right now (canPromote passes), in data order. */
+export function promotableClasses(ch: Character, data: GameData): string[] {
+  return [...data.classes.keys()].filter((id) => canPromote(ch, data, id) === null);
+}
+
+/**
+ * The next class on the way from `fromId` to the planned class `planId` (the class in
+ * planId's chain whose parent is fromId), or null when planId is not below fromId.
+ */
+export function nextClassToward(data: GameData, fromId: string, planId: string): string | null {
+  const seen = new Set<string>();
+  let cur: string | undefined = planId;
+  while (cur !== undefined && cur !== '' && !seen.has(cur)) {
+    seen.add(cur);
+    const parent: string | undefined = data.classes.get(cur)?.parentId;
+    if (parent === fromId) return cur;
+    cur = parent;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- skills
 
-/** max(0, level − skillPointStartLevel + 1) × skillPointsPerLevel. */
+/**
+ * max(0, level − skillPointStartLevel + 1) × skillPointsPerLevel, plus the
+ * promotionSkillPoints of every class in the chain (M20 advanced classes).
+ */
 export function skillPointsTotal(ch: Character, data: GameData): number {
   const { skillPointStartLevel, skillPointsPerLevel } = data.progression;
-  return Math.max(0, ch.level - skillPointStartLevel + 1) * skillPointsPerLevel;
+  const bonus = classChain(ch, data).reduce(
+    (n, id) => n + (data.classes.get(id)?.promotionSkillPoints ?? 0),
+    0,
+  );
+  return Math.max(0, ch.level - skillPointStartLevel + 1) * skillPointsPerLevel + bonus;
 }
 
 export function skillPointsSpent(ch: Character): number {
@@ -325,17 +357,24 @@ export function autoLearnSkills(ch: Character, data: GameData): number {
   return spent;
 }
 
-/** Learned active skills of the class chain (ancestors first), data order. */
+/**
+ * Learned active skills of the class chain for the default bar: the current class first,
+ * then its ancestors (M20: an advanced class's own actives lead), data order within a class.
+ */
 function learnedActive(ch: Character, data: GameData): string[] {
-  return classSkills(ch, data)
-    .filter((sk) => sk.kind === 'active' && skillLevel(ch, sk.id) > 0)
-    .map((sk) => sk.id);
+  const out: string[] = [];
+  for (const cid of classChain(ch, data)) {
+    for (const sk of data.skills.values()) {
+      if (sk.classId === cid && sk.kind === 'active' && skillLevel(ch, sk.id) > 0) out.push(sk.id);
+    }
+  }
+  return out;
 }
 
 /**
  * Auto-cast bar (GDD 4.2). With a player order (ch.autoCast, non-empty): its ids that are
  * still learned active skills of the class chain, in that order, at most `limit`. Without:
- * the first `limit` learned active skills, data order.
+ * the first `limit` learned active skills, current class first (learnedActive).
  */
 export function skillBar(ch: Character, data: GameData, limit: number): string[] {
   const n = Math.max(0, limit);

@@ -1135,5 +1135,1320 @@
       }
     ],
     "description": "命中 +3/級"
+  },
+  {
+    "id": "crimson_cleave",
+    "name": "赤血斬",
+    "name_en": "Crimson Cleave",
+    "classId": "blood_berserker",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 2.8,
+      "perLevel": 0.2
+    },
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "heal",
+          "percentMaxHp": {
+            "base": 0.03,
+            "perLevel": 0.003
+          },
+          "target": "self"
+        }
+      }
+    ],
+    "cooldownSec": 4,
+    "mpCost": {
+      "base": 6,
+      "perLevel": 0.5
+    },
+    "runeSlots": 2,
+    "description": "重斬並回復自身 3%（+0.3%/級）最大生命"
+  },
+  {
+    "id": "rending_gale",
+    "name": "裂風迴旋",
+    "name_en": "Rending Gale",
+    "classId": "blood_berserker",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 1.9,
+      "perLevel": 0.13
+    },
+    "hits": 2,
+    "aoeRadius": 2,
+    "cooldownSec": 6,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "範圍迴旋斬 2 段"
+  },
+  {
+    "id": "blood_roar",
+    "name": "血怒咆哮",
+    "name_en": "Blood Roar",
+    "classId": "blood_berserker",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "self",
+    "element": "none",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "atk",
+            "op": "mul",
+            "value": {
+              "base": 0.25,
+              "perLevel": 0.02
+            }
+          },
+          "durationSec": 10,
+          "target": "self"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "aps",
+            "op": "mul",
+            "value": {
+              "base": 0.15,
+              "perLevel": 0.01
+            }
+          },
+          "durationSec": 10,
+          "target": "self",
+          "id": "blood_roar_2"
+        }
+      }
+    ],
+    "cooldownSec": 20,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "自身攻擊 +25%（+2%/級）、攻速 +15%（+1%/級），10 秒"
+  },
+  {
+    "id": "bone_breaker",
+    "name": "碎骨重擊",
+    "name_en": "Bone Breaker",
+    "classId": "blood_berserker",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 3.4,
+      "perLevel": 0.25
+    },
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "stun",
+          "durationSec": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "cooldownSec": 10,
+    "mpCost": {
+      "base": 12,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "強力單體重擊，暈眩 1 秒"
+  },
+  {
+    "id": "boiling_blood",
+    "name": "沸血",
+    "name_en": "Boiling Blood",
+    "classId": "blood_berserker",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "damageBonus",
+        "op": "add",
+        "value": {
+          "base": 0.03,
+          "perLevel": 0.03
+        },
+        "when": {
+          "hpBelow": 0.7
+        }
+      }
+    ],
+    "description": "生命低於 70% 時傷害 +3%/級"
+  },
+  {
+    "id": "berserk_frame",
+    "name": "狂戰之軀",
+    "name_en": "Berserk Frame",
+    "classId": "blood_berserker",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": {
+          "base": 0.02,
+          "perLevel": 0.02
+        }
+      }
+    ],
+    "description": "最大生命 +2%/級"
+  },
+  {
+    "id": "crimson_thirst",
+    "name": "血渴",
+    "name_en": "Crimson Thirst",
+    "classId": "blood_berserker",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "physicalLifesteal",
+        "op": "add",
+        "value": {
+          "base": 0.004,
+          "perLevel": 0.004
+        }
+      },
+      {
+        "kind": "stat",
+        "stat": "mpRegen",
+        "op": "add",
+        "value": {
+          "base": 0.2,
+          "perLevel": 0.2
+        }
+      }
+    ],
+    "description": "物理傷害吸血 0.4%/級，MP 回復 +0.2/級"
+  },
+  {
+    "id": "battle_fervor",
+    "name": "戰意高昂",
+    "name_en": "Battle Fervor",
+    "classId": "blood_berserker",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "kill",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "aps",
+            "op": "mul",
+            "value": {
+              "base": 0.02,
+              "perLevel": 0.01
+            }
+          },
+          "durationSec": 6,
+          "target": "self",
+          "id": "battle_fervor",
+          "maxStacks": 3
+        }
+      }
+    ],
+    "description": "擊倒敵人時攻速 +2%（+1%/級），6 秒，最多 3 層"
+  },
+  {
+    "id": "oath_bash",
+    "name": "誓約盾擊",
+    "name_en": "Oath Bash",
+    "classId": "oathshield",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 2.2,
+      "perLevel": 0.16
+    },
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "stun",
+          "durationSec": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "cooldownSec": 6,
+    "mpCost": {
+      "base": 8,
+      "perLevel": 0.5
+    },
+    "runeSlots": 2,
+    "description": "盾擊並暈眩 1 秒"
+  },
+  {
+    "id": "bulwark_vow",
+    "name": "堅壁之誓",
+    "name_en": "Bulwark Vow",
+    "classId": "oathshield",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "party",
+    "element": "none",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "shield",
+          "scale": "maxHp",
+          "multiplier": {
+            "base": 0.08,
+            "perLevel": 0.008
+          },
+          "durationSec": 8,
+          "target": "party"
+        }
+      }
+    ],
+    "cooldownSec": 18,
+    "mpCost": {
+      "base": 14,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "全隊獲得施放者最大生命 8%（+0.8%/級）的護盾，8 秒"
+  },
+  {
+    "id": "radiant_sweep",
+    "name": "光盾橫掃",
+    "name_en": "Radiant Sweep",
+    "classId": "oathshield",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "holy",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 2.8,
+      "perLevel": 0.2
+    },
+    "aoeRadius": 2,
+    "cooldownSec": 5,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "範圍聖屬性橫掃"
+  },
+  {
+    "id": "rally_banner",
+    "name": "守誓戰旗",
+    "name_en": "Rally Banner",
+    "classId": "oathshield",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "party",
+    "element": "none",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "def",
+            "op": "mul",
+            "value": {
+              "base": 0.25,
+              "perLevel": 0.02
+            }
+          },
+          "durationSec": 12,
+          "target": "party"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "atk",
+            "op": "mul",
+            "value": {
+              "base": 0.18,
+              "perLevel": 0.015
+            }
+          },
+          "durationSec": 12,
+          "target": "party",
+          "id": "rally_banner_2"
+        }
+      }
+    ],
+    "cooldownSec": 22,
+    "mpCost": {
+      "base": 14,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "全隊防禦 +25%（+2%/級）、攻擊 +18%（+1.5%/級），12 秒"
+  },
+  {
+    "id": "oath_guard",
+    "name": "誓守",
+    "name_en": "Oath Guard",
+    "classId": "oathshield",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": {
+          "base": 0.04,
+          "perLevel": 0.04
+        }
+      },
+      {
+        "kind": "stat",
+        "stat": "mpRegen",
+        "op": "add",
+        "value": {
+          "base": 0.2,
+          "perLevel": 0.2
+        }
+      }
+    ],
+    "description": "防禦 +4%/級，MP 回復 +0.2/級"
+  },
+  {
+    "id": "stalwart",
+    "name": "不動",
+    "name_en": "Stalwart",
+    "classId": "oathshield",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": {
+          "base": 0.025,
+          "perLevel": 0.025
+        }
+      }
+    ],
+    "description": "最大生命 +2.5%/級"
+  },
+  {
+    "id": "retribution",
+    "name": "報復之盾",
+    "name_en": "Retribution",
+    "classId": "oathshield",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": {
+          "base": 0.03,
+          "perLevel": 0.03
+        },
+        "action": {
+          "do": "damage",
+          "element": "holy",
+          "multiplier": 1.5,
+          "target": "self_target",
+          "damageType": "physical"
+        }
+      }
+    ],
+    "description": "被擊中時 3%/級 機率以聖屬性反擊 150%"
+  },
+  {
+    "id": "vow_resolve",
+    "name": "誓志",
+    "name_en": "Vow Resolve",
+    "classId": "oathshield",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "healTaken",
+        "op": "add",
+        "value": {
+          "base": 0.03,
+          "perLevel": 0.03
+        }
+      }
+    ],
+    "description": "受到的治療 +3%/級"
+  },
+  {
+    "id": "meteor_fall",
+    "name": "隕火",
+    "name_en": "Meteor Fall",
+    "classId": "elementalist",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "fire",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 2.4,
+      "perLevel": 0.18
+    },
+    "aoeRadius": 2,
+    "statusChance": 0.3,
+    "cooldownSec": 6,
+    "mpCost": {
+      "base": 24,
+      "perLevel": 2
+    },
+    "runeSlots": 2,
+    "description": "大範圍火屬性傷害，灼燒機率 30%"
+  },
+  {
+    "id": "rime_ring",
+    "name": "凜霜環",
+    "name_en": "Rime Ring",
+    "classId": "elementalist",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "ice",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 1.8,
+      "perLevel": 0.14
+    },
+    "aoeRadius": 2,
+    "statusChance": 0.35,
+    "cooldownSec": 7,
+    "mpCost": {
+      "base": 20,
+      "perLevel": 2
+    },
+    "runeSlots": 2,
+    "description": "範圍冰屬性傷害，冰凍機率 35%"
+  },
+  {
+    "id": "storm_lance",
+    "name": "雷槍",
+    "name_en": "Storm Lance",
+    "classId": "elementalist",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "chain",
+    "element": "lightning",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 1.6,
+      "perLevel": 0.12
+    },
+    "chainTargets": 4,
+    "statusChance": 0.3,
+    "cooldownSec": 5,
+    "mpCost": {
+      "base": 20,
+      "perLevel": 1.5
+    },
+    "runeSlots": 2,
+    "description": "雷電連鎖 4 個目標，感電機率 30%"
+  },
+  {
+    "id": "prism_bolt",
+    "name": "稜光彈",
+    "name_en": "Prism Bolt",
+    "classId": "elementalist",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "earth",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 2.6,
+      "perLevel": 0.2
+    },
+    "cooldownSec": 3,
+    "mpCost": {
+      "base": 12,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "單體地屬性傷害"
+  },
+  {
+    "id": "elemental_mastery",
+    "name": "元素精通",
+    "name_en": "Elemental Mastery",
+    "classId": "elementalist",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "damageBonus",
+        "op": "add",
+        "value": {
+          "base": 0.02,
+          "perLevel": 0.02
+        }
+      }
+    ],
+    "description": "傷害 +2%/級"
+  },
+  {
+    "id": "primal_focus",
+    "name": "本源專注",
+    "name_en": "Primal Focus",
+    "classId": "elementalist",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "magicCrit",
+        "op": "add",
+        "value": {
+          "base": 0.012,
+          "perLevel": 0.012
+        }
+      }
+    ],
+    "description": "魔法暴擊 +1.2%/級"
+  },
+  {
+    "id": "flux_circuit",
+    "name": "法力迴路",
+    "name_en": "Flux Circuit",
+    "classId": "elementalist",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "cooldownReduction",
+        "op": "add",
+        "value": {
+          "base": 0.015,
+          "perLevel": 0.015
+        }
+      }
+    ],
+    "description": "冷卻 -1.5%/級"
+  },
+  {
+    "id": "mana_overflow",
+    "name": "法力滿溢",
+    "name_en": "Mana Overflow",
+    "classId": "elementalist",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "mpRegen",
+        "op": "mul",
+        "value": {
+          "base": 0.06,
+          "perLevel": 0.06
+        }
+      }
+    ],
+    "description": "MP 回復 +6%/級"
+  },
+  {
+    "id": "haste_field",
+    "name": "迅時領域",
+    "name_en": "Haste Field",
+    "classId": "chronomancer",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "party",
+    "element": "none",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "aps",
+            "op": "mul",
+            "value": {
+              "base": 0.2,
+              "perLevel": 0.015
+            }
+          },
+          "durationSec": 10,
+          "target": "party"
+        }
+      }
+    ],
+    "cooldownSec": 18,
+    "mpCost": {
+      "base": 22,
+      "perLevel": 2
+    },
+    "runeSlots": 2,
+    "description": "全隊攻速 +20%（+1.5%/級），10 秒"
+  },
+  {
+    "id": "time_rend",
+    "name": "裂時",
+    "name_en": "Time Rend",
+    "classId": "chronomancer",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 3.0,
+      "perLevel": 0.22
+    },
+    "cooldownSec": 4,
+    "mpCost": {
+      "base": 14,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "撕裂時間的單體魔法傷害"
+  },
+  {
+    "id": "rewind",
+    "name": "回溯",
+    "name_en": "Rewind",
+    "classId": "chronomancer",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "party",
+    "element": "none",
+    "healThreshold": 0.5,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "heal",
+          "percentMaxHp": {
+            "base": 0.12,
+            "perLevel": 0.01
+          },
+          "target": "party"
+        }
+      }
+    ],
+    "cooldownSec": 12,
+    "mpCost": {
+      "base": 20,
+      "perLevel": 2
+    },
+    "runeSlots": 2,
+    "description": "隊友生命低於 50% 時施放：全隊回復 12%（+1%/級）最大生命",
+    "fx": "heal"
+  },
+  {
+    "id": "lull_pulse",
+    "name": "凝時脈衝",
+    "name_en": "Lull Pulse",
+    "classId": "chronomancer",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "none",
+    "damageType": "magic",
+    "multiplier": {
+      "base": 2.7,
+      "perLevel": 0.2
+    },
+    "aoeRadius": 2.5,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.3,
+        "action": {
+          "do": "applyStatus",
+          "status": "stun",
+          "durationSec": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "cooldownSec": 6,
+    "mpCost": {
+      "base": 18,
+      "perLevel": 1.5
+    },
+    "runeSlots": 2,
+    "description": "範圍魔法傷害，30% 機率暈眩 1 秒"
+  },
+  {
+    "id": "chrono_flow",
+    "name": "時流",
+    "name_en": "Chrono Flow",
+    "classId": "chronomancer",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "cooldownReduction",
+        "op": "add",
+        "value": {
+          "base": 0.02,
+          "perLevel": 0.02
+        }
+      }
+    ],
+    "description": "冷卻 -2%/級"
+  },
+  {
+    "id": "omen_sight",
+    "name": "預兆",
+    "name_en": "Omen Sight",
+    "classId": "chronomancer",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": {
+          "base": 2,
+          "perLevel": 2
+        }
+      }
+    ],
+    "description": "閃避 +2/級"
+  },
+  {
+    "id": "temporal_echo",
+    "name": "時間回聲",
+    "name_en": "Temporal Echo",
+    "classId": "chronomancer",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "echoChance",
+        "op": "add",
+        "value": {
+          "base": 0.015,
+          "perLevel": 0.015
+        }
+      }
+    ],
+    "description": "技能 1.5%/級 機率免費再施放一次"
+  },
+  {
+    "id": "hourglass_power",
+    "name": "沙漏之力",
+    "name_en": "Hourglass Power",
+    "classId": "chronomancer",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "matk",
+        "op": "mul",
+        "value": {
+          "base": 0.025,
+          "perLevel": 0.025
+        }
+      }
+    ],
+    "description": "魔法攻擊 +2.5%/級"
+  },
+  {
+    "id": "piercing_arrow",
+    "name": "貫穿箭",
+    "name_en": "Piercing Arrow",
+    "classId": "hawkeye",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "line",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 2.4,
+      "perLevel": 0.18
+    },
+    "cooldownSec": 4,
+    "mpCost": {
+      "base": 8,
+      "perLevel": 0.5
+    },
+    "runeSlots": 2,
+    "description": "貫穿射程內一整排敵人"
+  },
+  {
+    "id": "triple_shot",
+    "name": "三連矢",
+    "name_en": "Triple Shot",
+    "classId": "hawkeye",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 0.95,
+      "perLevel": 0.07
+    },
+    "hits": 3,
+    "cooldownSec": 2,
+    "mpCost": {
+      "base": 5,
+      "perLevel": 0.3
+    },
+    "runeSlots": 2,
+    "description": "連射 3 發"
+  },
+  {
+    "id": "falcon_dive",
+    "name": "獵隼俯衝",
+    "name_en": "Falcon Dive",
+    "classId": "hawkeye",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 3.2,
+      "perLevel": 0.25
+    },
+    "cooldownSec": 8,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "放出獵隼俯衝，單體高傷害"
+  },
+  {
+    "id": "eagle_focus",
+    "name": "鷹凝",
+    "name_en": "Eagle Focus",
+    "classId": "hawkeye",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "self",
+    "element": "none",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "critChance",
+            "op": "add",
+            "value": {
+              "base": 0.1,
+              "perLevel": 0.01
+            }
+          },
+          "durationSec": 8,
+          "target": "self"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 1,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "critDmg",
+            "op": "add",
+            "value": {
+              "base": 0.2,
+              "perLevel": 0.02
+            }
+          },
+          "durationSec": 8,
+          "target": "self",
+          "id": "eagle_focus_2"
+        }
+      }
+    ],
+    "cooldownSec": 18,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "自身暴擊 +10%（+1%/級）、暴擊傷害 +20%（+2%/級），8 秒"
+  },
+  {
+    "id": "keen_eye",
+    "name": "銳目",
+    "name_en": "Keen Eye",
+    "classId": "hawkeye",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critDmg",
+        "op": "add",
+        "value": {
+          "base": 0.03,
+          "perLevel": 0.03
+        }
+      }
+    ],
+    "description": "暴擊傷害 +3%/級"
+  },
+  {
+    "id": "swift_draw",
+    "name": "疾拉",
+    "name_en": "Swift Draw",
+    "classId": "hawkeye",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "aps",
+        "op": "mul",
+        "value": {
+          "base": 0.015,
+          "perLevel": 0.015
+        }
+      },
+      {
+        "kind": "stat",
+        "stat": "mpRegen",
+        "op": "add",
+        "value": {
+          "base": 0.2,
+          "perLevel": 0.2
+        }
+      }
+    ],
+    "description": "攻速 +1.5%/級，MP 回復 +0.2/級"
+  },
+  {
+    "id": "vital_shot",
+    "name": "要害射擊",
+    "name_en": "Vital Shot",
+    "classId": "hawkeye",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "defIgnore",
+        "op": "add",
+        "value": {
+          "base": 0.02,
+          "perLevel": 0.02
+        }
+      }
+    ],
+    "description": "無視防禦 2%/級"
+  },
+  {
+    "id": "giant_hunter",
+    "name": "巨獸獵手",
+    "name_en": "Giant Hunter",
+    "classId": "hawkeye",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "size": "large"
+        },
+        "value": {
+          "base": 0.04,
+          "perLevel": 0.04
+        }
+      }
+    ],
+    "description": "對大型敵人傷害 +4%/級"
+  },
+  {
+    "id": "spike_trap",
+    "name": "尖刺陷阱",
+    "name_en": "Spike Trap",
+    "classId": "trapper",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "earth",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 2.4,
+      "perLevel": 0.17
+    },
+    "aoeRadius": 2,
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.5,
+        "action": {
+          "do": "applyStatus",
+          "status": "bind",
+          "durationSec": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "cooldownSec": 5,
+    "mpCost": {
+      "base": 8,
+      "perLevel": 0.5
+    },
+    "runeSlots": 2,
+    "description": "範圍地屬性傷害，50% 機率束縛",
+    "fx": "bind"
+  },
+  {
+    "id": "ember_mine",
+    "name": "焰心地雷",
+    "name_en": "Ember Mine",
+    "classId": "trapper",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "fire",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 3.0,
+      "perLevel": 0.22
+    },
+    "aoeRadius": 2,
+    "statusChance": 0.3,
+    "cooldownSec": 7,
+    "mpCost": {
+      "base": 10,
+      "perLevel": 1
+    },
+    "runeSlots": 2,
+    "description": "範圍火屬性爆炸，灼燒機率 30%"
+  },
+  {
+    "id": "toxic_snare",
+    "name": "毒霧陷阱",
+    "name_en": "Toxic Snare",
+    "classId": "trapper",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "aoe",
+    "element": "poison",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 1.0,
+      "perLevel": 0.07
+    },
+    "aoeRadius": 2,
+    "statusChance": 1.0,
+    "statusStacks": 2,
+    "cooldownSec": 7,
+    "mpCost": {
+      "base": 8,
+      "perLevel": 0.5
+    },
+    "runeSlots": 2,
+    "description": "範圍毒霧，必定上 2 層毒",
+    "fx": "poison"
+  },
+  {
+    "id": "net_shot",
+    "name": "擲網射擊",
+    "name_en": "Net Shot",
+    "classId": "trapper",
+    "kind": "active",
+    "maxLevel": 10,
+    "target": "single",
+    "element": "none",
+    "damageType": "physical",
+    "multiplier": {
+      "base": 2.6,
+      "perLevel": 0.18
+    },
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "bind",
+          "durationSec": 1.5,
+          "target": "self_target"
+        }
+      }
+    ],
+    "cooldownSec": 5,
+    "mpCost": {
+      "base": 6,
+      "perLevel": 0.5
+    },
+    "runeSlots": 2,
+    "description": "單體傷害並束縛 1.5 秒",
+    "fx": "bind"
+  },
+  {
+    "id": "trap_craft",
+    "name": "陷阱工藝",
+    "name_en": "Trap Craft",
+    "classId": "trapper",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "status": ["bind", "poison"]
+        },
+        "value": {
+          "base": 0.03,
+          "perLevel": 0.03
+        }
+      }
+    ],
+    "description": "對束縛 / 中毒的敵人傷害 +3%/級"
+  },
+  {
+    "id": "wild_lore",
+    "name": "荒野知識",
+    "name_en": "Wild Lore",
+    "classId": "trapper",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "poisonDamage",
+        "op": "add",
+        "value": {
+          "base": 0.04,
+          "perLevel": 0.04
+        }
+      }
+    ],
+    "description": "中毒每層傷害 +4%/級"
+  },
+  {
+    "id": "brush_cloak",
+    "name": "草叢隱身",
+    "name_en": "Brush Cloak",
+    "classId": "trapper",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": {
+          "base": 2,
+          "perLevel": 2
+        }
+      }
+    ],
+    "description": "閃避 +2/級"
+  },
+  {
+    "id": "gear_tuning",
+    "name": "獵具改良",
+    "name_en": "Gear Tuning",
+    "classId": "trapper",
+    "kind": "passive",
+    "maxLevel": 10,
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "atk",
+        "op": "mul",
+        "value": {
+          "base": 0.02,
+          "perLevel": 0.02
+        }
+      },
+      {
+        "kind": "stat",
+        "stat": "mpRegen",
+        "op": "add",
+        "value": {
+          "base": 0.2,
+          "perLevel": 0.2
+        }
+      }
+    ],
+    "description": "攻擊 +2%/級，MP 回復 +0.2/級"
   }
 ]

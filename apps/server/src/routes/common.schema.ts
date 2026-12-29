@@ -93,6 +93,8 @@ export const CharacterDto = z.strictObject({
   /** Unspent attribute / skill points (the client shows them, never computes them). */
   attributePoints: z.number().int(),
   skillPoints: z.number().int(),
+  /** Classes this member may change into right now (core promotableClasses; M20). */
+  promotable: z.array(z.string()),
   /** Derived stats from core displayStats (gear, attributes, passives, card book; no
    *  buffs): maxHp, maxMp, atk, matk, def, mdef, hit, flee integers; aps, critChance,
    *  critDmg to 0.01. */

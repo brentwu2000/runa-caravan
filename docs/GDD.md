@@ -81,6 +81,8 @@ mpRegen/s  = 1 + int*0.05
 
 MVP 只做三個基礎職業：`blade_guard`、`arcanist`、`ranger`，其他職業在 classes.json 留空殼（`enabled: false`）。
 
+M20 開放第一批進階職業：blade_guard / arcanist / ranger 的 6 個進階（Lv 50，`releaseGate: post_demo`）；技能表見 4.3。進階轉職只往下一層、保留等級、屬性、技能與裝備（同武器類型），不發起始裝備，另加贈 `promotionSkillPoints` 技能點。
+
 轉職時新職業不能用的裝備回到背包；若該職業在 `online.json` `account.classStarterItems` 有起始裝備（秘術師樹枝杖、遊獵者竹弓），伺服器建立一件：該欄位空著就直接裝上，否則放進背包。每位隊員每個職業只會拿到一次（轉職只能往職業樹下一層）。
 
 ### 3.2 職業基礎值
@@ -214,6 +216,90 @@ type Skill = {
 
 職業數值（classes.json）：cleric hpMod 1.0 / baseAps 0.8；shadowstep hpMod 1.15 / baseAps 1.4；artificer hpMod 1.1 / baseAps 1.0。
 試玩版建置把 `online.json` 的 `content.demo` 設為 true，這三個職業便無法轉職（`CLASS_GATED`）。平衡結果見 `docs/balance/m18-classes.md`。
+
+**進階職業（M20，Lv 50，`releaseGate: post_demo`）**
+
+轉職保留等級、屬性、技能與裝備；每個進階職業加贈 `promotionSkillPoints` 技能點（目前 10）。預設技能列先放目前職業的主動技，再補基礎職業的。
+
+**血怒戰士 blood_berserker**（← blade_guard，hpMod 1.5 / mpMod 0.75 / baseAps 1.1）
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | MP | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| crimson_cleave | 赤血斬 | 主動 | single | — | 2.8 (+0.2) | 4s | 6 (+0.5) | 重斬並回復自身 3%（+0.3%/級）最大生命 |
+| rending_gale | 裂風迴旋 | 主動 | aoe r=2, 2 hits | — | 1.9 (+0.13) ×2 | 6s | 10 (+1) | 範圍迴旋斬 2 段 |
+| blood_roar | 血怒咆哮 | 主動 | self | — | — | 20s | 10 (+1) | 自身攻擊 +25%（+2%/級）、攻速 +15%（+1%/級），10 秒 |
+| bone_breaker | 碎骨重擊 | 主動 | single | — | 3.4 (+0.25) | 10s | 12 (+1) | 強力單體重擊，暈眩 1 秒 |
+| boiling_blood | 沸血 | 被動 | | | | | | 生命低於 70% 時傷害 +3%/級 |
+| berserk_frame | 狂戰之軀 | 被動 | | | | | | 最大生命 +2%/級 |
+| crimson_thirst | 血渴 | 被動 | | | | | | 物理傷害吸血 0.4%/級，MP 回復 +0.2/級 |
+| battle_fervor | 戰意高昂 | 被動 | | | | | | 擊倒敵人時攻速 +2%（+1%/級），6 秒，最多 3 層 |
+
+**盾誓者 oathshield**（← blade_guard，hpMod 1.7 / mpMod 0.8 / baseAps 1.0）
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | MP | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| oath_bash | 誓約盾擊 | 主動 | single | — | 2.2 (+0.16) | 6s | 8 (+0.5) | 盾擊並暈眩 1 秒 |
+| bulwark_vow | 堅壁之誓 | 主動 | party | — | — | 18s | 14 (+1) | 全隊獲得施放者最大生命 8%（+0.8%/級）的護盾，8 秒 |
+| radiant_sweep | 光盾橫掃 | 主動 | aoe r=2 | holy | 2.8 (+0.2) | 5s | 10 (+1) | 範圍聖屬性橫掃 |
+| rally_banner | 守誓戰旗 | 主動 | party | — | — | 22s | 14 (+1) | 全隊防禦 +25%（+2%/級）、攻擊 +18%（+1.5%/級），12 秒 |
+| oath_guard | 誓守 | 被動 | | | | | | 防禦 +4%/級，MP 回復 +0.2/級 |
+| stalwart | 不動 | 被動 | | | | | | 最大生命 +2.5%/級 |
+| retribution | 報復之盾 | 被動 | | | | | | 被擊中時 3%/級 機率以聖屬性反擊 150% |
+| vow_resolve | 誓志 | 被動 | | | | | | 受到的治療 +3%/級 |
+
+**元素使 elementalist**（← arcanist，hpMod 0.85 / mpMod 1.6 / baseAps 0.75）
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | MP | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| meteor_fall | 隕火 | 主動 | aoe r=2 | fire | 2.4 (+0.18) | 6s | 24 (+2) | 大範圍火屬性傷害，灼燒機率 30% |
+| rime_ring | 凜霜環 | 主動 | aoe r=2 | ice | 1.8 (+0.14) | 7s | 20 (+2) | 範圍冰屬性傷害，冰凍機率 35% |
+| storm_lance | 雷槍 | 主動 | chain ×4 | lightning | 1.6 (+0.12) | 5s | 20 (+1.5) | 雷電連鎖 4 個目標，感電機率 30% |
+| prism_bolt | 稜光彈 | 主動 | single | earth | 2.6 (+0.2) | 3s | 12 (+1) | 單體地屬性傷害 |
+| elemental_mastery | 元素精通 | 被動 | | | | | | 傷害 +2%/級 |
+| primal_focus | 本源專注 | 被動 | | | | | | 魔法暴擊 +1.2%/級 |
+| flux_circuit | 法力迴路 | 被動 | | | | | | 冷卻 -1.5%/級 |
+| mana_overflow | 法力滿溢 | 被動 | | | | | | MP 回復 +6%/級 |
+
+**時律師 chronomancer**（← arcanist，hpMod 0.9 / mpMod 1.7 / baseAps 0.8）
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | MP | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| haste_field | 迅時領域 | 主動 | party | — | — | 18s | 22 (+2) | 全隊攻速 +20%（+1.5%/級），10 秒 |
+| time_rend | 裂時 | 主動 | single | — | 3.0 (+0.22) | 4s | 14 (+1) | 撕裂時間的單體魔法傷害 |
+| rewind | 回溯 | 主動 | party | — | — | 12s | 20 (+2) | 隊友生命低於 50% 時施放：全隊回復 12%（+1%/級）最大生命 |
+| lull_pulse | 凝時脈衝 | 主動 | aoe r=2.5 | — | 2.7 (+0.2) | 6s | 18 (+1.5) | 範圍魔法傷害，30% 機率暈眩 1 秒 |
+| chrono_flow | 時流 | 被動 | | | | | | 冷卻 -2%/級 |
+| omen_sight | 預兆 | 被動 | | | | | | 閃避 +2/級 |
+| temporal_echo | 時間回聲 | 被動 | | | | | | 技能 1.5%/級 機率免費再施放一次 |
+| hourglass_power | 沙漏之力 | 被動 | | | | | | 魔法攻擊 +2.5%/級 |
+
+**鷹眼射手 hawkeye**（← ranger，hpMod 1.05 / mpMod 1.0 / baseAps 1.3）
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | MP | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| piercing_arrow | 貫穿箭 | 主動 | line | — | 2.4 (+0.18) | 4s | 8 (+0.5) | 貫穿射程內一整排敵人 |
+| triple_shot | 三連矢 | 主動 | single, 3 hits | — | 0.95 (+0.07) ×3 | 2s | 5 (+0.3) | 連射 3 發 |
+| falcon_dive | 獵隼俯衝 | 主動 | single | — | 3.2 (+0.25) | 8s | 10 (+1) | 放出獵隼俯衝，單體高傷害 |
+| eagle_focus | 鷹凝 | 主動 | self | — | — | 18s | 10 (+1) | 自身暴擊 +10%（+1%/級）、暴擊傷害 +20%（+2%/級），8 秒 |
+| keen_eye | 銳目 | 被動 | | | | | | 暴擊傷害 +3%/級 |
+| swift_draw | 疾拉 | 被動 | | | | | | 攻速 +1.5%/級，MP 回復 +0.2/級 |
+| vital_shot | 要害射擊 | 被動 | | | | | | 無視防禦 2%/級 |
+| giant_hunter | 巨獸獵手 | 被動 | | | | | | 對大型敵人傷害 +4%/級 |
+
+**陷阱師 trapper**（← ranger，hpMod 1.1 / mpMod 1.05 / baseAps 1.2）
+
+| id | 名稱 | 類型 | 目標 | 元素 | 倍率 | 冷卻 | MP | 說明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| spike_trap | 尖刺陷阱 | 主動 | aoe r=2 | earth | 2.4 (+0.17) | 5s | 8 (+0.5) | 範圍地屬性傷害，50% 機率束縛 |
+| ember_mine | 焰心地雷 | 主動 | aoe r=2 | fire | 3.0 (+0.22) | 7s | 10 (+1) | 範圍火屬性爆炸，灼燒機率 30% |
+| toxic_snare | 毒霧陷阱 | 主動 | aoe r=2 | poison | 1.0 (+0.07) | 7s | 8 (+0.5) | 範圍毒霧，必定上 2 層毒 |
+| net_shot | 擲網射擊 | 主動 | single | — | 2.6 (+0.18) | 5s | 6 (+0.5) | 單體傷害並束縛 1.5 秒 |
+| trap_craft | 陷阱工藝 | 被動 | | | | | | 對束縛 / 中毒的敵人傷害 +3%/級 |
+| wild_lore | 荒野知識 | 被動 | | | | | | 中毒每層傷害 +4%/級 |
+| brush_cloak | 草叢隱身 | 被動 | | | | | | 閃避 +2/級 |
+| gear_tuning | 獵具改良 | 被動 | | | | | | 攻擊 +2%/級，MP 回復 +0.2/級 |
+
+平衡結果見 `docs/balance/m20-advanced.md`。
 
 ### 4.4 技能符文 [MVP 做 10 種]
 
@@ -788,5 +874,7 @@ MVP / 公會 Boss 戰的腳本另有 `ability`（M19）：怪物觸發效果帶�
 | Lv 30 → 45（M19，`--hours` ≥ 16） | 7–11 小時 |
 | 區域 3 進區後第一件傳說 / 第一張魂卡 | 2–6 / 1–4 小時 |
 | sand_whale_saha 擊殺時間（Lv 45 隊伍、進度跑的掉落裝） | 60–120 秒 |
+| M20 進階轉職後每小時經驗（redsand_nest，Lv 50–60、藍裝、與未轉職同組比） | +10–25% |
+| M20 sand_whale_saha（Lv 50 藍裝、轉職後） | 比未轉職快，且 ≥ 45 秒 |
 
 sim 跑 20 個不同種子取中位數。未達標就調資料，不要改公式結構；真的需要改公式，記到 DECISIONS.md。

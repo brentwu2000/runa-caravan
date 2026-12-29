@@ -50,7 +50,7 @@ describe('M18 data', () => {
         id,
       ).toHaveLength(4);
     }
-    expect(data.skills.size).toBe(48);
+    expect(data.skills.size).toBe(96); // + 48 M20 advanced
   });
 
   it('grants a class starter weapon the class can use', () => {

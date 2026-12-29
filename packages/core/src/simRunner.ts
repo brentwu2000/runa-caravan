@@ -9,6 +9,7 @@ import {
   autoLearnSkills,
   canPromote,
   createCharacter,
+  nextClassToward,
   promote,
   type Character,
 } from './character.js';
@@ -84,7 +85,12 @@ export function buildMember(
 ): Character {
   const ch = createCharacter(data);
   ch.level = level;
-  if (canPromote(ch, data, classId) === null) promote(ch, data, classId);
+  // down the class tree as far as the level allows (recruit → base → advanced)
+  for (let next = nextClassToward(data, ch.classId, classId); next !== null;) {
+    if (canPromote(ch, data, next) !== null) break;
+    promote(ch, data, next);
+    next = nextClassToward(data, ch.classId, classId);
+  }
   autoAllocateAttributes(ch, data);
   autoLearnSkills(ch, data);
   equipPreset(data, ch, preset);

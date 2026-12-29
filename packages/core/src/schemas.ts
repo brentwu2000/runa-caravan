@@ -423,6 +423,8 @@ export const ClassDef = z.strictObject({
   description: str.optional(),
   /** Content gate: locked while online.content.demo lists it in demoLockedGates. */
   releaseGate: str.optional(),
+  /** M20: extra skill points a member holds while this class is in its class chain. */
+  promotionSkillPoints: int.min(0).optional(),
 });
 export type ClassDef = z.infer<typeof ClassDef>;
 

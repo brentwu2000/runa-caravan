@@ -85,8 +85,8 @@ describe('real data', () => {
     const { data, errors } = parseGameData(loadFiles());
     expect(errors).toEqual([]);
     expect(data).not.toBeNull();
-    expect(data?.classes.size).toBe(7);
-    expect(data?.skills.size).toBe(48);
+    expect(data?.classes.size).toBe(13);
+    expect(data?.skills.size).toBe(96);
     expect(data?.runes.size).toBe(10);
     expect(data?.monsters.size).toBe(55);
     expect(data?.maps.size).toBe(10);

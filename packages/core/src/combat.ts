@@ -13,6 +13,7 @@ import {
   autoAllocateAttributes,
   autoLearnSkills,
   canPromote,
+  nextClassToward,
   promote,
   skillBar,
   skillLevel,
@@ -1132,9 +1133,9 @@ export class Combat {
     if (gained <= 0) return;
     this.totals.levelUps += gained;
     if (this.autoBuild) {
-      if (c.planClass !== '' && canPromote(ch, this.data, c.planClass) === null) {
-        promote(ch, this.data, c.planClass);
-      }
+      // one step at a time toward the plan (recruit → base at Lv 10 → advanced at Lv 50)
+      const next = c.planClass === '' ? null : nextClassToward(this.data, ch.classId, c.planClass);
+      if (next !== null && canPromote(ch, this.data, next) === null) promote(ch, this.data, next);
       autoAllocateAttributes(ch, this.data);
       autoLearnSkills(ch, this.data);
     }

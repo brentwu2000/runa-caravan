@@ -389,15 +389,21 @@ export async function changeClass(
 > {
   assertRecentlySettled(player, now);
   const { st, index, ch } = await member(data, tx, accountId, input.characterId);
+  const fromTier = data.classes.get(ch.classId)?.tier;
   const e = promote(ch, data, input.classId);
   if (e !== null) throw characterError(e);
-  // a class change comes with one free respec of this member (DECISIONS): the recruit-era
-  // attribute points and skills return unspent; with auto build on they are re-spread for the
-  // new class right away. promote only moves down the class tree, so this happens at most once
-  // per tier and does not touch the daily free respec.
-  const pointsReset = attributePointsSpent(ch) > 0 || skillPointsSpent(ch) > 0;
-  resetAttributes(ch);
-  resetSkills(ch);
+  // leaving the starter class comes with one free respec of this member (DECISIONS): the
+  // recruit-era attribute points and skills return unspent. An advanced promotion (M20)
+  // keeps the base class build and only adds the new class's promotionSkillPoints. With auto
+  // build on the unspent points are spread for the new class right away. promote only moves
+  // down the class tree, so this happens at most once per tier and does not touch the daily
+  // free respec.
+  const reset = fromTier === 'starter';
+  const pointsReset = reset && (attributePointsSpent(ch) > 0 || skillPointsSpent(ch) > 0);
+  if (reset) {
+    resetAttributes(ch);
+    resetSkills(ch);
+  }
   if (player.autoBuild) {
     autoAllocateAttributes(ch, data);
     autoLearnSkills(ch, data);

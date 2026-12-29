@@ -10,6 +10,7 @@ import {
   skillBar,
   settle,
   unspentAttributePoints,
+  promotableClasses,
   unspentSkillPoints,
   xpToNext,
   type CardCollection,
@@ -120,6 +121,7 @@ export function characterDto(
     skillBar: skillBar(ch, data, Math.floor(data.combat.autoCast.maxSkills)),
     attributePoints: unspentAttributePoints(ch, data),
     skillPoints: unspentSkillPoints(ch, data),
+    promotable: promotableClasses(ch, data),
     derived: displayStats(ch, data),
   };
 }

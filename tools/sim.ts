@@ -1,6 +1,8 @@
 // Headless balance simulator (GDD 14): runs packages/core runSim and prints a summary.
 //   pnpm sim -- --party=blade_guard,arcanist,ranger --map=wheatfield_1 --hours=1 --seed=42
 //               --level=1 --gear=white --seeds=1 --settle=1
+// --mvp=<monster id> challenges that boss / MVP once per seed with the fixed party at --level
+// in --gear (no map run) and prints kills, wipes, deaths and kill seconds.
 // --seeds=N runs seeds seed .. seed+N-1 and reports medians. --gear names a preset in
 // tools/sim_gear.json (white | blue | yellow). JSON output goes to tools/out/ (gitignored).
 // --settle=1 (default) also settles the same hours with core settle() from the starting
@@ -48,6 +50,7 @@ const args: Record<string, string> = {
   settle: '1',
   progress: '0',
   freeze: '0',
+  mvp: '',
 };
 
 function fail(msg: string, code = 2): never {
@@ -99,6 +102,21 @@ const seeds = ints['seeds'] ?? 1;
 const cap = levelCap(data);
 if (level < 1 || level > cap) fail(`--level must be 1..${cap}`);
 if (seeds < 1) fail('--seeds must be >= 1');
+
+if (arg('mvp') !== '') {
+  // fixed-party MVP / boss challenge (M20: sand_whale_saha with promoted parties)
+  const id = arg('mvp');
+  if (!data.monsters.has(id)) fail(`unknown monster '${id}'`);
+  const trials = mvpTrials(data, party, id, level, arg('gear'), presets, seed, seeds);
+  const kills = trials.filter((t) => t.killed);
+  console.log(
+    `sim mvp=${id} party=${party.join(',')} level=${level} gear=${arg('gear')} seeds=${seeds}`,
+  );
+  console.log(
+    `killed ${kills.length}/${trials.length}, wipes ${trials.filter((t) => t.wiped).length}, deaths median ${med(trials.map((t) => t.deaths)).toFixed(1)}, kill s median ${med(kills.map((t) => t.seconds)).toFixed(1)}, all-attempt s ${trials.map((t) => (t.killed ? t.seconds.toFixed(0) : 'x')).join(' ')}`,
+  );
+  process.exit(0);
+}
 
 if (arg('progress') === '1') {
   const pHours = process.argv.some((a) => a.startsWith('--hours=')) ? hours : 8;

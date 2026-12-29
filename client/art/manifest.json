@@ -1302,6 +1302,42 @@
       "source": "cc0",
       "bodyW": 16
     },
+    "class/blood_berserker": {
+      "file": "res://art/generated/classes/blood_berserker.png",
+      "frameW": 16,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "down": [
+          3
+        ]
+      }
+    },
+    "class/chronomancer": {
+      "file": "res://art/generated/classes/chronomancer.png",
+      "frameW": 16,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "down": [
+          3
+        ]
+      }
+    },
     "class/cleric": {
       "file": "res://art/generated/classes/cleric.png",
       "frameW": 28,
@@ -1327,6 +1363,60 @@
       },
       "source": "cc0",
       "bodyW": 16
+    },
+    "class/elementalist": {
+      "file": "res://art/generated/classes/elementalist.png",
+      "frameW": 16,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "down": [
+          3
+        ]
+      }
+    },
+    "class/hawkeye": {
+      "file": "res://art/generated/classes/hawkeye.png",
+      "frameW": 16,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "down": [
+          3
+        ]
+      }
+    },
+    "class/oathshield": {
+      "file": "res://art/generated/classes/oathshield.png",
+      "frameW": 16,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "down": [
+          3
+        ]
+      }
     },
     "class/ranger": {
       "file": "res://art/generated/classes/ranger.png",
@@ -1405,6 +1495,24 @@
       },
       "source": "cc0",
       "bodyW": 16
+    },
+    "class/trapper": {
+      "file": "res://art/generated/classes/trapper.png",
+      "frameW": 16,
+      "frameH": 24,
+      "frames": 4,
+      "anims": {
+        "idle": [
+          0,
+          1
+        ],
+        "attack": [
+          2
+        ],
+        "down": [
+          3
+        ]
+      }
     },
     "fx/beam_common": {
       "file": "res://art/generated/fx/beam_common.png",

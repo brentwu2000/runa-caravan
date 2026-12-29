@@ -31,6 +31,7 @@ export const DISPLAY_FIELDS: Readonly<Record<string, readonly string[]>> = {
     'weaponTypes',
     'offhandTypes',
     'releaseGate',
+    'promotionSkillPoints',
   ],
   'skills.json': [
     'id',

@@ -119,10 +119,30 @@ describe('export-client-data', () => {
       expect(classes.find((c) => c.id === id)?.releaseGate).toBe('post_demo');
     }
     expect(classes.find((c) => c.id === 'blade_guard')?.releaseGate).toBeUndefined();
-    expect((out['skills.json'] as unknown[]).length).toBe(48);
+    expect((out['skills.json'] as unknown[]).length).toBe(96);
     expect(out['summons.json']).toEqual([
       { id: 'gear_turret', name: '齒輪砲台', name_en: 'Gear Turret' },
     ]);
+  });
+
+  it('exports the M20 advanced classes (tier, parent, Lv 50, gate, bonus points) and skills', () => {
+    const classes = out['classes.json'] as Record<string, unknown>[];
+    expect(classes.find((c) => c['id'] === 'hawkeye')).toMatchObject({
+      tier: 'advanced',
+      parentId: 'ranger',
+      unlockLevel: 50,
+      releaseGate: 'post_demo',
+      promotionSkillPoints: 10,
+    });
+    const skills = out['skills.json'] as Record<string, unknown>[];
+    const own = skills.filter((s) => s['classId'] === 'trapper');
+    expect(own).toHaveLength(8);
+    // display fields only: no multipliers, cooldowns or effects reach the client
+    for (const s of own) {
+      expect(s['multiplier']).toBeUndefined();
+      expect(s['effects']).toBeUndefined();
+      expect(s['cooldownSec']).toBeUndefined();
+    }
   });
 
   it('exports region 3 with its release gate, maps and the whale (M19)', () => {
