@@ -190,7 +190,7 @@ func _act(guild_id: String, action: String, body: Dictionary, ok_text: String) -
 func confirm(text: String, run: Callable) -> void:
 	_pending_confirm = run
 	confirm_dialog.dialog_text = text
-	confirm_dialog.popup_centered(Vector2i(460, 160))
+	UiTheme.popup_dialog(confirm_dialog, Vector2i(460, 160))
 
 
 # ------------------------------------------------------------------ drawing

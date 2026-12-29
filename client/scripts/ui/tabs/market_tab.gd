@@ -562,7 +562,7 @@ func list_now(price: int) -> ApiResponse:
 func confirm(text: String, run: Callable) -> void:
 	_pending_confirm = run
 	confirm_dialog.dialog_text = text
-	confirm_dialog.popup_centered(Vector2i(480, 170))
+	UiTheme.popup_dialog(confirm_dialog, Vector2i(480, 170))
 
 
 # ------------------------------------------------------------------ drawing

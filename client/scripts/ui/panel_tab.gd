@@ -89,7 +89,7 @@ func ask_confirm(text: String, run: Callable) -> void:
 		add_child(_ask_dialog)
 	_ask_run = run
 	_ask_dialog.dialog_text = text
-	_ask_dialog.popup_centered(Vector2i(480, 180))
+	UiTheme.popup_dialog(_ask_dialog, Vector2i(480, 180))
 
 
 ## The dialog of ask_confirm while it is open (tests and acceptance runs press it).

@@ -51,6 +51,9 @@ func setup(api: ApiClient, me: Dictionary, client_data: ClientData, library: Art
 	transient = false
 	wrap_controls = false
 	close_requested.connect(queue_free)
+	# full frame rate while the player is at the panel (focus or pointer), not while it sits
+	# behind another program (WindowTracker)
+	WindowTracker.make_focus_gated(self)
 	_build()
 	if online != null:
 		online.market_notice.connect(_on_market_notice)
@@ -215,7 +218,7 @@ func open_rename() -> void:
 		name_dialog.setup(actions, names)
 		name_dialog.name_changed.connect(func(n: String) -> void: show_status("已改名為「%s」" % n, true))
 	name_dialog.refresh()
-	name_dialog.popup_centered()
+	UiTheme.popup_dialog(name_dialog)
 
 
 ## Unspent points (automatic allocation off): a mark on the two tabs and the goal line.

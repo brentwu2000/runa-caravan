@@ -106,17 +106,17 @@ static func box(bg: Color, border: Color, width: int = 2, pad: int = 6) -> Style
 
 ## The big ember frame (window body, tab page, dialogs).
 static func frame_box(pad: int = 6) -> StyleBoxTexture:
-	return _tex_box(_art_image("frame"), 6, 6, 5, 5, pad)
+	return _box_from(_art_texture("frame"), 6, 6, 5, 5, pad, PX)
 
 
 ## The wooden section frame (UiTheme.section, onboarding card).
 static func section_box(pad: int = 4) -> StyleBoxTexture:
-	return _tex_box(_art_image("section"), 6, 6, 5, 5, pad)
+	return _box_from(_art_texture("section"), 6, 6, 5, 5, pad, PX)
 
 
 ## Sunken field (inputs, lists, bar backgrounds).
 static func inset_box(pad: int = 4) -> StyleBoxTexture:
-	return _tex_box(_art_image("inset"), 2, 2, 2, 2, pad)
+	return _box_from(_art_texture("inset"), 2, 2, 2, 2, pad, PX)
 
 
 ## Item slot with a rarity-coloured rim.
@@ -305,6 +305,13 @@ static func _build(t: Theme) -> void:
 	t.set_constant("v_separation", "PopupMenu", 6)
 	t.set_icon("radio_checked", "PopupMenu", _check_icon(true, false, true))
 	t.set_icon("radio_unchecked", "PopupMenu", _check_icon(false, false, true))
+	t.set_icon("radio_checked_disabled", "PopupMenu", _check_icon(true, true, true))
+	t.set_icon("radio_unchecked_disabled", "PopupMenu", _check_icon(false, true, true))
+	# check items (the strip menu's 閒置音樂) use the same pixel box as CheckBox
+	t.set_icon("checked", "PopupMenu", _check_icon(true, false))
+	t.set_icon("unchecked", "PopupMenu", _check_icon(false, false))
+	t.set_icon("checked_disabled", "PopupMenu", _check_icon(true, true))
+	t.set_icon("unchecked_disabled", "PopupMenu", _check_icon(false, true))
 
 	t.set_stylebox("separator", "HSeparator", _rule())
 	t.set_constant("separation", "HSeparator", 8)
@@ -357,6 +364,16 @@ static func _build_slider(t: Theme) -> void:
 
 
 # ------------------------------------------------------------------ art pieces
+
+## The scaled texture of an art piece, built once: every section / page / field frame of
+## every page shares it (only the StyleBox is a fresh object per caller).
+static func _art_texture(id: String) -> Texture2D:
+	var key: String = "art:" + id
+	if not _box_tex.has(key):
+		_box_tex[key] = ImageTexture.create_from_image(_scaled(_art_image(id), PX))
+	var tex: Texture2D = _box_tex[key]
+	return tex
+
 
 ## The recoloured source pieces (art pixels, not yet scaled), cached.
 static func _art_image(id: String) -> Image:
@@ -602,6 +619,22 @@ static func _box_from(tex: Texture2D, l: int, t: int, r: int, b: int, pad: int, 
 static func apply(w: Window) -> void:
 	w.theme = get_theme()
 	w.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+
+
+## Pops up a dialog (confirmations, rename) centred on its window at that window's UI
+## scale: a dialog is its own OS window, so without the host's content_scale_factor it
+## would be drawn at 1x (blurry on a Retina screen). `logical`: the minimum size in UI
+## pixels (screen pixels = logical x scale).
+static func popup_dialog(d: Window, logical: Vector2i = Vector2i.ZERO) -> void:
+	var host_node: Node = d.get_parent()
+	var host_scale: float = 1.0
+	if host_node != null:
+		var host: Window = host_node.get_window()
+		if host != null and host != d:
+			host_scale = host.content_scale_factor
+	apply(d)
+	d.content_scale_factor = host_scale
+	d.popup_centered(Vector2i(roundi(logical.x * host_scale), roundi(logical.y * host_scale)))
 
 
 ## A label in a given size / color (headings, notes).

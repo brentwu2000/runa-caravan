@@ -104,6 +104,21 @@ func dev_grant(args: Array[String]) -> Array[String]:
 	return []
 
 
+## Salvages bag items (never those in `keep`) until at least `free` slots are open.
+func _make_room(keep: Array[String], free: int = 2) -> void:
+	var m: PanelModel = panel.model
+	var over: int = m.bag.size() + free - m.bag_capacity
+	if over <= 0:
+		return
+	var ids: Array[String] = []
+	for it: Dictionary in m.bag:
+		var id: String = Js.s(it, "id")
+		if not keep.has(id) and ids.size() < over:
+			ids.append(id)
+	var r: ApiResponse = await panel.actions.salvage(ids)
+	print("salvage %d items for room: %s" % [ids.size(), r.error_code if not r.is_ok() else "ok"])
+
+
 func _report_path(file: String) -> String:
 	var dir: String = ProjectSettings.globalize_path("res://reports")
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -215,7 +230,8 @@ func _run_a() -> void:
 	var toast_box: Control = toast
 	check("toast on the strip and the panel's status line", toast_box != null and toast_box.visible and panel.status_text == notice, panel.status_text)
 	var net: int = Js.i(listing, "net")
-	var paid: bool = await _until(func() -> bool: return m.gold == gold_listed + net, 30.0)
+	# the strip's settlements keep adding kill gold meanwhile: at least the net arrived
+	var paid: bool = await _until(func() -> bool: return m.gold >= gold_listed + net, 30.0)
 	check("seller gold += net (state.invalidate -> /me)", paid, "%d -> %d (net %d)" % [gold_listed, m.gold, net])
 	var closed: bool = await _until(func() -> bool: return Js.s(_mine(lid), "status") == "sold", 15.0)
 	check("my listings: the sword is sold", closed, MarketModel.status_text(_mine(lid), online.server_ms(), true))
@@ -227,6 +243,9 @@ func _run_a() -> void:
 	check("list the rare boots", r2.is_ok() and m.find_item(ids[1]).is_empty(), "%s %s" % [r2.error_code, panel.status_text])
 	tab.show_view("mine")
 	await _frames()
+	# the strip's settlements while waiting for the buyer can fill the bag (dev:grant also
+	# adds past the capacity): the cancelled boots need a free slot (INVENTORY_FULL)
+	await _make_room([ids[2]])
 	tab.ask_cancel(lid2)
 	check("cancel asks first", tab.confirm_dialog.visible, tab.confirm_dialog.dialog_text.replace("\n", " "))
 	tab.confirm_dialog.hide()

@@ -346,6 +346,7 @@ func test_boss_page_shows_pool_attempts_and_countdowns() -> void:
 	var tab: GuildBossTab = panel.page("gboss")
 	tab.refresh()
 	assert_float(tab.hp_bar.value).is_equal_approx(0.8, 0.0001)
+	assert_bool(tab.head_row.visible and tab.hp_bar.visible).is_true()
 	assert_str(tab.hp_label.text).is_equal("4,000,000 / 5,000,000")
 	assert_str(tab.attempts_label.text).is_equal("今日剩餘 2 / 3 次")
 	assert_bool(tab.attack_btn.disabled).is_false()

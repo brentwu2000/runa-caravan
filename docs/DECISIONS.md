@@ -275,3 +275,6 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-29 | 新增戰鬥事件 `summon`（src、uid、id），供之後客戶端砲台演出使用 | 純演出資料 |
 | 2026-12-29 | 平衡調整（相對草案）：holy_bolt 1.8(+0.14)、sanctum_ring 1.4(+0.10) 7s、mending_prayer 18%(+1.5%) 5s、shade_strike 2.0(+0.15)、twin_fang 1.0(+0.08)×2、bolt_volley 0.7(+0.05)×3、oil_bomb 1.4(+0.10) 7s；shadowstep hpMod 0.9→1.15、artificer baseAps 0.9→1.0；砲台 powerFromOwner 1.0、aps 1.2 | 草案數值下 shadowstep,cleric,artificer 打不過 great_mochi（20/20 團滅）、Lv15→30 5.05 h；調整後 4 組新隊伍全部達 GDD 14，經驗差距 ≤ 15% |
 | 2026-12-29 | 測試輔助 `boostParty` 預設職業由 `['blade_guard','arcanist','cleric']` 改為 `['blade_guard','arcanist','recruit']` | 原本 cleric 未開放、實際留在 recruit；保持既有測試行為不變 |
+| 2026-12-29 | 面板只有在取得焦點或滑鼠在上面時才算 ACTIVE | 面板開著但沒在用時 CPU 1.5% → 0.1–0.4%；面板本身沒有每幀工作，成本是 30 次/秒的迴圈 |
+| 2026-12-29 | 面板記憶體下限約等於視窗表面（2× 時約 140 MB），不再追 267 MB 目標 | 同方法量 7af1bfe 反而更高（開 401 / 關 272 MB）；直接畫到螢幕省 120 MB 但 CPU 10–98% |
+| 2026-12-29 | 日誌「收下」鈕開啟 1 秒後、且滑鼠停留 350 ms 才生效 | 回歸試玩觀察到日誌被意外點掉 |

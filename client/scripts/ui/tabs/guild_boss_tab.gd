@@ -8,6 +8,9 @@ extends PanelTab
 ## guild's place on the weekly guild board.
 
 var title_label: Label
+## Boss name row (title + stage): hidden with the HP bar when there is no guild, so the
+## section heading "公會 Boss" is not repeated over an empty bar.
+var head_row: HBoxContainer
 var stage_label: Label
 var hp_bar: ProgressBar
 var hp_label: Label
@@ -31,6 +34,7 @@ func _build() -> void:
 	add_child(v)
 	var top: VBoxContainer = UiTheme.section(v, "公會 Boss")
 	var head: HBoxContainer = HBoxContainer.new()
+	head_row = head
 	top.add_child(head)
 	title_label = UiTheme.label("", 18, UiTheme.ACCENT)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -141,7 +145,10 @@ func refresh() -> void:
 		return
 	var boss_id: String = Js.s(panel.names.record("ui", "guild"), "bossMonsterId") if panel.names != null else ""
 	var boss_name: String = panel.names.name_of("monsters", boss_id) if panel.names != null else ""
-	if panel.online == null or not panel.online.guild.in_guild():
+	var in_guild: bool = panel.online != null and panel.online.guild.in_guild()
+	head_row.visible = in_guild
+	hp_bar.visible = in_guild
+	if not in_guild:
 		title_label.text = "公會 Boss"
 		stage_label.text = ""
 		hp_bar.value = 0.0
