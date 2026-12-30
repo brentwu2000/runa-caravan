@@ -130,6 +130,36 @@
     "atk": 164
   },
   {
+    "id": "sword_65",
+    "name": "書脊劍",
+    "name_en": "Bookspine Blade",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 65,
+    "classIds": ["blade_guard"],
+    "atk": 177
+  },
+  {
+    "id": "sword_70",
+    "name": "銅鎮尺劍",
+    "name_en": "Bronze Ruler Sword",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 70,
+    "classIds": ["blade_guard"],
+    "atk": 190
+  },
+  {
+    "id": "sword_75",
+    "name": "天書劍",
+    "name_en": "Skyscript Sword",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 75,
+    "classIds": ["blade_guard"],
+    "atk": 203
+  },
+  {
     "id": "staff_1",
     "name": "樹枝杖",
     "name_en": "Twig Staff",
@@ -273,6 +303,39 @@
     "atk": 50
   },
   {
+    "id": "staff_65",
+    "name": "羽筆杖",
+    "name_en": "Quill Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 65,
+    "classIds": ["arcanist"],
+    "matk": 177,
+    "atk": 54
+  },
+  {
+    "id": "staff_70",
+    "name": "墨池杖",
+    "name_en": "Inkpool Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 70,
+    "classIds": ["arcanist"],
+    "matk": 190,
+    "atk": 58
+  },
+  {
+    "id": "staff_75",
+    "name": "天書杖",
+    "name_en": "Skyscript Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 75,
+    "classIds": ["arcanist"],
+    "matk": 203,
+    "atk": 62
+  },
+  {
     "id": "bow_1",
     "name": "竹弓",
     "name_en": "Bamboo Bow",
@@ -403,6 +466,36 @@
     "atk": 164
   },
   {
+    "id": "bow_65",
+    "name": "竹簡弓",
+    "name_en": "Bamboo Slip Bow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 65,
+    "classIds": ["ranger"],
+    "atk": 177
+  },
+  {
+    "id": "bow_70",
+    "name": "卷軸弓",
+    "name_en": "Scroll Bow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 70,
+    "classIds": ["ranger"],
+    "atk": 190
+  },
+  {
+    "id": "bow_75",
+    "name": "浮空長弓",
+    "name_en": "Skyborne Longbow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 75,
+    "classIds": ["ranger"],
+    "atk": 203
+  },
+  {
     "id": "shield_1",
     "name": "木盾",
     "name_en": "Wooden Shield",
@@ -469,6 +562,17 @@
     "mdef": 19
   },
   {
+    "id": "shield_72",
+    "name": "書封盾",
+    "name_en": "Bookcover Shield",
+    "slot": "offhand",
+    "weaponType": "shield",
+    "minIlvl": 72,
+    "classIds": ["blade_guard"],
+    "def": 75,
+    "mdef": 23
+  },
+  {
     "id": "orb_1",
     "name": "玻璃珠",
     "name_en": "Glass Orb",
@@ -527,6 +631,16 @@
     "minIlvl": 60,
     "classIds": ["arcanist"],
     "matk": 63
+  },
+  {
+    "id": "orb_72",
+    "name": "墨晶珠",
+    "name_en": "Ink Crystal Orb",
+    "slot": "offhand",
+    "weaponType": "orb",
+    "minIlvl": 72,
+    "classIds": ["arcanist"],
+    "matk": 75
   },
   {
     "id": "quiver_1",
@@ -589,6 +703,16 @@
     "atk": 63
   },
   {
+    "id": "quiver_72",
+    "name": "筆筒箭袋",
+    "name_en": "Brushpot Quiver",
+    "slot": "offhand",
+    "weaponType": "quiver",
+    "minIlvl": 72,
+    "classIds": ["ranger"],
+    "atk": 75
+  },
+  {
     "id": "head_1",
     "name": "布帽",
     "name_en": "Cloth Cap",
@@ -641,6 +765,15 @@
     "minIlvl": 60,
     "def": 37.0,
     "mdef": 18.5
+  },
+  {
+    "id": "head_72",
+    "name": "學士帽",
+    "name_en": "Scholar Cap",
+    "slot": "head",
+    "minIlvl": 72,
+    "def": 44.2,
+    "mdef": 22.1
   },
   {
     "id": "body_1",
@@ -697,6 +830,15 @@
     "mdef": 37.0
   },
   {
+    "id": "body_72",
+    "name": "館員長袍",
+    "name_en": "Librarian Robe",
+    "slot": "body",
+    "minIlvl": 72,
+    "def": 88.4,
+    "mdef": 44.2
+  },
+  {
     "id": "gloves_1",
     "name": "布手套",
     "name_en": "Cloth Gloves",
@@ -749,6 +891,15 @@
     "minIlvl": 60,
     "def": 26.1,
     "mdef": 13.2
+  },
+  {
+    "id": "gloves_72",
+    "name": "抄經手套",
+    "name_en": "Scribe Gloves",
+    "slot": "gloves",
+    "minIlvl": 72,
+    "def": 31.2,
+    "mdef": 15.8
   },
   {
     "id": "boots_1",
@@ -805,6 +956,15 @@
     "mdef": 14.9
   },
   {
+    "id": "boots_72",
+    "name": "書廊靴",
+    "name_en": "Gallery Boots",
+    "slot": "boots",
+    "minIlvl": 72,
+    "def": 35.1,
+    "mdef": 17.8
+  },
+  {
     "id": "belt_1",
     "name": "麻繩腰帶",
     "name_en": "Rope Belt",
@@ -857,6 +1017,15 @@
     "minIlvl": 60,
     "def": 22.1,
     "mdef": 11.2
+  },
+  {
+    "id": "belt_72",
+    "name": "書帶腰帶",
+    "name_en": "Book Strap Belt",
+    "slot": "belt",
+    "minIlvl": 72,
+    "def": 26.4,
+    "mdef": 13.4
   },
   {
     "id": "amulet_1",
@@ -934,6 +1103,21 @@
     ]
   },
   {
+    "id": "amulet_75",
+    "name": "羽筆項鍊",
+    "name_en": "Quill Necklace",
+    "slot": "amulet",
+    "minIlvl": 75,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "maxMp",
+        "op": "add",
+        "value": 46
+      }
+    ]
+  },
+  {
     "id": "ring_1",
     "name": "銅戒",
     "name_en": "Copper Ring",
@@ -1005,6 +1189,21 @@
         "stat": "hit",
         "op": "add",
         "value": 18
+      }
+    ]
+  },
+  {
+    "id": "ring_75",
+    "name": "封蠟戒",
+    "name_en": "Sealwax Ring",
+    "slot": "ring",
+    "minIlvl": 75,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "hit",
+        "op": "add",
+        "value": 22
       }
     ]
   }

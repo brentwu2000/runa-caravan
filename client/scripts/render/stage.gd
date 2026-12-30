@@ -8,8 +8,10 @@ extends Node2D
 ## monster ability cues on "ability" (an MVP diving under the sand behind a shield for the
 ## server's durationMs, a sand wave over the party, dizzy stars of a stun; the abyssal
 ## angler's lantern shocking the party, its deep tide, and the lights going out while paper
-## lantern jellies glow in the dark), with conduction arcs between shocked members on a
-## "conduct" reaction. Only
+## lantern jellies glow in the dark; the nameless codex turning pages with a page count,
+## burning them on a fire hit, erasing the party's names and letting bookmark moths out of
+## its forbidden chapter), with conduction arcs between shocked members on a "conduct"
+## reaction. Only
 ## the event timing comes from the server; swings, hit sparks, shots and damage numbers are
 ## pure decoration (random jitter is allowed in render/ only, CLAUDE.md 5).
 
@@ -61,7 +63,14 @@ const ABILITY_CUES: Dictionary = {
 	"lure": ["提燈誘光", Color("ffd166")],
 	"abyss_tide": ["深海潮湧", Color("8ec6e0")],
 	"lights_out": ["熄燈", Color("ece4ff")],
+	"page_turn": ["翻頁", Color("f6e7b0")],
+	"burn_pages": ["焚頁", Color("ff9a4a")],
+	"erase_name": ["抹名", Color("c8b6ff")],
+	"forbidden_chapter": ["禁章", Color("ef6b7b")],
 }
+## The codex's page count shown with its page-turn cue stops here (monsters.json maxStacks of
+## its codex_pages buff; display only: the server decides every number).
+const CODEX_MAX_PAGES: int = 6
 ## The lights-out cue: idle ticks the strip stays dark (about 2 s). The monsters it brings
 ## (the event's summonId / count / durationMs, the server's numbers) glow above the dark.
 const BLACKOUT_TICKS: int = 6
@@ -104,6 +113,8 @@ var _pending_result: String = ""
 var _shock_until_tick: int = -1
 ## The lights-out overlay while it is up.
 var _blackout: ColorRect = null
+## Pages the codex turned since its last burn this fight (the page-turn cue's count).
+var _codex_pages: int = 0
 
 
 func setup(library: ArtLibrary, client_data: ClientData) -> void:
@@ -170,6 +181,7 @@ func play_mvp(attempt: Dictionary, title: String, result: String) -> void:
 	for i: int in range(_monsters.size() - 1, -1, -1):
 		_despawn(i, false)
 	_mvp_id = Js.s(attempt, "mvpId")
+	_codex_pages = 0
 	var script: Array = Js.arr(attempt, "script")
 	var last: int = 0
 	for e: Dictionary in Js.dicts(script):
@@ -631,7 +643,10 @@ func _step_tick_fx() -> void:
 ## server's durationMs, "sand_wave" sends sand crests over the party, "quake" puts dizzy
 ## stars over every member, "lure" flares the lantern and shocks the party for durationMs,
 ## "abyss_tide" sends sea crests over the party, "lights_out" darkens the strip and brings
-## the paper lantern jellies. Unknown fx or a monster not on the field show nothing.
+## the paper lantern jellies; "page_turn" flips a page beside the codex and counts it,
+## "burn_pages" sets the counted pages alight (nothing when none are counted), "erase_name"
+## marks every member for durationMs, "forbidden_chapter" bursts pages out of the book and
+## brings the bookmark moths. Unknown fx or a monster not on the field show nothing.
 func _ability_cue(monster_id: String, fx: String, duration_ms: int, summon_id: String = "", count: int = 0) -> void:
 	var idx: int = _find(monster_id)
 	if idx < 0 or not ABILITY_CUES.has(fx):
@@ -644,12 +659,22 @@ func _ability_cue(monster_id: String, fx: String, duration_ms: int, summon_id: S
 	# beside the figure (an MVP is nearly as tall as the strip; the space between it and
 	# the party is free during its fight), clear of the boss bar and the banner
 	var color: Color = cue[1]
+	var text: String = str(cue[0])
+	if fx == "burn_pages":
+		# the trigger can fire on a book with no page turned: nothing burns then
+		if _codex_pages <= 0:
+			return
+		_codex_pages = 0
+	elif fx == "page_turn":
+		_codex_pages = mini(_codex_pages + 1, CODEX_MAX_PAGES)
+		text = "%s %d / %d" % [text, _codex_pages, CODEX_MAX_PAGES]
 	if fx == "lights_out":
 		# the dark first, so the cue's name and the jellies stay bright above it
 		_lights_out(summon_id, count, duration_ms)
-	# the angler's tide can land on the same tick as its lure: its name goes one line lower
-	var row: float = 14.0 if fx == "abyss_tide" else 0.0
-	_tick_label(Vector2(node.position.x - half_w - 24, node.position.y - h * 0.45 + row), str(cue[0]), color)
+	# the angler's tide can land on the same tick as its lure, the codex's erase / chapter on
+	# the same tick as a page turn or a burn: their names go one line lower
+	var row: float = 14.0 if fx in ["abyss_tide", "erase_name", "forbidden_chapter"] else 0.0
+	_tick_label(Vector2(node.position.x - half_w - 24, node.position.y - h * 0.45 + row), text, color)
 	match fx:
 		"burrow":
 			_burrow(mon, duration_ms)
@@ -664,6 +689,17 @@ func _ability_cue(monster_id: String, fx: String, duration_ms: int, summon_id: S
 		"abyss_tide":
 			for m: AnimatedSprite2D in _party:
 				_mark("icon/fx_tide", m.position + Vector2(6 * px, -4 * px), -1.0 * px)
+		"page_turn":
+			_mark("icon/fx_page", node.position + Vector2(-half_w * 0.7, -h * 0.6), -1.0 * px, TICK_FX_TICKS, 1.0)
+		"burn_pages":
+			_mark("icon/fx_burn", node.position + Vector2(0, -h * 0.5), -1.0 * px, TICK_FX_TICKS + 1, 1.2)
+		"erase_name":
+			var ticks: int = maxi(1, roundi(duration_ms * FpsGovernor.IDLE_ANIM_FPS / 1000.0))
+			for m: AnimatedSprite2D in _party:
+				_mark("icon/fx_erase", m.position + Vector2(5 * px, -22 * px), 0.0, ticks, 0.6)
+		"forbidden_chapter":
+			_mark("icon/fx_chapter", node.position + Vector2(-half_w * 0.5, -h * 0.7), -1.0 * px, TICK_FX_TICKS + 1, 1.2)
+			_summon_in_place(summon_id, count, duration_ms)
 
 
 ## The angler's lantern flares in front of its face and every member is shocked for the
@@ -708,6 +744,13 @@ func _lights_out(summon_id: String, count: int, life_ms: int) -> void:
 	add_child(dark)
 	_blackout = dark
 	_tick_fx.append({"node": dark, "left": BLACKOUT_TICKS, "dy": 0.0})
+	_summon_in_place(summon_id, count, life_ms)
+
+
+## The `count` monsters `summon_id` a cue names appear in free monster slots in place (no
+## tween) for `life_ms` (then they leave like a stale monster, or on their kill events). An
+## id without art, or no id, brings none.
+func _summon_in_place(summon_id: String, count: int, life_ms: int) -> void:
 	if summon_id.is_empty() or not art.has("monster/" + summon_id):
 		return
 	var span: int = slot_span(art.body_width("monster/" + summon_id))
@@ -716,6 +759,11 @@ func _lights_out(summon_id: String, count: int, life_ms: int) -> void:
 			break
 		var mon: Dictionary = _spawn(summon_id, true)
 		mon["life"] = maxi(STALE_MS, life_ms)
+
+
+## Pages the codex's page-turn cue has counted this fight (tests, screenshots).
+func codex_pages() -> int:
+	return _codex_pages
 
 
 ## Whether the lights-out overlay is up (tests, screenshots).

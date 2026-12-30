@@ -128,7 +128,10 @@ describe('map unlocking into region 4', () => {
     expect(lv45).not.toContain('fogharbor_2');
     expect(unlockedMaps(data, lv45, 54)).not.toContain('fogharbor_temple');
     expect(unlockedMaps(data, lv45, 55)).toEqual(expect.arrayContaining([...FOG_MAPS]));
-    expect(unlockedMaps(data, ['wheatfield_1'], 60)).toEqual([...data.maps.keys()]);
+    // (M22 adds region 5 after it: see region5.test.ts)
+    expect(unlockedMaps(data, ['wheatfield_1'], 60)).toEqual(
+      [...data.maps.values()].filter((m) => m.levelRange[0] <= 60).map((m) => m.id),
+    );
   });
 
   it('the demo build never opens fogharbor and refuses to enter it (map_gated)', () => {
@@ -146,7 +149,8 @@ describe('map unlocking into region 4', () => {
 
 describe('MVP scheduling and abyssal_angler', () => {
   it('schedules four MVP maps; the demo build leaves the angler out', () => {
-    expect([...scheduledMvpMaps(data)]).toEqual([
+    // (M22 adds a fifth after it: see region5.test.ts)
+    expect([...scheduledMvpMaps(data)].slice(0, 4)).toEqual([
       ['wheatfield_cellar', 'great_mochi'],
       ['mossgrove_hollow', 'ancient_mossking'],
       ['redsand_nest', 'sand_whale_saha'],
@@ -302,8 +306,9 @@ describe('ilvl 46–60 bases, the minIlvl 50 affix tier and refine cost', () => 
 
   it('every affix has a minIlvl 50 tier above the 40 one; ilvl 55 rolls it', () => {
     for (const [id, a] of data.affixes) {
+      // (M22 adds minIlvl 60 / 70 tiers after it: see region5.test.ts)
       expect(
-        a.tiers.map((t) => t.minIlvl),
+        a.tiers.slice(0, 6).map((t) => t.minIlvl),
         id,
       ).toEqual([1, 10, 20, 30, 40, 50]);
       const t40 = at(a.tiers, 4);

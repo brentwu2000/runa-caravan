@@ -525,9 +525,31 @@ tierMult = {
 
 區域 4 一般怪掉落表 `fogharbor_normal`（數值同 `redsand_normal`）。
 
+**區域 5 浮空書庫（Lv 60–75，M22，`releaseGate: post_demo`）**
+
+| id | 名稱 | Lv | tier | 種族 | 元素 | shape | 外型方向 / 能力 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| bookmark_moth | 書籤蛾 | 61 | normal | insect | wind | flyer | 遠程，翅膀是兩片流蘇書籤；無名典翻開禁章時被召來 |
+| origami_crane | 摺紙鶴 | 62 | normal | construct | wind | flyer | 舊書頁摺成的紙鶴；迴避 +20 |
+| inkdrop_tadpole | 墨滴蝌蚪 | 63 | normal | beast | water | blob | 遠程，從墨水池跳出的一滴墨；命中 20% 潮濕 |
+| quill_hedgehog | 羽筆刺蝟 | 64 | normal | beast | none | quad | 背上插滿羽毛筆；被擊中 20% 反刺攻擊者（×0.3，冷卻 2 秒） |
+| mooncake_paperweight | 月餅紙鎮 | 65 | normal | construct | earth | object | 月餅形銅紙鎮；防禦 +40% |
+| rice_paper_ghost | 宣紙幽靈 | 66 | normal | undead | dark | flyer | 寫滿褪色字跡的宣紙；命中 15% 詛咒 |
+| candlewick_imp | 燭芯小鬼 | 67 | normal | spirit | fire | object | 讀書燈的燭芯；死亡時爆炸（火 ×1.0，半徑 1） |
+| seal_stamp_golem | 印章石偶 | 68 | normal | construct | earth | biped | 會走路的大石印；生命 +30% |
+| tea_stain_slime | 茶漬軟泥 | 69 | normal | plant | poison | blob | 打翻的老人茶浸透書頁；死亡時周圍（半徑 1.5）中毒 2 層 |
+| brushtail_fox | 毛筆狐 | 71 | normal | beast | dark | quad | 遠程，尾巴是沾墨的大毛筆；命中 15% 標記 4 秒（受到傷害 +10%） |
+| scroll_silkworm | 卷軸蠶 | 73 | normal | insect | holy | quad | 身體像捲起的卷軸；被擊中 20% 縮成一捆，3 秒防禦 +50%（冷卻 6 秒） |
+| abacus_clerk | 算盤帳房 | 67 | elite | humanoid | earth | biped | 每 12 秒撥算盤記帳，周圍（半徑 2）標記 6 秒（受到傷害 +10%） |
+| incense_scribe | 香爐抄經人 | 72 | elite | spirit | holy | biped | 每 10 秒焚香，替周圍怪物加上最大生命 8% 的護盾 5 秒 |
+| bookshelf_colossus | 書架巨像 | 74 | boss | construct | earth | biped | 防禦 +30%；每 12 秒書崩（地 ×1.0，半徑 3） |
+| nameless_codex | 禁書．無名典 | 75 | mvp | construct | dark | object | 生命 ×2.8；每 10 秒翻一頁，傷害 +10%（最多 6 頁，越拖越痛）；受到火屬性攻擊時 25% 機率燒掉書頁、加成歸零（冷卻 6 秒）；每 16 秒抹名，全隊標記 6 秒（受到傷害 +15%）；50% 翻開禁章，放出 3 隻書籤蛾 |
+
+區域 5 一般怪掉落表 `skylibrary_normal`（魂卡 0.04%，其餘同 `fogharbor_normal`）。
+
 ### 6.4 完整版 MVP 清單（先建資料空殼）
 
-`sand_whale_saha` 沙鯨．薩哈（M19 已實裝，見 6.3）、`abyssal_angler` 深海鮟鱇（M21 已實裝，見 6.3）、`nameless_codex` 禁書．無名典、`skoll_sunchaser` 斯庫爾、`hrimthurs_king` 赫列姆．霜巨人王、`ash_bishop` 灰燼主教、`tiger_granny` 虎姑婆、`nian_beast` 年獸、`hel_queen` 赫爾．冥界女王、`nidr_shadow` 尼德之影。
+`sand_whale_saha` 沙鯨．薩哈（M19 已實裝，見 6.3）、`abyssal_angler` 深海鮟鱇（M21 已實裝，見 6.3）、`nameless_codex` 禁書．無名典（M22 已實裝，見 6.3）、`skoll_sunchaser` 斯庫爾、`hrimthurs_king` 赫列姆．霜巨人王、`ash_bishop` 灰燼主教、`tiger_granny` 虎姑婆、`nian_beast` 年獸、`hel_queen` 赫爾．冥界女王、`nidr_shadow` 尼德之影。
 
 ### 6.5 MVP（世界 Boss）規則
 
@@ -567,7 +589,7 @@ type MapDef = {
 | 2 | mossgrove | 翠苔森林 | 樹屋村 | 15–30 | 發光苔蘚林、蘑菇沼澤、樹洞迷宮 [MVP] |
 | 3 | redsand | 赤砂荒原 | 駝鈴綠洲 | 30–45 | 風蝕石柱、沙海沉船墳場、沙鯨巢穴 [M19，試玩版關閉] |
 | 4 | fogharbor | 霧港群島 | 燈塔港 | 45–60 | 珊瑚淺灘、海盜船骸、沉沒神殿 [M21，試玩版關閉] |
-| 5 | skylibrary | 浮空書庫 | 羽筆城 | 60–75 | 漂浮書架迴廊、墨水池、禁書層 |
+| 5 | skylibrary | 浮空書庫 | 羽筆城 | 60–75 | 漂浮書架迴廊、墨水池、禁書層 [M22，試玩版關閉] |
 | 6 | frostfang | 霜牙雪嶺 | 冰泉驛站 | 75–85 | 冰川裂谷、雪怪洞窟、巨人遺骨 |
 | 7 | ashabbey | 灰燼修道院 | 守夜人營地 | 85–95 | 燒毀聖堂、地下墓穴、鐘樓殘骸 |
 | 8 | mistisle | 霧嶼 | 燈籠街 | 95–100 | 台灣民俗：廟埕夜市、竹林古道、魔神仔谷 |
@@ -590,10 +612,15 @@ type MapDef = {
 | fogharbor_1 | 珊瑚淺灘 | 45–50 | 6 | 0.12 | 150 | — | — |
 | fogharbor_2 | 海盜船骸 | 50–55 | 6 | 0.14 | 180 | — | — |
 | fogharbor_temple | 沉沒神殿 | 55–60 | 6 | 0.16 | 200 | fogbreath_clam | abyssal_angler |
+| skylibrary_1 | 漂浮書架迴廊 | 60–65 | 6 | 0.12 | 150 | — | — |
+| skylibrary_2 | 墨水池 | 65–70 | 6 | 0.14 | 180 | — | — |
+| skylibrary_vault | 禁書層 | 70–75 | 6 | 0.16 | 200 | bookshelf_colossus | nameless_codex |
 
 區域 3（M19）接在 mossgrove_hollow 之後（unlockAfter 鏈 + 等級下限）。試玩版（`online.content.demo: true`）的 redsand 區域有 `releaseGate: post_demo`：地圖不會解鎖、換圖回 409 `MAP_GATED`、沙鯨不排程也不能挑戰。
 
 區域 4（M21）接在 redsand_nest 之後，fogharbor 區域同樣帶 `releaseGate: post_demo`（試玩版不解鎖、換圖 409 `MAP_GATED`、鮟鱇不排程也不能挑戰）。
+
+區域 5（M22）接在 fogharbor_temple 之後，skylibrary 區域同樣帶 `releaseGate: post_demo`（試玩版不解鎖、換圖 409 `MAP_GATED`、無名典不排程也不能挑戰）。
 
 ---
 
@@ -668,7 +695,7 @@ type AffixDef = {
 };
 ```
 
-tier：每條詞綴 6 階，minIlvl 1 / 10 / 20 / 30 / 40 / 50（30、40 兩階為 M19 外推、50 為 M21 外推：下限 = 前一階上限，上限 = 前一階上限 × (1 + 0.6 × (前一次的上限成長倍率 − 1))，成長遞減）。
+tier：每條詞綴 8 階，minIlvl 1 / 10 / 20 / 30 / 40 / 50 / 60 / 70（30、40 兩階為 M19 外推、50 為 M21 外推、60 / 70 為 M22 外推：下限 = 前一階上限，上限 = 前一階上限 × (1 + 0.6 × (前一次的上限成長倍率 − 1))，成長遞減）。
 
 至少涵蓋：各屬性加點、atk/matk %、攻速、暴擊率、暴擊傷害、最大生命、防禦、各元素抗性（MVP 先做 fire/ice/lightning/poison/earth）、各元素傷害、對各種族傷害、吸血、MP 回復、冷卻縮減、金幣尋找、魔法尋找、經驗加成、狀態機率。
 
@@ -694,10 +721,15 @@ tier：每條詞綴 6 階，minIlvl 1 / 10 / 20 / 30 / 40 / 50（30、40 兩階�
 | harbor_fog_mantle | 港霧斗篷 | body | 每 10 秒獲得最大生命 12% 的護盾，持續 5 秒 | fogharbor 全區（M21） |
 | mirage_pearl_staff | 蜃珠法杖 | weapon(staff) | 命中 25% 使目標周圍（半徑 2）潮濕（冷卻 2 秒）；對潮濕敵人傷害 +30% | fogbreath_clam（M21） |
 | lure_lantern_blade | 誘光提燈劍 | weapon(sword) | 每第 4 次命中使目標周圍（半徑 2）感電；對感電敵人傷害 +20% | abyssal_angler（M21） |
+| annotated_ring | 批註戒 | ring | 施放技能時 20% 機率 5 秒內傷害 +15%（冷卻 6 秒） | skylibrary 全區（M22） |
+| bookmark_longbow | 書籤長弓 | weapon(bow) | 命中時 20% 機率標記目標 4 秒（受到傷害 +15%，冷卻 3 秒） | bookshelf_colossus（M22） |
+| unwritten_tome | 無字之書 | weapon(staff) | 每 10 秒魔法攻擊 +6%，最多 5 層（15 秒沒續寫就消失） | nameless_codex（M22） |
 
 M19 底材：武器 sword / staff / bow 每 5 級一階延伸到 35 / 40 / 45；盾、珠、箭袋與防具每 12 級一階延伸到 36；項鍊、戒指每 15 級一階延伸到 30 / 45。ilvl 45 底材只會從 Lv 45 的 sand_whale_saha 掉落。
 
 M21 底材：武器每 5 級延伸到 50 / 55 / 60，盾、珠、箭袋與防具延伸到 48 / 60，項鍊、戒指延伸到 60；ilvl 60 底材只會從 Lv 60 的 abyssal_angler 掉落。
+
+M22 底材：武器每 5 級延伸到 65 / 70 / 75，盾、珠、箭袋與防具延伸到 72，項鍊、戒指延伸到 75；ilvl 75 底材只會從 Lv 75 的 nameless_codex 掉落。
 
 ### 9.5 精煉 [MVP 做到 +10]
 
@@ -710,7 +742,7 @@ M21 底材：武器每 5 級延伸到 50 / 55 / 60，盾、珠、箭袋與防具
 - 每 +1：武器 atk/matk +4%，防具 def +3%（`refineBonus`）。
 - 失敗：+5–+9 維持原等級，消耗材料；+10 起失敗降 1 級。使用「守護石」不降級。
 - 鍛冶屋（營地建築）每級成功率 +1%，最多 +5%。
-- 花費：材料 `refine_ore` × (目標等級)，金幣 `200 * 目標等級^2 * (ilvl/10 + 1) * ilvl 倍率`；ilvl 倍率取 `loot.refine.goldByIlvl` 中 minIlvl ≤ ilvl 的最高一段（M19：ilvl 31 起 ×1.5，ilvl 30 以下 ×1，區域 1–2 不變；M21：ilvl 46 起 ×2，區域 3 不變）。
+- 花費：材料 `refine_ore` × (目標等級)，金幣 `200 * 目標等級^2 * (ilvl/10 + 1) * ilvl 倍率`；ilvl 倍率取 `loot.refine.goldByIlvl` 中 minIlvl ≤ ilvl 的最高一段（M19：ilvl 31 起 ×1.5，ilvl 30 以下 ×1，區域 1–2 不變；M21：ilvl 46 起 ×2，區域 3 不變；M22：ilvl 61 起 ×2.5，區域 4 不變）。
 - +7 以上的裝備變成帳號綁定。
 
 ### 9.6 其他強化
@@ -912,5 +944,8 @@ MVP / 公會 Boss 戰的腳本另有 `ability`（M19）：怪物觸發效果帶�
 | 區域 4 進區後第一件傳說 / 第一張魂卡 | 2–6 / 1–4 小時 |
 | abyssal_angler 擊殺時間（Lv 60 隊伍、進度跑的掉落裝） | 60–120 秒 |
 | M21 進階轉職後每小時經驗（區域 4 同級地圖，Lv 50–60、藍裝、與未轉職同組比） | +10–25%（坦克 / 輔助組的下限） |
+| Lv 60 → 75（M22，`--hours` ≥ 52） | 17–25 小時 |
+| 區域 5 進區後第一件傳說 / 第一張魂卡 | 2–6 / 1–4 小時 |
+| nameless_codex 擊殺時間（Lv 75 隊伍、進度跑的掉落裝） | 60–120 秒 |
 
 sim 跑 20 個不同種子取中位數。未達標就調資料，不要改公式結構；真的需要改公式，記到 DECISIONS.md。

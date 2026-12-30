@@ -76,7 +76,7 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 
 | File | Used for (manifest keys) |
 | --- | --- |
-| `tilemap_packed.png` | bg/bg_fogharbor_1, bg/bg_fogharbor_2, bg/bg_fogharbor_temple (floor tiles recoloured to shell sand, wet sand and sea silt), bg/bg_redsand_1, bg/bg_redsand_2, bg/bg_redsand_nest (floor tiles recoloured to red sand in tools/art-map.json), bg/bg_wheatfield_cellar |
+| `tilemap_packed.png` | bg/bg_fogharbor_1, bg/bg_fogharbor_2, bg/bg_fogharbor_temple (floor tiles recoloured to shell sand, wet sand and sea silt), bg/bg_skylibrary_1, bg/bg_skylibrary_2, bg/bg_skylibrary_vault (floor boards and floor tiles recoloured to library wood, ink slate and forbidden violet; shelves, ink bottles, tablets, chests and vials as props), bg/bg_redsand_1, bg/bg_redsand_2, bg/bg_redsand_nest (floor tiles recoloured to red sand in tools/art-map.json), bg/bg_wheatfield_cellar |
 
 ## 0x72 DungeonTileset II (v1.7)
 
@@ -163,22 +163,28 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 - Source: https://opengameart.org/content/dungeon-crawl-32x32-tiles (download `Dungeon Crawl Stone Soup Full_0.zip`); also https://github.com/crawl/tiles
 - Licence: CC0 1.0 Universal
 - Evidence: the OpenGameArt page (fetched 2026-12-28) has the licence field "License(s): CC0"; the bundled README says the artists "have signed off their copyrights on the tiles enclosed in here, returning them back to a state similar to public domain (CC Zero, see LICENSE.TXT). They are free to use for any purpose"; the bundled `LICENSE.txt` (CC0 1.0 text) is copied here as `dcss/LICENSE.txt`.
-- Files keep their path inside the pack, minus the top folder "Dungeon Crawl Stone Soup Full/". They were re-saved as non-interlaced 32-bit PNG (same pixels) because the build's decoder reads no interlaced files. Added 2026-12-28 (M16 art pass): single 32x32 creature tiles, animated in code (`still` in tools/art-map.json) and palette-remapped per map. 2026-12-29 (M19 art pass, region 3): 14 more files from the same pack (the full zip extracted earlier from the page above; the saved OpenGameArt page still reads "License(s): CC0"), recoloured to desert palettes; three item tiles are legendary icons (`unshadow` drops their cast shadow). 2026-12-30 (M21 art pass, region 4): 16 more files from the same extracted pack (the OpenGameArt page refused an automated fetch that day with HTTP 403; the copy of the page saved from it still reads "License(s): CC0", and the bundled LICENSE.txt is the CC0 text), recoloured to sea / fog palettes; `dungeon/statues/statue_cat.png` is a stone lion on its plinth, and three item tiles are legendary icons.
+- Files keep their path inside the pack, minus the top folder "Dungeon Crawl Stone Soup Full/". They were re-saved as non-interlaced 32-bit PNG (same pixels) because the build's decoder reads no interlaced files. Added 2026-12-28 (M16 art pass): single 32x32 creature tiles, animated in code (`still` in tools/art-map.json) and palette-remapped per map. 2026-12-29 (M19 art pass, region 3): 14 more files from the same pack (the full zip extracted earlier from the page above; the saved OpenGameArt page still reads "License(s): CC0"), recoloured to desert palettes; three item tiles are legendary icons (`unshadow` drops their cast shadow). 2026-12-30 (M21 art pass, region 4): 16 more files from the same extracted pack (the OpenGameArt page refused an automated fetch that day with HTTP 403; the copy of the page saved from it still reads "License(s): CC0", and the bundled LICENSE.txt is the CC0 text), recoloured to sea / fog palettes; `dungeon/statues/statue_cat.png` is a stone lion on its plinth, and three item tiles are legendary icons. 2026-12-30 (M22 art pass, region 5): 17 more files from the same extracted pack, recoloured to library palettes (parchment, ink, tea, cinnabar, walnut); `item/food/honeycomb_new.png` is a round patterned mooncake and `item/scroll/blank_paper.png` a drifting paper ghost, and three item tiles are legendary icons (`item/ring/ring_twisted.png`, `item/weapon/ranged/longbow_3.png`, `item/book/white_new.png`).
 
 | File | Used for (manifest keys) |
 | --- | --- |
 | `dungeon/statues/statue_cat.png` | monster/tide_stone_lion |
 | `item/armor/back/cloak_2.png` | icon/legendary_harbor_fog_mantle |
 | `item/armor/back/cloak_4.png` | icon/legendary_mirage_veil |
-| `item/book/book_of_the_dead_new.png` | monster/nameless_codex |
+| `item/book/book_of_the_dead_new.png` | monster/nameless_codex (grown with Scale2x and fit to 48×40, 42 px tall with the outline, a red eye stamped in code; M22) |
+| `item/book/white_new.png` | icon/legendary_unwritten_tome |
+| `item/food/honeycomb_new.png` | monster/mooncake_paperweight |
 | `item/misc/magic_lamp.png` | monster/copper_kettle_lurker |
 | `item/misc/misc_bottle.png` | monster/spice_jar_sprite |
 | `item/potion/pink.png` | monster/coral_teacup_sprite |
+| `item/ring/ring_twisted.png` | icon/legendary_annotated_ring |
+| `item/scroll/blank_paper.png` | monster/rice_paper_ghost |
 | `item/staff/staff_7.png` | icon/legendary_mirage_pearl_staff |
 | `item/weapon/long_sword_2.png` | icon/legendary_lure_lantern_blade |
 | `item/weapon/ranged/longbow_2.png` | icon/legendary_saha_whalesong |
+| `item/weapon/ranged/longbow_3.png` | icon/legendary_bookmark_longbow |
 | `item/weapon/scimitar_2.png` | icon/legendary_wormmother_maw |
 | `monster/amorphous/acid_blob.png` | monster/clay_jar_slime |
+| `monster/amorphous/azure_jelly_new.png` | monster/inkdrop_tadpole |
 | `monster/animals/alligator_snapping_turtle_shell.png` | monster/fogbreath_clam |
 | `monster/animals/big_fish.png` | monster/abyssal_angler (grown with Scale2x and fit to 52×43: 45 px tall with the outline like the sand whale, the lure and teeth stamped in code; M21) |
 | `monster/animals/boring_beetle.png` | monster/bark_beetle |
@@ -192,6 +198,7 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 | `monster/animals/giant_goldfish.png` | monster/netfloat_puffer |
 | `monster/animals/giant_mite.png` | monster/hourglass_beetle |
 | `monster/animals/giant_toad.png` | monster/foghorn_toad |
+| `monster/animals/hound.png` | monster/brushtail_fox |
 | `monster/animals/iguana.png` | monster/sunbask_lizard |
 | `monster/animals/jackal_new.png` | monster/fennec_bandit |
 | `monster/animals/jellyfish.png` | monster/paper_lantern_jelly |
@@ -201,11 +208,15 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 | `monster/animals/rat.png` | monster/field_mouse_thief |
 | `monster/animals/rock_worm.png` | monster/sandpit_wormmother |
 | `monster/animals/snapping_turtle_shell.png` | monster/castanet_clam |
+| `monster/animals/spiny_frog.png` | monster/quill_hedgehog |
 | `monster/animals/warg.png` | monster/skoll_sunchaser |
+| `monster/animals/worm_new.png` | monster/scroll_silkworm |
 | `monster/aquatic/electric_eel.png` | monster/kelp_noodle_eel |
 | `monster/aquatic/kraken_head_new.png` | monster/inkstone_squid (was monster/abyssal_angler until M21) |
 | `monster/aquatic/shark_new.png` | monster/sand_whale_saha (grown with Scale2x and fit to 48×43, about 45×43 px with the outline: the largest MVP, other MVPs are 32 px; M19) |
+| `monster/brown_ooze.png` | monster/tea_stain_slime |
 | `monster/cyclops_new.png` | monster/one_eyed_boar_captain |
+| `monster/deep_dwarf_artificer.png` | monster/abacus_clerk |
 | `monster/demons/beast.png` | monster/nian_beast |
 | `monster/demons/imp.png` | monster/powder_keg_imp |
 | `monster/demons/rakshasa.png` | monster/tiger_granny |
@@ -220,10 +231,16 @@ The soul-card back, faces and frames, the rarity beams and the card glow are cod
 | `monster/fungi_plants/wandering_mushroom_new.png` | monster/toxic_parasol |
 | `monster/merfolk_aquamancer_new.png` | monster/coral_shrine_keeper |
 | `monster/merfolk_fighter.png` | monster/ropeknot_bosun |
+| `monster/moth_of_suppression.png` | monster/bookmark_moth |
+| `monster/necromancer_new.png` | monster/incense_scribe |
+| `monster/nonliving/clay_golem.png` | monster/seal_stamp_golem |
+| `monster/nonliving/fire_elemental_new.png` | monster/candlewick_imp |
 | `monster/nonliving/guardian_golem.png` | monster/rusted_anchor_walker |
 | `monster/nonliving/iron_golem.png` | monster/windmill_keeper |
+| `monster/nonliving/stone_golem.png` | monster/bookshelf_colossus |
 | `monster/nonliving/wood_golem.png` | monster/hollow_warden |
 | `monster/orc_warrior_new.png` | monster/boarman_grunt |
+| `monster/phoenix.png` | monster/origami_crane |
 | `monster/raven.png` | monster/hollow_owl |
 | `monster/spriggan/spriggan.png` | monster/fern_sprite |
 | `monster/undead/bog_body.png` | monster/barnacle_deckhand |

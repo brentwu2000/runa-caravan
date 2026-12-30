@@ -161,7 +161,35 @@
     "town_en": "Quill Town",
     "levelRange": [60, 75],
     "theme": "漂浮書架迴廊、墨水池、禁書層",
-    "mvp": false
+    "mvp": true,
+    "cardPage": {
+      "cards": [
+        "bookmark_moth_card",
+        "origami_crane_card",
+        "inkdrop_tadpole_card",
+        "quill_hedgehog_card",
+        "mooncake_paperweight_card",
+        "rice_paper_ghost_card",
+        "candlewick_imp_card",
+        "seal_stamp_golem_card",
+        "tea_stain_slime_card",
+        "brushtail_fox_card",
+        "scroll_silkworm_card",
+        "abacus_clerk_card",
+        "incense_scribe_card",
+        "bookshelf_colossus_card",
+        "nameless_codex_card"
+      ],
+      "bonus": [
+        {
+          "kind": "stat",
+          "stat": "mdef",
+          "op": "mul",
+          "value": 0.05
+        }
+      ]
+    },
+    "releaseGate": "post_demo"
   },
   {
     "id": "frostfang",

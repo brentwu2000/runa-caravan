@@ -58,8 +58,8 @@ func _run() -> void:
 	if not only_map.is_empty():
 		quit(0)
 		return
-	# every MVP on the strip (the four region MVPs on their own maps)
-	var homes: Dictionary = {"great_mochi": "wheatfield_cellar", "ancient_mossking": "mossgrove_hollow", "sand_whale_saha": "redsand_nest", "abyssal_angler": "fogharbor_temple"}
+	# every MVP on the strip (the five region MVPs on their own maps)
+	var homes: Dictionary = {"great_mochi": "wheatfield_cellar", "ancient_mossking": "mossgrove_hollow", "sand_whale_saha": "redsand_nest", "abyssal_angler": "fogharbor_temple", "nameless_codex": "skylibrary_vault"}
 	for m: Dictionary in data.rows("monsters"):
 		if Js.s(m, "tier") == "mvp":
 			var mid: String = Js.s(m, "id")
@@ -182,7 +182,7 @@ func _cards() -> void:
 	var keys: Array[Array] = []
 	for m: Dictionary in data.rows("monsters"):
 		var tier: String = Js.s(m, "tier")
-		if tier == "mvp" or Js.s(m, "id") in ["mochi_strawberry", "bog_frog", "toxic_parasol", "boarman_grunt", "hollow_warden", "windmill_keeper", "datepalm_crab", "camelbell_brigand", "sandpit_wormmother", "chestnut_urchin", "paper_lantern_jelly", "ropeknot_bosun", "fogbreath_clam"]:
+		if tier == "mvp" or Js.s(m, "id") in ["mochi_strawberry", "bog_frog", "toxic_parasol", "boarman_grunt", "hollow_warden", "windmill_keeper", "datepalm_crab", "camelbell_brigand", "sandpit_wormmother", "chestnut_urchin", "paper_lantern_jelly", "ropeknot_bosun", "fogbreath_clam", "bookmark_moth", "brushtail_fox", "abacus_clerk", "bookshelf_colossus"]:
 			keys.append([Js.s(m, "id"), tier == "mvp"])
 	var i: int = 0
 	for k: Array in keys:
@@ -233,7 +233,29 @@ func _mvp(mvp_id: String, map_id: String) -> void:
 		script.append({"tMs": 1100, "kind": "ability", "monsterId": mvp_id, "fx": "abyss_tide", "durationMs": 0})
 		script.append({"tMs": 2200, "kind": "ability", "monsterId": mvp_id, "fx": "lights_out", "durationMs": 30000, "summonId": "paper_lantern_jelly", "count": 3})
 		script.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Js.i(a, "tMs") < Js.i(b, "tMs"))
+	if mvp_id == "nameless_codex":
+		# the codex's cues as a challenge script carries them: three pages turn, the names
+		# are erased (6 s marks over the party); then a fire hit burns the pages and the
+		# forbidden chapter opens at half hp (the bookmark moths stay 30 s)
+		for k: int in 3:
+			script.append({"tMs": 200 + k * 300, "kind": "ability", "monsterId": mvp_id, "fx": "page_turn", "durationMs": 60000})
+		script.append({"tMs": 950, "kind": "ability", "monsterId": mvp_id, "fx": "erase_name", "durationMs": 6000})
+		script.append({"tMs": 1700, "kind": "ability", "monsterId": mvp_id, "fx": "burn_pages", "durationMs": 0})
+		script.append({"tMs": 1750, "kind": "ability", "monsterId": mvp_id, "fx": "forbidden_chapter", "durationMs": 30000, "summonId": "bookmark_moth", "count": 3})
+		script.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Js.i(a, "tMs") < Js.i(b, "tMs"))
 	stage.play_mvp({"mvpId": mvp_id, "script": script}, "MVP「%s」" % data.name_of("monsters", mvp_id), "")
+	if mvp_id == "nameless_codex":
+		# three pages counted and the erased names in view; then the burn and the moths
+		await _wait(1.3)
+		await _capture("mvp-%s" % mvp_id)
+		# the moths come on the idle tick after the event: wait for them (at most 2 s)
+		for _i: int in 40:
+			if stage.monster_count() >= 4:
+				break
+			await _wait(0.05)
+		await _wait(0.1)
+		await _capture("mvp-%s-chapter" % mvp_id)
+		return
 	if mvp_id == "sand_whale_saha":
 		# the whale in view with the sand wave, then under the sand during the quake
 		await _wait(0.75)

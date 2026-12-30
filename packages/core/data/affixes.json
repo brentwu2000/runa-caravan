@@ -33,6 +33,16 @@
         "minIlvl": 50,
         "min": 17,
         "max": 19
+      },
+      {
+        "minIlvl": 60,
+        "min": 19,
+        "max": 20
+      },
+      {
+        "minIlvl": 70,
+        "min": 20,
+        "max": 21
       }
     ],
     "effect": {
@@ -77,6 +87,16 @@
         "minIlvl": 50,
         "min": 17,
         "max": 19
+      },
+      {
+        "minIlvl": 60,
+        "min": 19,
+        "max": 20
+      },
+      {
+        "minIlvl": 70,
+        "min": 20,
+        "max": 21
       }
     ],
     "effect": {
@@ -121,6 +141,16 @@
         "minIlvl": 50,
         "min": 17,
         "max": 19
+      },
+      {
+        "minIlvl": 60,
+        "min": 19,
+        "max": 20
+      },
+      {
+        "minIlvl": 70,
+        "min": 20,
+        "max": 21
       }
     ],
     "effect": {
@@ -165,6 +195,16 @@
         "minIlvl": 50,
         "min": 17,
         "max": 19
+      },
+      {
+        "minIlvl": 60,
+        "min": 19,
+        "max": 20
+      },
+      {
+        "minIlvl": 70,
+        "min": 20,
+        "max": 21
       }
     ],
     "effect": {
@@ -209,6 +249,16 @@
         "minIlvl": 50,
         "min": 17,
         "max": 19
+      },
+      {
+        "minIlvl": 60,
+        "min": 19,
+        "max": 20
+      },
+      {
+        "minIlvl": 70,
+        "min": 20,
+        "max": 21
       }
     ],
     "effect": {
@@ -253,6 +303,16 @@
         "minIlvl": 50,
         "min": 17,
         "max": 19
+      },
+      {
+        "minIlvl": 60,
+        "min": 19,
+        "max": 20
+      },
+      {
+        "minIlvl": 70,
+        "min": 20,
+        "max": 21
       }
     ],
     "effect": {
@@ -297,6 +357,16 @@
         "minIlvl": 50,
         "min": 0.23,
         "max": 0.255
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.255,
+        "max": 0.272
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.272,
+        "max": 0.283
       }
     ],
     "effect": {
@@ -341,6 +411,16 @@
         "minIlvl": 50,
         "min": 0.23,
         "max": 0.255
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.255,
+        "max": 0.272
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.272,
+        "max": 0.283
       }
     ],
     "effect": {
@@ -385,6 +465,16 @@
         "minIlvl": 50,
         "min": 0.184,
         "max": 0.204
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.204,
+        "max": 0.217
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.217,
+        "max": 0.225
       }
     ],
     "effect": {
@@ -429,6 +519,16 @@
         "minIlvl": 50,
         "min": 0.092,
         "max": 0.102
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.102,
+        "max": 0.109
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.109,
+        "max": 0.113
       }
     ],
     "effect": {
@@ -473,6 +573,16 @@
         "minIlvl": 50,
         "min": 0.46,
         "max": 0.51
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.51,
+        "max": 0.543
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.543,
+        "max": 0.564
       }
     ],
     "effect": {
@@ -517,6 +627,16 @@
         "minIlvl": 50,
         "min": 0.199,
         "max": 0.216
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.216,
+        "max": 0.227
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.227,
+        "max": 0.234
       }
     ],
     "effect": {
@@ -561,6 +681,16 @@
         "minIlvl": 50,
         "min": 215,
         "max": 248
+      },
+      {
+        "minIlvl": 60,
+        "min": 248,
+        "max": 271
+      },
+      {
+        "minIlvl": 70,
+        "min": 271,
+        "max": 286
       }
     ],
     "effect": {
@@ -605,6 +735,16 @@
         "minIlvl": 50,
         "min": 43,
         "max": 49
+      },
+      {
+        "minIlvl": 60,
+        "min": 49,
+        "max": 53
+      },
+      {
+        "minIlvl": 70,
+        "min": 53,
+        "max": 56
       }
     ],
     "effect": {
@@ -649,6 +789,16 @@
         "minIlvl": 50,
         "min": 0.276,
         "max": 0.306
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.306,
+        "max": 0.326
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.326,
+        "max": 0.339
       }
     ],
     "effect": {
@@ -693,6 +843,16 @@
         "minIlvl": 50,
         "min": 27,
         "max": 30
+      },
+      {
+        "minIlvl": 60,
+        "min": 30,
+        "max": 32
+      },
+      {
+        "minIlvl": 70,
+        "min": 32,
+        "max": 33
       }
     ],
     "effect": {
@@ -737,6 +897,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -781,6 +951,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -825,6 +1005,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -869,6 +1059,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -913,6 +1113,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -957,6 +1167,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -1001,6 +1221,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -1045,6 +1275,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -1089,6 +1329,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -1133,6 +1383,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -1177,6 +1437,16 @@
         "minIlvl": 50,
         "min": 0.434,
         "max": 0.496
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.496,
+        "max": 0.539
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.539,
+        "max": 0.567
       }
     ],
     "effect": {
@@ -1221,6 +1491,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1266,6 +1546,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1311,6 +1601,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1356,6 +1656,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1401,6 +1711,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1446,6 +1766,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1491,6 +1821,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1536,6 +1876,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1581,6 +1931,16 @@
         "minIlvl": 50,
         "min": 0.046,
         "max": 0.051
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.051,
+        "max": 0.054
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.054,
+        "max": 0.056
       }
     ],
     "effect": {
@@ -1625,6 +1985,16 @@
         "minIlvl": 50,
         "min": 2.301,
         "max": 2.55
+      },
+      {
+        "minIlvl": 60,
+        "min": 2.55,
+        "max": 2.716
+      },
+      {
+        "minIlvl": 70,
+        "min": 2.716,
+        "max": 2.822
       }
     ],
     "effect": {
@@ -1669,6 +2039,16 @@
         "minIlvl": 50,
         "min": 0.108,
         "max": 0.116
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.116,
+        "max": 0.121
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.121,
+        "max": 0.124
       }
     ],
     "effect": {
@@ -1713,6 +2093,16 @@
         "minIlvl": 50,
         "min": 0.145,
         "max": 0.158
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.158,
+        "max": 0.166
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.166,
+        "max": 0.171
       }
     ],
     "effect": {
@@ -1757,6 +2147,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1800,6 +2200,16 @@
         "minIlvl": 50,
         "min": 0.269,
         "max": 0.288
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.288,
+        "max": 0.3
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.3,
+        "max": 0.308
       }
     ],
     "effect": {
@@ -1843,6 +2253,16 @@
         "minIlvl": 50,
         "min": 0.108,
         "max": 0.116
+      },
+      {
+        "minIlvl": 60,
+        "min": 0.116,
+        "max": 0.121
+      },
+      {
+        "minIlvl": 70,
+        "min": 0.121,
+        "max": 0.124
       }
     ],
     "effect": {
@@ -1886,6 +2306,16 @@
         "minIlvl": 50,
         "min": 15,
         "max": 16
+      },
+      {
+        "minIlvl": 60,
+        "min": 16,
+        "max": 17
+      },
+      {
+        "minIlvl": 70,
+        "min": 17,
+        "max": 18
       }
     ],
     "effect": {
@@ -1930,6 +2360,16 @@
         "minIlvl": 50,
         "min": 15,
         "max": 16
+      },
+      {
+        "minIlvl": 60,
+        "min": 16,
+        "max": 17
+      },
+      {
+        "minIlvl": 70,
+        "min": 17,
+        "max": 18
       }
     ],
     "effect": {

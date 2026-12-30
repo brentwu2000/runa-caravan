@@ -81,6 +81,7 @@ describe('MVP scheduler (GDD 6.5)', () => {
       'fogharbor_temple',
       'mossgrove_hollow',
       'redsand_nest',
+      'skylibrary_vault',
       MAP,
     ]);
     for (const n of next) {
@@ -95,7 +96,7 @@ describe('MVP scheduler (GDD 6.5)', () => {
     ]);
     // the lock lets one instance run the pass
     expect([ra.ran, rb.ran].filter(Boolean)).toHaveLength(1);
-    expect([...ra.spawned, ...rb.spawned]).toHaveLength(4);
+    expect([...ra.spawned, ...rb.spawned]).toHaveLength(5);
 
     const sa = await wa.waitFor('mvp.spawn', (d) => d['mapId'] === MAP);
     const sb = await wb.waitFor('mvp.spawn', (d) => d['mapId'] === MAP);

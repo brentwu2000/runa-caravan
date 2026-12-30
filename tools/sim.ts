@@ -160,6 +160,12 @@ if (arg('progress') === '1') {
     .filter((x): x is NonNullable<typeof x> => x !== undefined);
   const angler =
     anglerParties.length > 0 ? mvpTrialsOf(data, anglerParties, 'abyssal_angler', seed) : undefined;
+  // M22: nameless_codex with each run's Lv 75 party in the gear it found
+  const codexParties = progress
+    .map((r) => r.levelParty[75])
+    .filter((x): x is NonNullable<typeof x> => x !== undefined);
+  const codex =
+    codexParties.length > 0 ? mvpTrialsOf(data, codexParties, 'nameless_codex', seed) : undefined;
   const rows = gdd14Rows({
     progress,
     wheatKillsPerHour: wheat.map((r) => r.perHour.kills),
@@ -167,6 +173,7 @@ if (arg('progress') === '1') {
     entryDeaths,
     ...(whale === undefined ? {} : { whale }),
     ...(angler === undefined ? {} : { angler }),
+    ...(codex === undefined ? {} : { codex }),
   });
   const secs = (performance.now() - t0) / 1000;
   const h = (s: number | undefined): string =>
@@ -220,6 +227,12 @@ if (arg('progress') === '1') {
       `abyssal_angler Lv60 drop gear: killed ${kills.length}/${angler.length}, wipes ${angler.filter((t) => t.wiped).length}, deaths median ${med(angler.map((t) => t.deaths)).toFixed(1)}, kill s median ${med(kills.map((t) => t.seconds)).toFixed(1)}, all-attempt s ${angler.map((t) => (t.killed ? t.seconds.toFixed(0) : 'x')).join(' ')}`,
     );
   }
+  if (codex !== undefined) {
+    const kills = codex.filter((t) => t.killed);
+    console.log(
+      `nameless_codex Lv75 drop gear: killed ${kills.length}/${codex.length}, wipes ${codex.filter((t) => t.wiped).length}, deaths median ${med(codex.map((t) => t.deaths)).toFixed(1)}, kill s median ${med(kills.map((t) => t.seconds)).toFixed(1)}, all-attempt s ${codex.map((t) => (t.killed ? t.seconds.toFixed(0) : 'x')).join(' ')}`,
+    );
+  }
   const regionLines = progress.map((r) => {
     const g = r.regions['redsand'];
     const hh = (x: number | undefined): string =>
@@ -242,6 +255,19 @@ if (arg('progress') === '1') {
         g === undefined
           ? `  ${r.seed}: not reached`
           : `  ${r.seed}: entry ${h(g.entrySec)} h, lv45 ${h(r.levelAtSec[45])} lv50 ${h(r.levelAtSec[50])} lv55 ${h(r.levelAtSec[55])} lv60 ${h(r.levelAtSec[60])}, first legendary +${after(g.firstLegendarySec)} h, first card +${after(g.firstCardSec)} h`,
+      );
+    }
+  }
+  if (progress.some((r) => r.regions['skylibrary'] !== undefined)) {
+    console.log('skylibrary (region 5) per seed:');
+    for (const r of progress) {
+      const g = r.regions['skylibrary'];
+      const after = (x: number): string =>
+        x < 0 ? '-' : ((x - (g?.entrySec ?? 0)) / 3600).toFixed(2);
+      console.log(
+        g === undefined
+          ? `  ${r.seed}: not reached`
+          : `  ${r.seed}: entry ${h(g.entrySec)} h, lv60 ${h(r.levelAtSec[60])} lv65 ${h(r.levelAtSec[65])} lv70 ${h(r.levelAtSec[70])} lv75 ${h(r.levelAtSec[75])}, first legendary +${after(g.firstLegendarySec)} h, first card +${after(g.firstCardSec)} h`,
       );
     }
   }

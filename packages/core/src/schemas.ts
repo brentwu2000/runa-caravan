@@ -139,7 +139,7 @@ export const REACTION_IDS = [
 ] as const;
 export const CLASS_MODS = ['hpMod', 'mpMod', 'baseAps'] as const;
 /** Display cues a monster trigger may carry (`fx`, event script `ability`): M19 sand whale,
- * M21 abyssal angler. */
+ * M21 abyssal angler, M22 nameless codex. */
 export const MONSTER_FX = [
   'burrow',
   'sand_wave',
@@ -147,6 +147,10 @@ export const MONSTER_FX = [
   'lure',
   'abyss_tide',
   'lights_out',
+  'page_turn',
+  'burn_pages',
+  'erase_name',
+  'forbidden_chapter',
 ] as const;
 export type MonsterFx = (typeof MONSTER_FX)[number];
 

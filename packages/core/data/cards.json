@@ -1030,6 +1030,233 @@
     ]
   },
   {
+    "id": "bookmark_moth_card",
+    "monsterId": "bookmark_moth",
+    "name": "書籤蛾卡",
+    "name_en": "Bookmark Moth Card",
+    "slot": "boots",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "origami_crane_card",
+    "monsterId": "origami_crane",
+    "name": "摺紙鶴卡",
+    "name_en": "Origami Crane Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_wind",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "inkdrop_tadpole_card",
+    "monsterId": "inkdrop_tadpole",
+    "name": "墨滴蝌蚪卡",
+    "name_en": "Inkdrop Tadpole Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "res_water",
+        "op": "add",
+        "value": 0.2
+      },
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "add",
+        "value": 150
+      }
+    ]
+  },
+  {
+    "id": "quill_hedgehog_card",
+    "monsterId": "quill_hedgehog",
+    "name": "羽筆刺蝟卡",
+    "name_en": "Quill Hedgehog Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critDmg",
+        "op": "add",
+        "value": 0.15
+      }
+    ]
+  },
+  {
+    "id": "mooncake_paperweight_card",
+    "monsterId": "mooncake_paperweight",
+    "name": "月餅紙鎮卡",
+    "name_en": "Mooncake Paperweight Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.12
+      }
+    ]
+  },
+  {
+    "id": "rice_paper_ghost_card",
+    "monsterId": "rice_paper_ghost",
+    "name": "宣紙幽靈卡",
+    "name_en": "Rice Paper Ghost Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "race": "undead"
+        },
+        "value": 0.25
+      }
+    ]
+  },
+  {
+    "id": "candlewick_imp_card",
+    "monsterId": "candlewick_imp",
+    "name": "燭芯小鬼卡",
+    "name_en": "Candlewick Imp Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_fire",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "seal_stamp_golem_card",
+    "monsterId": "seal_stamp_golem",
+    "name": "印章石偶卡",
+    "name_en": "Seal Stamp Golem Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.1
+      }
+    ]
+  },
+  {
+    "id": "tea_stain_slime_card",
+    "monsterId": "tea_stain_slime",
+    "name": "茶漬軟泥卡",
+    "name_en": "Tea Stain Slime Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "res_poison",
+        "op": "add",
+        "value": 0.25
+      }
+    ]
+  },
+  {
+    "id": "brushtail_fox_card",
+    "monsterId": "brushtail_fox",
+    "name": "毛筆狐卡",
+    "name_en": "Brushtail Fox Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.1,
+        "action": {
+          "do": "applyStatus",
+          "status": "mark",
+          "durationSec": 4,
+          "value": 0.1,
+          "target": "self_target"
+        }
+      }
+    ]
+  },
+  {
+    "id": "scroll_silkworm_card",
+    "monsterId": "scroll_silkworm",
+    "name": "卷軸蠶卡",
+    "name_en": "Scroll Silkworm Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "xpGain",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "abacus_clerk_card",
+    "monsterId": "abacus_clerk",
+    "name": "算盤帳房卡",
+    "name_en": "Abacus Clerk Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "magicFind",
+        "value": 0.08
+      }
+    ]
+  },
+  {
+    "id": "incense_scribe_card",
+    "monsterId": "incense_scribe",
+    "name": "香爐抄經人卡",
+    "name_en": "Incense Scribe Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "hpRegenPct",
+        "op": "add",
+        "value": 0.006
+      }
+    ]
+  },
+  {
+    "id": "bookshelf_colossus_card",
+    "monsterId": "bookshelf_colossus",
+    "name": "書架巨像卡",
+    "name_en": "Bookshelf Colossus Card",
+    "slot": "any",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.08
+      },
+      {
+        "kind": "stat",
+        "stat": "mdef",
+        "op": "mul",
+        "value": 0.08
+      }
+    ]
+  },
+  {
     "id": "nameless_codex_card",
     "monsterId": "nameless_codex",
     "name": "禁書．無名典魂卡",

@@ -959,6 +959,69 @@ const ICONS: Record<string, (img: Img) => void> = {
     img.set(12, 5, hex('#d8f0f8'));
     img.outline(hex('#0a1626'));
   },
+  // M22 nameless codex cues (Stage _ability_cue: page turn / burn / erase name / forbidden chapter)
+  fx_page: (img) => {
+    // a page lifting off an open book and curling over (the codex turns a page)
+    const paper: Rgba = hex('#f4f1de');
+    const shade: Rgba = hex('#c8c2a8');
+    img.rect(1, 11, 6, 3, shade);
+    img.rect(9, 11, 6, 3, shade);
+    img.rect(7, 10, 2, 4, hex('#8d99ae'));
+    for (let k = 0; k < 6; k++) img.rect(8 + Math.floor(k / 2), 9 - k, 4, 1, paper);
+    img.line(8, 10, 13, 3, hex('#8d99ae'));
+    img.set(12, 4, hex('#ffffff'));
+    img.line(2, 12, 5, 12, hex('#8d99ae'));
+    img.outline(hex('#2b2d42'));
+  },
+  fx_burn: (img) => {
+    // a page whose corner is eaten by a flame (fire burns the codex's pages)
+    img.rect(2, 6, 9, 9, hex('#f4f1de'));
+    img.rect(3, 8, 6, 1, hex('#8d99ae'));
+    img.rect(3, 10, 5, 1, hex('#8d99ae'));
+    img.rect(8, 11, 3, 4, hex('#3a1a10'));
+    img.rect(9, 12, 2, 3, [0, 0, 0, 0]);
+    img.ellipse(11, 9, 3.5, 5, hex('#fb8500'));
+    img.ellipse(11, 10, 2, 3, hex('#ffb703'));
+    img.set(11, 10, hex('#fff3c4'));
+    img.set(12, 4, hex('#fb8500'));
+    img.set(10, 3, hex('#ffb703'));
+    img.outline(hex('#3a1000'));
+  },
+  fx_erase: (img) => {
+    // an ink smear struck through a name glyph (the member's name is erased)
+    const ink: Rgba = hex('#2b2d42');
+    img.rect(5, 3, 1, 9, hex('#8d99ae'));
+    img.rect(3, 5, 6, 1, hex('#8d99ae'));
+    img.rect(9, 4, 1, 8, hex('#8d99ae'));
+    img.rect(10, 7, 3, 1, hex('#8d99ae'));
+    img.ellipse(8, 8, 7, 2.5, ink);
+    img.line(1, 12, 14, 3, hex('#ef233c'));
+    img.line(1, 13, 14, 4, hex('#ef233c'));
+    img.set(13, 11, ink);
+    img.set(3, 12, ink);
+    img.outline(hex('#0c0c18'));
+  },
+  fx_chapter: (img) => {
+    // pages bursting out of a wide-open book (the forbidden chapter opens)
+    const cover: Rgba = hex('#4a4e69');
+    img.rect(1, 12, 6, 3, cover);
+    img.rect(9, 12, 6, 3, cover);
+    img.rect(2, 11, 5, 1, hex('#f4f1de'));
+    img.rect(9, 11, 5, 1, hex('#f4f1de'));
+    img.rect(7, 11, 2, 4, hex('#ef233c'));
+    const page = (x: number, y: number): void => {
+      img.rect(x, y, 3, 2, hex('#f4f1de'));
+      img.set(x, y + 1, hex('#c8c2a8'));
+    };
+    page(2, 6);
+    page(7, 2);
+    page(11, 6);
+    page(5, 8);
+    page(10, 3);
+    img.set(8, 7, hex('#ffe066'));
+    img.set(7, 9, hex('#ffe066'));
+    img.outline(hex('#14152a'));
+  },
   // M20 promotion celebration on the strip (Stage set_party, base -> advanced)
   fx_promote: (img) => {
     // a gold four-point sparkle over a rising chevron

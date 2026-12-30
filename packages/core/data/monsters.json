@@ -1515,6 +1515,408 @@
     "cardId": "abyssal_angler_card"
   },
   {
+    "id": "bookmark_moth",
+    "name": "書籤蛾",
+    "name_en": "Bookmark Moth",
+    "tier": "normal",
+    "level": 61,
+    "race": "insect",
+    "element": "wind",
+    "size": "small",
+    "behavior": "ranged",
+    "shape": "flyer",
+    "palette": ["#c9a227", "#7a5c12", "#f6e7b0"],
+    "artNote": "翅膀是兩片流蘇書籤的小蛾，從書頁間成群飛出；無名典翻開禁章時被召來",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "bookmark_moth_card"
+  },
+  {
+    "id": "origami_crane",
+    "name": "摺紙鶴",
+    "name_en": "Origami Crane",
+    "tier": "normal",
+    "level": 62,
+    "race": "construct",
+    "element": "wind",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": 20
+      }
+    ],
+    "shape": "flyer",
+    "palette": ["#f1faee", "#a8dadc", "#e63946"],
+    "artNote": "用一張舊書頁摺成的紙鶴，飛得又快又飄忽",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "origami_crane_card"
+  },
+  {
+    "id": "inkdrop_tadpole",
+    "name": "墨滴蝌蚪",
+    "name_en": "Inkdrop Tadpole",
+    "tier": "normal",
+    "level": 63,
+    "race": "beast",
+    "element": "water",
+    "size": "small",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.2,
+        "action": {
+          "do": "applyStatus",
+          "status": "wet",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "blob",
+    "palette": ["#1d1d2c", "#3a3a5c", "#9ea3c7"],
+    "artNote": "從墨水池裡跳出來的一滴墨，拖著細細的尾巴，吐出的墨汁黏答答",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "inkdrop_tadpole_card"
+  },
+  {
+    "id": "quill_hedgehog",
+    "name": "羽筆刺蝟",
+    "name_en": "Quill Hedgehog",
+    "tier": "normal",
+    "level": 64,
+    "race": "beast",
+    "element": "none",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 0.2,
+        "cooldownSec": 2,
+        "action": {
+          "do": "damage",
+          "element": "none",
+          "multiplier": 0.3,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#6f4e37", "#3b2a1d", "#f2e8cf"],
+    "artNote": "背上插滿羽毛筆的刺蝟，被打時筆尖會戳回去",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "quill_hedgehog_card"
+  },
+  {
+    "id": "mooncake_paperweight",
+    "name": "月餅紙鎮",
+    "name_en": "Mooncake Paperweight",
+    "tier": "normal",
+    "level": 65,
+    "race": "construct",
+    "element": "earth",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.4
+      }
+    ],
+    "shape": "object",
+    "palette": ["#c68b59", "#7f5539", "#ede0d4"],
+    "artNote": "壓在書頁上的月餅形銅紙鎮，又圓又硬，表面印著花紋",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "mooncake_paperweight_card"
+  },
+  {
+    "id": "rice_paper_ghost",
+    "name": "宣紙幽靈",
+    "name_en": "Rice Paper Ghost",
+    "tier": "normal",
+    "level": 66,
+    "race": "undead",
+    "element": "dark",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.15,
+        "action": {
+          "do": "applyStatus",
+          "status": "curse",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "flyer",
+    "palette": ["#f4f1de", "#8d99ae", "#2b2d42"],
+    "artNote": "一張寫滿褪色字跡的宣紙，在墨水池上空飄來飄去",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "rice_paper_ghost_card"
+  },
+  {
+    "id": "candlewick_imp",
+    "name": "燭芯小鬼",
+    "name_en": "Candlewick Imp",
+    "tier": "normal",
+    "level": 67,
+    "race": "spirit",
+    "element": "fire",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "death",
+        "chance": 1,
+        "action": {
+          "do": "damage",
+          "element": "fire",
+          "multiplier": 1.0,
+          "target": "aoe",
+          "radius": 1
+        }
+      }
+    ],
+    "shape": "object",
+    "palette": ["#ffb703", "#fb8500", "#fff3c4"],
+    "artNote": "讀書燈上跳下來的燭芯小鬼，被打倒時火苗噗一聲炸開",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "candlewick_imp_card"
+  },
+  {
+    "id": "seal_stamp_golem",
+    "name": "印章石偶",
+    "name_en": "Seal Stamp Golem",
+    "tier": "normal",
+    "level": 68,
+    "race": "construct",
+    "element": "earth",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.3
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#9b2226", "#5c1a1b", "#e9d8a6"],
+    "artNote": "一枚會走路的大石印，每走一步都在地上蓋一個紅印",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "seal_stamp_golem_card"
+  },
+  {
+    "id": "tea_stain_slime",
+    "name": "茶漬軟泥",
+    "name_en": "Tea Stain Slime",
+    "tier": "normal",
+    "level": 69,
+    "race": "plant",
+    "element": "poison",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "death",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 2,
+          "target": "aoe",
+          "radius": 1.5
+        }
+      }
+    ],
+    "shape": "blob",
+    "palette": ["#a47148", "#6f4518", "#e6ccb2"],
+    "artNote": "打翻的老人茶浸透書頁長成的軟泥，被打破時濺出苦澀的毒茶",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "tea_stain_slime_card"
+  },
+  {
+    "id": "brushtail_fox",
+    "name": "毛筆狐",
+    "name_en": "Brushtail Fox",
+    "tier": "normal",
+    "level": 71,
+    "race": "beast",
+    "element": "dark",
+    "size": "medium",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.15,
+        "action": {
+          "do": "applyStatus",
+          "status": "mark",
+          "durationSec": 4,
+          "value": 0.1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#2b2d42", "#d90429", "#edf2f4"],
+    "artNote": "尾巴是一支沾滿墨的大毛筆，甩尾在目標身上畫圈做記號",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "brushtail_fox_card"
+  },
+  {
+    "id": "scroll_silkworm",
+    "name": "卷軸蠶",
+    "name_en": "Scroll Silkworm",
+    "tier": "normal",
+    "level": 73,
+    "race": "insect",
+    "element": "holy",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 0.2,
+        "cooldownSec": 6,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "def",
+            "op": "mul",
+            "value": 0.5
+          },
+          "durationSec": 3,
+          "target": "self",
+          "id": "scroll_silkworm_curl"
+        }
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#fefae0", "#dda15e", "#bc6c25"],
+    "artNote": "身體一節一節像捲起的卷軸，被打時會縮成一捆硬紙",
+    "dropTableId": "skylibrary_normal",
+    "cardId": "scroll_silkworm_card"
+  },
+  {
+    "id": "abacus_clerk",
+    "name": "算盤帳房",
+    "name_en": "Abacus Clerk",
+    "tier": "elite",
+    "level": 67,
+    "race": "humanoid",
+    "element": "earth",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 12,
+        "action": {
+          "do": "applyStatus",
+          "status": "mark",
+          "durationSec": 6,
+          "value": 0.1,
+          "target": "aoe",
+          "radius": 2
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#6b4226", "#3e2723", "#d7ccc8"],
+    "artNote": "抱著大算盤的書庫帳房，劈哩啪啦一撥就把整排旅團記上帳",
+    "dropTableId": "tier_elite",
+    "cardId": "abacus_clerk_card"
+  },
+  {
+    "id": "incense_scribe",
+    "name": "香爐抄經人",
+    "name_en": "Incense Scribe",
+    "tier": "elite",
+    "level": 72,
+    "race": "spirit",
+    "element": "holy",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 10,
+        "action": {
+          "do": "shield",
+          "scale": "maxHp",
+          "multiplier": 0.08,
+          "durationSec": 5,
+          "target": "party"
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#e9c46a", "#264653", "#f4f1de"],
+    "artNote": "捧著小香爐的抄經人，焚香時煙圈罩住身邊的怪物",
+    "dropTableId": "tier_elite",
+    "cardId": "incense_scribe_card"
+  },
+  {
+    "id": "bookshelf_colossus",
+    "name": "書架巨像",
+    "name_en": "Bookshelf Colossus",
+    "tier": "boss",
+    "level": 74,
+    "race": "construct",
+    "element": "earth",
+    "size": "large",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.3
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 12,
+        "action": {
+          "do": "damage",
+          "element": "earth",
+          "multiplier": 1.0,
+          "target": "aoe",
+          "radius": 3
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#7f5539", "#432818", "#e6ccb2"],
+    "artNote": "區域 Boss，禁書層門口整座書架站起來的巨像，周期性書崩砸向旅團",
+    "dropTableId": "tier_boss",
+    "cardId": "bookshelf_colossus_card"
+  },
+  {
     "id": "nameless_codex",
     "name": "禁書．無名典",
     "name_en": "The Nameless Codex",
@@ -1524,12 +1926,80 @@
     "element": "dark",
     "size": "large",
     "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 1.8
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 10,
+        "fx": "page_turn",
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "damageBonus",
+            "op": "add",
+            "value": 0.1
+          },
+          "durationSec": 60,
+          "target": "self",
+          "id": "codex_pages",
+          "maxStacks": 6
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 0.25,
+        "cooldownSec": 6,
+        "fx": "burn_pages",
+        "when": {
+          "attackElement": "fire"
+        },
+        "action": {
+          "do": "removeBuff",
+          "id": "codex_pages"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 16,
+        "fx": "erase_name",
+        "action": {
+          "do": "applyStatus",
+          "status": "mark",
+          "durationSec": 6,
+          "value": 0.15,
+          "target": "all"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "chance": 1,
+        "threshold": 0.5,
+        "fx": "forbidden_chapter",
+        "action": {
+          "do": "summon",
+          "summonId": "bookmark_moth",
+          "durationSec": 30,
+          "count": 3
+        }
+      }
+    ],
     "shape": "object",
     "palette": ["#2b2d42", "#8d99ae", "#ef233c"],
-    "artNote": "禁書層會自己翻頁的巨書",
+    "artNote": "浮空書庫禁書層會自己翻頁的巨書（生命 ×2.8）；每 10 秒翻一頁，傷害 +10%（最多 6 頁）；受到火屬性攻擊時 25% 機率燒掉書頁、加成歸零（冷卻 6 秒）；每 16 秒抹名，全隊標記 6 秒（受到傷害 +15%）；50% 血量翻開禁章，放出 3 隻書籤蛾",
     "dropTableId": "tier_mvp",
-    "cardId": "nameless_codex_card",
-    "shell": true
+    "cardId": "nameless_codex_card"
   },
   {
     "id": "skoll_sunchaser",

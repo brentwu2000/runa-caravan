@@ -17,6 +17,7 @@ extends Control
 ## --acceptance=m20 (M20Acceptance: Lv 50 promotion of the three members, the advanced skill
 ## tree, a settle with the promoted party, the hero gallery),
 ## --acceptance=m21 (M21Acceptance: region 4 maps, a settle on fogharbor_1, the angler),
+## --acceptance=m22 (M22Acceptance: region 5 maps, a settle on skylibrary_1, the codex),
 ## --session=<name> (own login file, see session.gd), --open-audio (opens the audio
 ## settings window; a capture also saves it as <name>-audio.png).
 ##
@@ -231,6 +232,11 @@ func _ready() -> void:
 		drv21.name = "M21Acceptance"
 		add_child(drv21)
 		drv21.begin(self)
+	elif _acceptance == "m22":
+		var drv22: M22Acceptance = M22Acceptance.new()
+		drv22.name = "M22Acceptance"
+		add_child(drv22)
+		drv22.begin(self)
 	Session.start()
 
 

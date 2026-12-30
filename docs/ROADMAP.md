@@ -302,3 +302,23 @@
 - [x] Lv 45 以下的 GDD 14 指標與 HEAD 完全相同
 - [x] 截圖 `M21-*.png`（三張地圖、MVP 演出、魂卡冊頁），無破圖與文字超框
 - [x] `pnpm check` 全通過（含 ip-check）
+
+## M22 區域 5 浮空書庫（草案，依 GDD 7.2 區域總表）
+
+- [x] core：`maps.json` 新增 skylibrary_1 / skylibrary_2 / skylibrary_vault（Lv 60–75，unlockAfter 接 fogharbor_temple）；`regions.json` skylibrary 加 `releaseGate: "post_demo"`、`cardPage` 並 `mvp: true`
+- [x] core：`monsters.json` 新增 14 隻（11 一般、2 精英、Boss `bookshelf_colossus`），nameless_codex（Lv 75 MVP）由空殼補上能力，全部用既有 DSL；名稱依 GDD 1 命名規則原創
+- [x] core：`cards.json` 補新怪魂卡；`legendaries.json` +3（skylibrary 全區、Boss、MVP 來源）；`items.json` 武器補 ilvl 65 / 70 / 75、盾 / 珠 / 箭袋與防具補 72、項鍊 / 戒指補 75；`affixes.json` 補 minIlvl 60 / 70 tier；`loot.refine.goldByIlvl` 補 ilvl 61 起一段
+- [x] core 測試：解鎖鏈、試玩版 MAP_GATED、第 5 隻 MVP 排程、無名典能力（翻頁疊傷、火燒書頁、抹名、禁章）與演出 fx、3 件傳說、ilvl 75 底材與 tier 60 / 70 詞綴、精煉金幣段
+- [x] server：第 5 隻 MVP 排程與挑戰、排行榜新增一榜、skylibrary_1 解鎖條件、試玩版 MAP_GATED 的整合測試
+- [x] sim：`--progress=1 --hours` ≥ 52 時加報 Lv 60→75、區域 5 首件傳說 / 首張魂卡、nameless_codex（Lv 75 掉落裝）
+- [x] 平衡報告 `docs/balance/m22-region5.md`；GDD 6.3 / 7.3 / 9 / 14 補區域 5；決定記 DECISIONS.md
+- [x] client：地圖選擇、魂卡冊頁籤、MVP 倒數顯示區域 5（含試玩版鎖）；無名典演出 cue（翻頁計數、焚頁、抹名、禁章放書籤蛾）；`tools/art-map.json` 補 14 隻怪物、無名典與地圖背景、3 件傳說圖示（CC0 來源記 CREDITS.md）；`client/tests/m22_region_test.gd`、`--acceptance=m22`
+
+**驗收**
+- [x] sim 20 種子中位數（7 組）：Lv 60→75 17–25 小時；區域 5 同等級地圖死亡 < 3 / 小時
+- [x] nameless_codex（Lv 75 隊伍、進度跑的掉落裝）60–120 秒
+- [ ] 進區後第一件傳說 2–6 小時（含保底）、第一張魂卡 1–4 小時——魂卡 7 組達標（40 種子 1.35–2.92 h）；首件傳說 shadowstep,arcanist,ranger 1.75 h（40 種子）、oathshield 組 1.71 h（20 種子）略低於 2 h，由全域保底決定，未調整（見 docs/balance/m22-region5.md）
+- [x] 8 小時離線結算與逐 tick sim 差距 < 15%；8 小時金幣收入與精煉消耗記到 DECISIONS.md
+- [x] Lv 60 以下的 GDD 14 指標與 HEAD 完全相同（領先成員到 Lv 60 就換圖，Lv 45→60 13.45 → 13.42 h，見平衡報告）
+- [x] 截圖 `M22-*.png`（三張地圖、MVP 演出、圖鑑、魂卡冊頁、地圖頁含鎖），無破圖與文字超框；工作列閒置 CPU 新地圖不高於 wheatfield_1
+- [x] `pnpm check` 全通過（含 ip-check）

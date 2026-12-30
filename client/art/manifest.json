@@ -11,6 +11,28 @@
     "ancient": "#3fffd0"
   },
   "sprites": {
+    "monster/abacus_clerk": {
+      "file": "res://art/generated/monsters/abacus_clerk.png",
+      "frameW": 23,
+      "frameH": 26,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/abyssal_angler": {
       "file": "res://art/generated/monsters/abyssal_angler.png",
       "frameW": 44,
@@ -169,10 +191,98 @@
       },
       "source": "cc0"
     },
+    "monster/bookmark_moth": {
+      "file": "res://art/generated/monsters/bookmark_moth.png",
+      "frameW": 17,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/bookshelf_colossus": {
+      "file": "res://art/generated/monsters/bookshelf_colossus.png",
+      "frameW": 31,
+      "frameH": 31,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/brushtail_fox": {
+      "file": "res://art/generated/monsters/brushtail_fox.png",
+      "frameW": 21,
+      "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/camelbell_brigand": {
       "file": "res://art/generated/monsters/camelbell_brigand.png",
       "frameW": 25,
       "frameH": 26,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/candlewick_imp": {
+      "file": "res://art/generated/monsters/candlewick_imp.png",
+      "frameW": 17,
+      "frameH": 18,
       "frames": 7,
       "anims": {
         "idle": [
@@ -697,6 +807,50 @@
       },
       "source": "cc0"
     },
+    "monster/incense_scribe": {
+      "file": "res://art/generated/monsters/incense_scribe.png",
+      "frameW": 19,
+      "frameH": 26,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/inkdrop_tadpole": {
+      "file": "res://art/generated/monsters/inkdrop_tadpole.png",
+      "frameW": 21,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/inkstone_squid": {
       "file": "res://art/generated/monsters/inkstone_squid.png",
       "frameW": 24,
@@ -851,6 +1005,28 @@
       },
       "source": "cc0"
     },
+    "monster/mooncake_paperweight": {
+      "file": "res://art/generated/monsters/mooncake_paperweight.png",
+      "frameW": 18,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/mossling": {
       "file": "res://art/generated/monsters/mossling.png",
       "frameW": 17,
@@ -897,8 +1073,8 @@
     },
     "monster/nameless_codex": {
       "file": "res://art/generated/monsters/nameless_codex.png",
-      "frameW": 34,
-      "frameH": 31,
+      "frameW": 46,
+      "frameH": 42,
       "frames": 7,
       "anims": {
         "idle": [
@@ -915,7 +1091,11 @@
           6
         ]
       },
-      "source": "cc0"
+      "source": "cc0",
+      "cardAt": [
+        25,
+        15
+      ]
     },
     "monster/netfloat_puffer": {
       "file": "res://art/generated/monsters/netfloat_puffer.png",
@@ -1005,6 +1185,28 @@
       },
       "source": "cc0"
     },
+    "monster/origami_crane": {
+      "file": "res://art/generated/monsters/origami_crane.png",
+      "frameW": 18,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/paper_lantern_jelly": {
       "file": "res://art/generated/monsters/paper_lantern_jelly.png",
       "frameW": 20,
@@ -1053,6 +1255,50 @@
       "file": "res://art/generated/monsters/powder_keg_imp.png",
       "frameW": 12,
       "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/quill_hedgehog": {
+      "file": "res://art/generated/monsters/quill_hedgehog.png",
+      "frameW": 19,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/rice_paper_ghost": {
+      "file": "res://art/generated/monsters/rice_paper_ghost.png",
+      "frameW": 21,
+      "frameH": 21,
       "frames": 7,
       "anims": {
         "idle": [
@@ -1253,6 +1499,50 @@
       "source": "cc0",
       "bodyW": 16
     },
+    "monster/scroll_silkworm": {
+      "file": "res://art/generated/monsters/scroll_silkworm.png",
+      "frameW": 28,
+      "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/seal_stamp_golem": {
+      "file": "res://art/generated/monsters/seal_stamp_golem.png",
+      "frameW": 20,
+      "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/skoll_sunchaser": {
       "file": "res://art/generated/monsters/skoll_sunchaser.png",
       "frameW": 33,
@@ -1342,6 +1632,28 @@
       "file": "res://art/generated/monsters/sunbask_lizard.png",
       "frameW": 21,
       "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/tea_stain_slime": {
+      "file": "res://art/generated/monsters/tea_stain_slime.png",
+      "frameW": 23,
+      "frameH": 18,
       "frames": 7,
       "anims": {
         "idle": [
@@ -2048,6 +2360,30 @@
       "frameH": 16,
       "frames": 1
     },
+    "icon/fx_page": {
+      "file": "res://art/generated/icons/fx_page.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_burn": {
+      "file": "res://art/generated/icons/fx_burn.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_erase": {
+      "file": "res://art/generated/icons/fx_erase.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_chapter": {
+      "file": "res://art/generated/icons/fx_chapter.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
     "icon/fx_promote": {
       "file": "res://art/generated/icons/fx_promote.png",
       "frameW": 16,
@@ -2148,6 +2484,27 @@
     },
     "bg/bg_redsand_nest": {
       "file": "res://art/generated/bg/bg_redsand_nest.png",
+      "frameW": 320,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0"
+    },
+    "bg/bg_skylibrary_1": {
+      "file": "res://art/generated/bg/bg_skylibrary_1.png",
+      "frameW": 320,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0"
+    },
+    "bg/bg_skylibrary_2": {
+      "file": "res://art/generated/bg/bg_skylibrary_2.png",
+      "frameW": 320,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0"
+    },
+    "bg/bg_skylibrary_vault": {
+      "file": "res://art/generated/bg/bg_skylibrary_vault.png",
       "frameW": 320,
       "frameH": 24,
       "frames": 1,
@@ -2289,6 +2646,22 @@
       "frames": 1,
       "source": "cc0"
     },
+    "icon/legendary_annotated_ring": {
+      "file": "res://art/generated/icons/legendary_annotated_ring.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0",
+      "bodyW": 16
+    },
+    "icon/legendary_bookmark_longbow": {
+      "file": "res://art/generated/icons/legendary_bookmark_longbow.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0",
+      "bodyW": 22
+    },
     "icon/legendary_harbor_fog_mantle": {
       "file": "res://art/generated/icons/legendary_harbor_fog_mantle.png",
       "frameW": 24,
@@ -2323,6 +2696,14 @@
     },
     "icon/legendary_saha_whalesong": {
       "file": "res://art/generated/icons/legendary_saha_whalesong.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0",
+      "bodyW": 22
+    },
+    "icon/legendary_unwritten_tome": {
+      "file": "res://art/generated/icons/legendary_unwritten_tome.png",
       "frameW": 24,
       "frameH": 24,
       "frames": 1,

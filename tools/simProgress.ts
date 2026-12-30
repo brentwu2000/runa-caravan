@@ -169,8 +169,9 @@ export function autoEquip(
   return changed;
 }
 
-/** Levels whose party runProgress keeps (M19 sand_whale_saha uses Lv 45, M21 abyssal_angler Lv 60). */
-export const SNAPSHOT_LEVELS = [45, 60] as const;
+/** Levels whose party runProgress keeps (M19 sand_whale_saha uses Lv 45, M21 abyssal_angler
+ * Lv 60, M22 nameless_codex Lv 75). */
+export const SNAPSHOT_LEVELS = [45, 60, 75] as const;
 
 export function runProgress(data: GameData, opts: ProgressOptions): ProgressResult {
   const members = opts.party.map((id) => buildMember(data, id, 1));
@@ -442,12 +443,16 @@ export interface Gdd14Input {
   whale?: readonly MvpTrial[];
   /** M21: abyssal_angler with each run's Lv 60 drop-geared party (omitted: no row). */
   angler?: readonly MvpTrial[];
+  /** M22: nameless_codex with each run's Lv 75 drop-geared party (omitted: no row). */
+  codex?: readonly MvpTrial[];
 }
 
 /** Progress runs at least this long also report the region 3 (M19) rows. */
 export const REGION3_MIN_HOURS = 16;
 /** Progress runs at least this long also report the region 4 (M21) rows. */
 export const REGION4_MIN_HOURS = 36;
+/** Progress runs at least this long also report the region 5 (M22) rows. */
+export const REGION5_MIN_HOURS = 52;
 
 /** Median hours from entering `region` to its first legendary / soul card (+Infinity: none). */
 function afterEntry(
@@ -574,6 +579,46 @@ export function gdd14Rows(input: Gdd14Input): Gdd14Row[] {
     const s = killSeconds(input.angler);
     rows.push({
       metric: 'abyssal_angler Lv60 drops',
+      band: '60-120',
+      median: s,
+      unit: 's',
+      ok: s >= 60 && s <= 120,
+    });
+  }
+  if (p.length > 0 && p.every((r) => r.hours >= REGION5_MIN_HOURS)) {
+    // M22 target (DECISIONS): the level curve puts Lv 60 -> 75 at about 1.54x the kills of
+    // Lv 45 -> 60 (13.5 h measured in M21), about 21 h
+    const lv60to75 = median(p.map((r) => hoursOr(r.levelAtSec[75]) - hoursOr(r.levelAtSec[60])));
+    const leg5 = afterEntry(p, 'skylibrary', 'firstLegendarySec');
+    const card5 = afterEntry(p, 'skylibrary', 'firstCardSec');
+    rows.push(
+      {
+        metric: 'Lv 60 -> 75',
+        band: '17-25',
+        median: lv60to75,
+        unit: 'h',
+        ok: lv60to75 >= 17 && lv60to75 <= 25,
+      },
+      {
+        metric: 'skylibrary first legendary',
+        band: '2-6',
+        median: leg5,
+        unit: 'h',
+        ok: leg5 >= 2 && leg5 <= 6,
+      },
+      {
+        metric: 'skylibrary first soul card',
+        band: '1-4',
+        median: card5,
+        unit: 'h',
+        ok: card5 >= 1 && card5 <= 4,
+      },
+    );
+  }
+  if (input.codex !== undefined && input.codex.length > 0) {
+    const s = killSeconds(input.codex);
+    rows.push({
+      metric: 'nameless_codex Lv75 drops',
       band: '60-120',
       median: s,
       unit: 's',

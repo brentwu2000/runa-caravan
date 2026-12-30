@@ -477,5 +477,96 @@
     },
     "text": "每第 4 次命中亮起誘光，使目標周圍（半徑 2）感電；對感電的敵人傷害 +20%",
     "weaponType": "sword"
+  },
+  {
+    "id": "annotated_ring",
+    "name": "批註戒",
+    "name_en": "Annotated Ring",
+    "slot": "ring",
+    "baseId": "ring_60",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "skillCast",
+        "chance": 0.2,
+        "cooldownSec": 6,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "damageBonus",
+            "op": "add",
+            "value": 0.15
+          },
+          "durationSec": 5,
+          "target": "self",
+          "id": "annotated_ring"
+        }
+      }
+    ],
+    "sources": {
+      "regions": ["skylibrary"]
+    },
+    "text": "施放技能時 20% 機率在頁邊寫下批註，5 秒內傷害 +15%（冷卻 6 秒）"
+  },
+  {
+    "id": "bookmark_longbow",
+    "name": "書籤長弓",
+    "name_en": "Bookmark Longbow",
+    "slot": "weapon",
+    "baseId": "bow_70",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.2,
+        "cooldownSec": 3,
+        "action": {
+          "do": "applyStatus",
+          "status": "mark",
+          "durationSec": 4,
+          "value": 0.15,
+          "target": "self_target"
+        }
+      }
+    ],
+    "sources": {
+      "monsters": ["bookshelf_colossus"]
+    },
+    "text": "命中時 20% 機率夾上書籤，目標 4 秒內受到傷害 +15%（冷卻 3 秒）",
+    "weaponType": "bow"
+  },
+  {
+    "id": "unwritten_tome",
+    "name": "無字之書",
+    "name_en": "The Unwritten Tome",
+    "slot": "weapon",
+    "baseId": "staff_75",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 10,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "matk",
+            "op": "mul",
+            "value": 0.06
+          },
+          "durationSec": 15,
+          "target": "self",
+          "id": "unwritten_tome",
+          "maxStacks": 5
+        }
+      }
+    ],
+    "sources": {
+      "monsters": ["nameless_codex"]
+    },
+    "text": "每 10 秒在空白頁寫下一行字，魔法攻擊 +6%（最多 5 層，15 秒內沒有續寫就消失）",
+    "weaponType": "staff"
   }
 ]

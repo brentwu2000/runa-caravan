@@ -171,6 +171,7 @@ describe('export-client-data', () => {
       ['mossgrove', 15, '最大生命 +5%'],
       ['redsand', 15, '寶物發現 +3%'],
       ['fogharbor', 15, '防禦 +5%'],
+      ['skylibrary', 15, '魔防 +5%'],
     ]);
   });
 

@@ -14,6 +14,7 @@ import {
   hoursOr,
   median,
   REGION4_MIN_HOURS,
+  REGION5_MIN_HOURS,
   runProgress,
   unlockedMaps,
   type ProgressResult,
@@ -246,5 +247,69 @@ describe('sim progression mode', () => {
     });
     expect(mid.some((r) => r.metric === 'Lv 30 -> 45')).toBe(true);
     expect(mid.some((r) => r.metric === 'Lv 45 -> 60')).toBe(false);
+  });
+  it('adds the region 5 rows (M22) for runs of REGION5_MIN_HOURS and the codex row', () => {
+    const h = 3600;
+    const run = (lv60: number, lv75: number, entry: number, leg: number): ProgressResult => ({
+      seed: 0,
+      hours: REGION5_MIN_HOURS,
+      levelAtSec: { 1: 0, 15: h, 30: 5 * h, 45: 13 * h, 60: lv60, 75: lv75 },
+      endLevels: [75, 75, 75],
+      endClasses: [],
+      endGear: [],
+      promotedAtSec: [],
+      maps: [],
+      kills: 0,
+      deaths: 0,
+      wipes: 0,
+      inRange: {},
+      entryParty: {},
+      byMap: {},
+      regions: {
+        redsand: { entrySec: 5 * h, firstLegendarySec: 8 * h, firstCardSec: 7 * h },
+        fogharbor: { entrySec: 13 * h, firstLegendarySec: 16 * h, firstCardSec: 15 * h },
+        skylibrary: { entrySec: entry, firstLegendarySec: leg, firstCardSec: entry + 2 * h },
+      },
+      levelParty: {},
+      loot: {
+        byRarity: {},
+        items: 0,
+        cards: 0,
+        runes: 0,
+        materials: 0,
+        legendaries: [],
+        cardIds: {},
+        firstLegendarySec: h,
+        firstCardSec: h,
+      },
+      endPity: 0,
+    });
+    const rows = gdd14Rows({
+      progress: [run(27 * h, 47 * h, 27 * h, 30 * h), run(26 * h, 48 * h, 26 * h, 30 * h)],
+      wheatKillsPerHour: [800],
+      mochi: {},
+      entryDeaths: {},
+      codex: [
+        { seed: 0, killed: true, seconds: 70, deaths: 0, wiped: false },
+        { seed: 1, killed: true, seconds: 100, deaths: 1, wiped: false },
+        { seed: 2, killed: false, seconds: 180, deaths: 3, wiped: true },
+      ],
+    });
+    const by = Object.fromEntries(rows.map((r) => [r.metric, r]));
+    expect(by['Lv 60 -> 75']).toMatchObject({ median: 21, ok: true });
+    expect(by['skylibrary first legendary']).toMatchObject({ median: 3.5, ok: true });
+    expect(by['skylibrary first soul card']).toMatchObject({ median: 2, ok: true });
+    expect(by['nameless_codex Lv75 drops']).toMatchObject({ median: 100, ok: true });
+    // the region 4 rows are still there
+    expect(by['Lv 45 -> 60']).toBeDefined();
+    // region 4 length runs leave the region 5 rows out
+    const mid = gdd14Rows({
+      progress: [{ ...run(27 * h, 47 * h, 27 * h, 30 * h), hours: REGION4_MIN_HOURS }],
+      wheatKillsPerHour: [800],
+      mochi: {},
+      entryDeaths: {},
+    });
+    expect(mid.some((r) => r.metric === 'Lv 45 -> 60')).toBe(true);
+    expect(mid.some((r) => r.metric === 'Lv 60 -> 75')).toBe(false);
   });
 });

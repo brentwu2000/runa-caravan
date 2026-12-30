@@ -472,5 +472,120 @@
     "progressToBoss": 200,
     "unlockAfter": "fogharbor_2",
     "background": "bg_fogharbor_temple"
+  },
+  {
+    "id": "skylibrary_1",
+    "name": "漂浮書架迴廊",
+    "name_en": "Floating Stacks Gallery",
+    "regionId": "skylibrary",
+    "levelRange": [60, 65],
+    "density": 6,
+    "eliteRate": 0.12,
+    "elementBias": ["wind", "water", "dark"],
+    "spawns": [
+      {
+        "monsterId": "bookmark_moth",
+        "weight": 25
+      },
+      {
+        "monsterId": "origami_crane",
+        "weight": 25
+      },
+      {
+        "monsterId": "inkdrop_tadpole",
+        "weight": 25
+      },
+      {
+        "monsterId": "quill_hedgehog",
+        "weight": 20
+      },
+      {
+        "monsterId": "abacus_clerk",
+        "weight": 5
+      }
+    ],
+    "progressToBoss": 150,
+    "unlockAfter": "fogharbor_temple",
+    "background": "bg_skylibrary_1"
+  },
+  {
+    "id": "skylibrary_2",
+    "name": "墨水池",
+    "name_en": "Ink Pools",
+    "regionId": "skylibrary",
+    "levelRange": [65, 70],
+    "density": 6,
+    "eliteRate": 0.14,
+    "elementBias": ["earth", "dark", "fire", "poison"],
+    "spawns": [
+      {
+        "monsterId": "mooncake_paperweight",
+        "weight": 20
+      },
+      {
+        "monsterId": "rice_paper_ghost",
+        "weight": 20
+      },
+      {
+        "monsterId": "candlewick_imp",
+        "weight": 20
+      },
+      {
+        "monsterId": "seal_stamp_golem",
+        "weight": 20
+      },
+      {
+        "monsterId": "tea_stain_slime",
+        "weight": 15
+      },
+      {
+        "monsterId": "abacus_clerk",
+        "weight": 5
+      }
+    ],
+    "progressToBoss": 180,
+    "unlockAfter": "skylibrary_1",
+    "background": "bg_skylibrary_2"
+  },
+  {
+    "id": "skylibrary_vault",
+    "name": "禁書層",
+    "name_en": "Forbidden Stacks",
+    "regionId": "skylibrary",
+    "levelRange": [70, 75],
+    "density": 6,
+    "eliteRate": 0.16,
+    "elementBias": ["dark", "holy", "earth", "poison"],
+    "spawns": [
+      {
+        "monsterId": "brushtail_fox",
+        "weight": 25
+      },
+      {
+        "monsterId": "scroll_silkworm",
+        "weight": 25
+      },
+      {
+        "monsterId": "seal_stamp_golem",
+        "weight": 20
+      },
+      {
+        "monsterId": "tea_stain_slime",
+        "weight": 20
+      },
+      {
+        "monsterId": "incense_scribe",
+        "weight": 5
+      },
+      {
+        "monsterId": "abacus_clerk",
+        "weight": 5
+      }
+    ],
+    "bossId": "bookshelf_colossus",
+    "mvpId": "nameless_codex",
+    "progressToBoss": 200,
+    "unlockAfter": "skylibrary_2",
+    "background": "bg_skylibrary_vault"
   }
 ]
