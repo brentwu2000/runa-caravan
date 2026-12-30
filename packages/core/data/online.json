@@ -10,11 +10,19 @@
     "scriptWindowSec": 30,
     "scriptMaxKills": 120,
     "scriptSpawnLeadMs": 1500,
-    "scriptCueMinGapSec": 6
+    "scriptCueMinGapSec": 6,
+    "scriptHits": {
+      "maxPerKill": 3,
+      "max": 240,
+      "incomingChance": 0.5,
+      "frontCadenceMs": 450,
+      "backCadenceMs": 600
+    }
   },
   "mvp": {
     "challengeSec": 180,
     "scriptHpSampleSec": 1,
+    "scriptHitsPerSec": 2,
     "windowSec": 600,
     "checkIntervalSec": 10,
     "firstKillBonusRolls": 1,

@@ -23,6 +23,15 @@
   "threat": {
     "frontShare": 0.7
   },
+  "intercept": {
+    "base": 0.9,
+    "perThreat": 0.5,
+    "max": 0.95
+  },
+  "peel": {
+    "intervalSec": 3,
+    "chance": 0.15
+  },
   "damage": {
     "varianceMin": 0.95,
     "varianceMax": 1.05,

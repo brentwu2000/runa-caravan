@@ -70,6 +70,8 @@ export interface SimResult {
   endClasses: string[];
   totals: CombatTotals;
   perHour: { kills: number; xp: number; gold: number; deaths: number; wipes: number };
+  /** M23: deaths per hour of each member (party order). */
+  deathsByMember: number[];
   hourly: SimHour[];
   loot: DropSummary;
   /** Legendary pity counter at the end. */
@@ -199,6 +201,7 @@ export function runSim(data: GameData, opts: SimOptions, presets: GearPresets): 
       deaths: tot.deaths / h,
       wipes: tot.wipes / h,
     },
+    deathsByMember: combat.party.map((c) => c.deaths / h),
     hourly,
     loot: JSON.parse(JSON.stringify(loot)) as DropSummary,
     endPity: lootState.pity,

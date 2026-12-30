@@ -9,7 +9,7 @@ import type { GameData } from './data.js';
 import { rollKill, type Drop, type KillContext } from './loot.js';
 import { killContext, lootHooks } from './lootHooks.js';
 import type { Rng } from './rng.js';
-import { normalizeScript, type ScriptEvent } from './script.js';
+import { insertAtFreeTimes, normalizeScript, type ScriptEvent } from './script.js';
 
 export interface MvpChallengeInput {
   party: readonly Character[];
@@ -67,11 +67,12 @@ export function challengeMvp(data: GameData, input: MvpChallengeInput): MvpChall
           tMs,
           kind: 'drop',
           monsterId: m.recordId,
+          uid: m.uid,
           itemId: d.item.legendaryId ?? d.item.baseId,
           rarity: d.item.rarity,
         });
       } else if (d.kind === 'card') {
-        dropEvents.push({ tMs, kind: 'card', monsterId: m.recordId, itemId: d.id });
+        dropEvents.push({ tMs, kind: 'card', monsterId: m.recordId, itemId: d.id, uid: m.uid });
       }
     }
   });
@@ -97,7 +98,11 @@ export function challengeMvp(data: GameData, input: MvpChallengeInput): MvpChall
     gold: t.gold,
     drops,
     pity: state.pity,
-    script: normalizeScript([...fight.script, ...dropEvents]),
+    script: insertAtFreeTimes(
+      normalizeScript([...fight.script, ...dropEvents]),
+      fight.cues,
+      Math.round(fight.seconds * 1000),
+    ),
     bonusContext: killContext(fight.combat, fight.boss),
   };
 }

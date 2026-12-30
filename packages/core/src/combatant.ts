@@ -106,6 +106,16 @@ export class Combatant {
   /** Seconds until the next action (attack or skill); 0 = ready. */
   nextAction = 0;
   targetUid = -1;
+  /** M23 dive (monsters.json `dive`): seconds until the next dive roll. */
+  diveCd = 0;
+  /** uid of the back-row member being charged (-1 = not diving). */
+  diveUid = -1;
+  /** The charger reached its target (it attacks from there until peeled / target down). */
+  diveArrived = false;
+  /** Seconds the charger has stood on the back row since the last peel check. */
+  peelTimer = 0;
+  /** Party members: deaths in this combat. */
+  deaths = 0;
   /** skill id -> seconds left. */
   cooldowns = new Map<string, number>();
   /** Active skill ids in auto-cast order (party only). */

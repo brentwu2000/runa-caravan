@@ -64,6 +64,12 @@ export interface ProgressResult {
   maps: MapStint[];
   kills: number;
   deaths: number;
+  /** M23: deaths per party member (party order). */
+  deathsByMember: number[];
+  /** M23: dives started / stopped on the way / pulled back. */
+  dives: number;
+  intercepts: number;
+  peels: number;
   wipes: number;
   /**
    * map id -> deaths and minutes while the party's (lowest) level was inside that map's
@@ -322,6 +328,10 @@ export function runProgress(data: GameData, opts: ProgressOptions): ProgressResu
     maps,
     kills: tot.kills,
     deaths: tot.deaths,
+    deathsByMember: combat.party.map((c) => c.deaths),
+    dives: tot.dives,
+    intercepts: tot.intercepts,
+    peels: tot.peels,
     wipes: tot.wipes,
     inRange,
     entryParty,

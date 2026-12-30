@@ -216,7 +216,15 @@
     "palette": ["#c9a15b", "#6b4226", "#8b0000"],
     "artNote": "戴破草帽、拿乾草叉",
     "dropTableId": "tier_elite",
-    "cardId": "scarecrow_captain_card"
+    "cardId": "scarecrow_captain_card",
+    "dive": {
+      "chance": 0.15,
+      "cooldownSec": 12,
+      "target": "back_random",
+      "speedMul": 1.5,
+      "damageMul": 3.5,
+      "triggerRange": 4
+    }
   },
   {
     "id": "windmill_keeper",
@@ -379,7 +387,15 @@
     "palette": ["#e9ff70", "#b8e986", "#4f6d7a"],
     "artNote": "會發光，夜晚場景照明來源",
     "dropTableId": "tier_normal",
-    "cardId": "glow_moth_card"
+    "cardId": "glow_moth_card",
+    "dive": {
+      "chance": 0.2,
+      "cooldownSec": 10,
+      "target": "caster",
+      "speedMul": 1.6,
+      "damageMul": 3.5,
+      "triggerRange": 4
+    }
   },
   {
     "id": "bog_frog",
@@ -395,7 +411,15 @@
     "palette": ["#4c956c", "#2c6e49", "#fefee3"],
     "artNote": "背上長蓮葉",
     "dropTableId": "tier_normal",
-    "cardId": "bog_frog_card"
+    "cardId": "bog_frog_card",
+    "dive": {
+      "chance": 0.2,
+      "cooldownSec": 10,
+      "target": "back_random",
+      "speedMul": 1.6,
+      "damageMul": 3.5,
+      "triggerRange": 4
+    }
   },
   {
     "id": "vine_snapper",
@@ -748,7 +772,15 @@
     "palette": ["#e9c46a", "#a36a2c", "#fff1d0"],
     "artNote": "大耳朵沙漠狐，蒙著面巾、叼著小彎刀",
     "dropTableId": "redsand_normal",
-    "cardId": "fennec_bandit_card"
+    "cardId": "fennec_bandit_card",
+    "dive": {
+      "chance": 0.4,
+      "cooldownSec": 8,
+      "target": "lowest_hp",
+      "speedMul": 1.8,
+      "damageMul": 6,
+      "triggerRange": 7
+    }
   },
   {
     "id": "sunbask_lizard",
@@ -764,7 +796,15 @@
     "palette": ["#d1495b", "#8f2d3a", "#edae49"],
     "artNote": "在石頭上曬太陽的紅背蜥蜴，背脊像燒紅的鐵片",
     "dropTableId": "redsand_normal",
-    "cardId": "sunbask_lizard_card"
+    "cardId": "sunbask_lizard_card",
+    "dive": {
+      "chance": 0.35,
+      "cooldownSec": 8,
+      "target": "ranged",
+      "speedMul": 1.8,
+      "damageMul": 6,
+      "triggerRange": 7
+    }
   },
   {
     "id": "canvas_ray",
@@ -1133,7 +1173,15 @@
     "palette": ["#4f772d", "#31572c", "#ecf39e"],
     "artNote": "身體像一長條滑溜的海帶麵，游得飛快",
     "dropTableId": "fogharbor_normal",
-    "cardId": "kelp_noodle_eel_card"
+    "cardId": "kelp_noodle_eel_card",
+    "dive": {
+      "chance": 0.4,
+      "cooldownSec": 8,
+      "target": "ranged",
+      "speedMul": 1.8,
+      "damageMul": 5,
+      "triggerRange": 7
+    }
   },
   {
     "id": "paper_lantern_jelly",
@@ -1261,7 +1309,15 @@
     "palette": ["#c9ada7", "#4a4e69", "#f2e9e4"],
     "artNote": "曬魚架上飄下來的一條鹹魚乾，眼睛發著綠光",
     "dropTableId": "fogharbor_normal",
-    "cardId": "salted_fish_ghost_card"
+    "cardId": "salted_fish_ghost_card",
+    "dive": {
+      "chance": 0.4,
+      "cooldownSec": 8,
+      "target": "caster",
+      "speedMul": 1.6,
+      "damageMul": 5,
+      "triggerRange": 7
+    }
   },
   {
     "id": "powder_keg_imp",
@@ -1370,7 +1426,15 @@
     "palette": ["#3d5a80", "#293241", "#e0fbfc"],
     "artNote": "肩上掛著一捆捆漁網的老水手長，甩網纏住整排旅團",
     "dropTableId": "tier_elite",
-    "cardId": "ropeknot_bosun_card"
+    "cardId": "ropeknot_bosun_card",
+    "dive": {
+      "chance": 0.45,
+      "cooldownSec": 8,
+      "target": "lowest_hp",
+      "speedMul": 1.6,
+      "damageMul": 5,
+      "triggerRange": 7
+    }
   },
   {
     "id": "coral_shrine_keeper",
@@ -1552,7 +1616,15 @@
     "palette": ["#f1faee", "#a8dadc", "#e63946"],
     "artNote": "用一張舊書頁摺成的紙鶴，飛得又快又飄忽",
     "dropTableId": "skylibrary_normal",
-    "cardId": "origami_crane_card"
+    "cardId": "origami_crane_card",
+    "dive": {
+      "chance": 0.45,
+      "cooldownSec": 8,
+      "target": "caster",
+      "speedMul": 1.8,
+      "damageMul": 5,
+      "triggerRange": 7
+    }
   },
   {
     "id": "inkdrop_tadpole",
@@ -1611,7 +1683,15 @@
     "palette": ["#6f4e37", "#3b2a1d", "#f2e8cf"],
     "artNote": "背上插滿羽毛筆的刺蝟，被打時筆尖會戳回去",
     "dropTableId": "skylibrary_normal",
-    "cardId": "quill_hedgehog_card"
+    "cardId": "quill_hedgehog_card",
+    "dive": {
+      "chance": 0.4,
+      "cooldownSec": 8,
+      "target": "ranged",
+      "speedMul": 1.8,
+      "damageMul": 5,
+      "triggerRange": 7
+    }
   },
   {
     "id": "mooncake_paperweight",
@@ -1664,7 +1744,15 @@
     "palette": ["#f4f1de", "#8d99ae", "#2b2d42"],
     "artNote": "一張寫滿褪色字跡的宣紙，在墨水池上空飄來飄去",
     "dropTableId": "skylibrary_normal",
-    "cardId": "rice_paper_ghost_card"
+    "cardId": "rice_paper_ghost_card",
+    "dive": {
+      "chance": 0.45,
+      "cooldownSec": 8,
+      "target": "caster",
+      "speedMul": 1.6,
+      "damageMul": 5,
+      "triggerRange": 7
+    }
   },
   {
     "id": "candlewick_imp",
@@ -1846,7 +1934,15 @@
     "palette": ["#6b4226", "#3e2723", "#d7ccc8"],
     "artNote": "抱著大算盤的書庫帳房，劈哩啪啦一撥就把整排旅團記上帳",
     "dropTableId": "tier_elite",
-    "cardId": "abacus_clerk_card"
+    "cardId": "abacus_clerk_card",
+    "dive": {
+      "chance": 0.5,
+      "cooldownSec": 8,
+      "target": "lowest_hp",
+      "speedMul": 1.6,
+      "damageMul": 5,
+      "triggerRange": 7
+    }
   },
   {
     "id": "incense_scribe",

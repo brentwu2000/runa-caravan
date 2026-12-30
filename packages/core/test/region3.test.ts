@@ -11,6 +11,7 @@ import {
   mapGated,
   mvpMapId,
   pickBase,
+  PRESENTATION_KINDS,
   rollAffix,
   Rng,
   scheduledMvpMaps,
@@ -207,9 +208,12 @@ describe('MVP scheduling and sand_whale_saha', () => {
     const q = challengeMvp(plain, { party, mvpId: 'sand_whale_saha', seed: 11, pity: 0 });
     expect(q.damage).toBe(r.damage);
     expect(q.seconds).toBe(r.seconds);
-    // (times may differ by the 1 ms a colliding cue moves its neighbour: compare the rest)
+    // (times may differ by the 1 ms a colliding cue moves its neighbour: compare the rest;
+    // M23 hit cues take free ms, so where they land depends on the ability cues too)
     const rest = (s: typeof r.script): unknown[] =>
-      s.filter((e) => e.kind !== 'ability').map((e) => ({ ...e, tMs: 0 }));
+      s
+        .filter((e) => e.kind !== 'ability' && !PRESENTATION_KINDS.includes(e.kind))
+        .map((e) => ({ ...e, tMs: 0 }));
     expect(rest(q.script)).toEqual(rest(r.script));
     expect(q.script.some((e) => e.kind === 'ability')).toBe(false);
   });

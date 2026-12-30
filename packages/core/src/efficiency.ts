@@ -39,6 +39,12 @@ export interface Efficiency {
   bossKillSec?: number;
   /** The last stuck reason seen in the run, if any. */
   stuckReason?: StuckReason;
+  /**
+   * M23 display only (settle `charge` cues): monster id -> dives started per kill of it in
+   * the run, and the share of dives a front-row member stopped. Absent without dives.
+   */
+  divesPerKill?: Record<string, number>;
+  interceptRate?: number;
 }
 
 export interface EfficiencyOptions {
@@ -364,6 +370,15 @@ export function computeEfficiency(
     out.bossKillSec = Math.round(mean * 10) / 10;
   }
   if (combat.lastStuckReason !== '') out.stuckReason = combat.lastStuckReason;
+  if (t.dives > 0) {
+    const perKill: Record<string, number> = {};
+    for (const id of Object.keys(t.divesByMonster).sort()) {
+      const kills = t.killsByMonster[id] ?? 0;
+      if (kills > 0) perKill[id] = Math.min(1, (t.divesByMonster[id] ?? 0) / kills);
+    }
+    out.divesPerKill = perKill;
+    out.interceptRate = t.intercepts / t.dives;
+  }
   const map = data.maps.get(mapId);
   if (map?.bossId !== undefined && t.bossKillSeconds.length === 0 && out.canClear) {
     addBossCycle(data, party, map.bossId, map.progressToBoss, hash, mapId, out, t.kills / minutes);

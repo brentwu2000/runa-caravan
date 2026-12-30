@@ -9,7 +9,7 @@
 import type { Character } from './character.js';
 import { runBossFight } from './bossFight.js';
 import type { GameData } from './data.js';
-import { normalizeScript, type ScriptEvent } from './script.js';
+import { insertAtFreeTimes, normalizeScript, type ScriptEvent } from './script.js';
 
 /**
  * Pool hp = hpPerMemberLevel × members × guild level (× enhancedHpMult for the enhanced
@@ -81,6 +81,10 @@ export function guildBossAttempt(
     deaths: t.deaths,
     wiped: t.wipes > 0,
     remainingHp: remaining - dealt,
-    script: normalizeScript(fight.script.filter((e) => e.kind !== 'kill')),
+    script: insertAtFreeTimes(
+      normalizeScript(fight.script.filter((e) => e.kind !== 'kill')),
+      fight.cues,
+      Math.round(fight.seconds * 1000),
+    ),
   };
 }

@@ -1,0 +1,40 @@
+{
+  "war_001": {
+    "size": [
+      64,
+      64
+    ],
+    "pivot": [
+      32,
+      48
+    ],
+    "bounds": [
+      20,
+      16,
+      44,
+      48
+    ],
+    "colors": 13,
+    "pose": "idle_00",
+    "status": "draft"
+  },
+  "mag_001": {
+    "size": [
+      64,
+      64
+    ],
+    "pivot": [
+      32,
+      48
+    ],
+    "bounds": [
+      20,
+      16,
+      48,
+      48
+    ],
+    "colors": 13,
+    "pose": "idle_00",
+    "status": "draft"
+  }
+}

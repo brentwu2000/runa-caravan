@@ -278,6 +278,15 @@ export function checkReferences(
     }
     ref(dropTables, mo.dropTableId, 'drop table', `${id}.dropTableId`, who);
     summonRefs(mo.abilities, 'abilities', id, who);
+    // M23: chargers are melee regulars (a ranged one would never pass the front line)
+    if (mo.dive !== undefined) {
+      if (mo.tier === 'boss' || mo.tier === 'mvp') {
+        err(`${id}.dive`, `bosses and MVPs do not dive ${who}`);
+      }
+      if (mo.behavior !== 'aggressive') {
+        err(`${id}.dive`, `only aggressive (melee) monsters dive, not ${mo.behavior} ${who}`);
+      }
+    }
     mo.variantOf?.monsterIds.forEach((other, i) => {
       ref(monsters, other, 'monster', `${id}.variantOf.monsterIds[${i}]`, who);
     });

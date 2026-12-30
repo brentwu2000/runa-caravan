@@ -78,6 +78,9 @@ export const ScriptEventDto = z.strictObject({
     'cast',
     'summon',
     'ability',
+    'hit',
+    'charge',
+    'peel',
   ]),
   monsterId: z.string().optional(),
   /** Drops: legendary id or base id (display); cards: card id. */
@@ -99,6 +102,16 @@ export const ScriptEventDto = z.strictObject({
   count: z.number().int().optional(),
   /** ability: the monster trigger's display cue (MVP fights). */
   fx: z.enum(MONSTER_FX).optional(),
+  /** M23 monster instance in this script (settle: 1, 2, ...; MVP / guild boss: combat uid). */
+  uid: z.number().int().optional(),
+  /** hit: the monster attacks `member` (default: `member` attacks monster `uid`). */
+  incoming: z.boolean().optional(),
+  attack: z.enum(['melee', 'ranged', 'cast']).optional(),
+  /** hit (MVP / guild boss): crit or miss; absent = a normal hit. */
+  result: z.enum(['crit', 'miss']).optional(),
+  /** charge: arrival (or interception) time; intercepted = the front-row member who stopped it. */
+  endMs: z.number().int().optional(),
+  intercepted: z.number().int().optional(),
 });
 
 export const SettleResponse = z.strictObject({

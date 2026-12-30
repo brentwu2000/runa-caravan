@@ -19,7 +19,22 @@ export type ScriptEventKind =
   /** A party member set up a summon (combat.summons) for durationMs. */
   | 'summon'
   /** A monster trigger with a display `fx` fired (MVP / guild boss fights): burrow ... */
-  | 'ability';
+  | 'ability'
+  /**
+   * M23 display-only attack cue: `member` hits monster `uid` (or, with `incoming`, the
+   * monster hits the member) at tMs, as a melee / ranged / cast attack.
+   */
+  | 'hit'
+  /**
+   * M23: monster `uid` charges past the front line at back-row `member` from tMs, arriving
+   * (or stopped by front-row member `intercepted`) at endMs.
+   */
+  | 'charge'
+  /** M23: front-row `member` pulls the charger `uid` off the back row (it walks back). */
+  | 'peel';
+
+/** M23 attack cue style. */
+export type ScriptAttack = 'melee' | 'ranged' | 'cast';
 
 export interface ScriptEvent {
   tMs: number;
@@ -52,6 +67,61 @@ export interface ScriptEvent {
   durationMs?: number;
   /** ability: the trigger's display fx (monsters.json `fx`). */
   fx?: MonsterFx;
+  /**
+   * M23 monster instance id within the script: spawn / kill / drop / card / ability / bossHp
+   * / hit / charge / peel. Settle numbers the window's monsters 1, 2, ...; MVP / guild boss
+   * scripts use the combat uid (summoned adds first appear in a hit or kill).
+   */
+  uid?: number;
+  /** hit: the monster attacks `member` (default: `member` attacks the monster). */
+  incoming?: boolean;
+  /** hit: attack style. */
+  attack?: ScriptAttack;
+  /** hit (MVP / guild boss): a critical hit or a miss; absent = a normal hit. */
+  result?: 'crit' | 'miss';
+  /** charge: when the charger arrives or is stopped (ms from the script start). */
+  endMs?: number;
+  /** charge: the front-row member who stopped it on the way. */
+  intercepted?: number;
+}
+
+/** M23 kinds that only decorate a script (attack and charge cues). */
+export const PRESENTATION_KINDS: readonly ScriptEventKind[] = ['hit', 'charge', 'peel'];
+
+/**
+ * Adds display-only events to a normalized script without moving any of its events: each
+ * extra event takes the free integer ms nearest to its tMs (t, t+1, t−1, t+2, ...) within
+ * [0, maxMs]; one that finds no free ms nearby (within 50 ms) is dropped. `endMs` keeps
+ * its distance to tMs. `limits[i]`, when given, is a latest time for extra[i] (a hit
+ * must not land after its kill). The result is sorted and strictly increasing again.
+ */
+export function insertAtFreeTimes(
+  base: readonly ScriptEvent[],
+  extra: readonly ScriptEvent[],
+  maxMs = Infinity,
+  limits: readonly (number | undefined)[] = [],
+): ScriptEvent[] {
+  const used = new Set<number>(base.map((e) => e.tMs));
+  const added: ScriptEvent[] = [];
+  extra.forEach((e, i) => {
+    const hi = Math.min(maxMs, limits[i] ?? Infinity);
+    const t0 = Math.round(e.tMs);
+    let t = -1;
+    for (let d = 0; d <= 50 && t < 0; d++) {
+      for (const c of d === 0 ? [t0] : [t0 + d, t0 - d]) {
+        if (c >= 0 && c <= hi && !used.has(c)) {
+          t = c;
+          break;
+        }
+      }
+    }
+    if (t < 0) return;
+    used.add(t);
+    const ev: ScriptEvent = { ...e, tMs: t };
+    if (e.endMs !== undefined) ev.endMs = Math.max(t, Math.round(e.endMs + (t - e.tMs)));
+    added.push(ev);
+  });
+  return [...base, ...added].sort((a, b) => a.tMs - b.tMs);
 }
 
 /**

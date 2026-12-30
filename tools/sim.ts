@@ -121,7 +121,7 @@ if (arg('mvp') !== '') {
 if (arg('progress') === '1') {
   const pHours = process.argv.some((a) => a.startsWith('--hours=')) ? hours : 8;
   const t0 = performance.now();
-  const progress = [];
+  const progress: ReturnType<typeof runProgress>[] = [];
   for (let i = 0; i < seeds; i++) {
     progress.push(runProgress(data, { party, hours: pHours, seed: seed + i }));
   }
@@ -306,6 +306,9 @@ if (arg('progress') === '1') {
     );
     for (const l of gbLines) console.log(l);
   }
+  console.log(
+    `M23 deaths/h by member (median): ${party.map((id, i) => `${id} ${med(progress.map((r) => (r.deathsByMember[i] ?? 0) / r.hours)).toFixed(3)}`).join(', ')}; dives/h ${med(progress.map((r) => r.dives / r.hours)).toFixed(1)}, intercepted ${(med(progress.map((r) => (r.dives > 0 ? r.intercepts / r.dives : 0))) * 100).toFixed(0)}%, peels/h ${med(progress.map((r) => r.peels / r.hours)).toFixed(2)}, wipes ${progress.reduce((a, r) => a + r.wipes, 0)}`,
+  );
   console.log('GDD 14 (medians over seeds)');
   for (const r of rows) {
     console.log(
@@ -412,6 +415,10 @@ for (const r of runs) {
 }
 console.log(
   `${'median'.padEnd(8)}${pad(fix(median.kills, 0), 10)}${pad(fix(median.xp, 0), 11)}${pad(fix(median.gold, 0), 10)}${pad(fix(median.deaths, 2), 9)}${pad(fix(median.wipes, 2), 7)}`,
+);
+// M23: per-member deaths (back-row dives) and the dive counters
+console.log(
+  `deaths/h by member (median): ${party.map((id, i) => `${id} ${med(runs.map((r) => r.deathsByMember[i] ?? 0)).toFixed(2)}`).join(', ')}; dives/h ${med(runs.map((r) => r.totals.dives / hours)).toFixed(1)}, intercepted ${(med(runs.map((r) => (r.totals.dives > 0 ? r.totals.intercepts / r.totals.dives : 0))) * 100).toFixed(0)}%, peels/h ${med(runs.map((r) => r.totals.peels / hours)).toFixed(1)}`,
 );
 const RARITY_ORDER = data.loot.rarities.map((r) => r.id);
 for (const r of runs) {

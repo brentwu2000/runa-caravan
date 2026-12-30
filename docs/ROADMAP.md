@@ -322,3 +322,27 @@
 - [x] Lv 60 以下的 GDD 14 指標與 HEAD 完全相同（領先成員到 Lv 60 就換圖，Lv 45→60 13.45 → 13.42 h，見平衡報告）
 - [x] 截圖 `M22-*.png`（三張地圖、MVP 演出、圖鑑、魂卡冊頁、地圖頁含鎖），無破圖與文字超框；工作列閒置 CPU 新地圖不高於 wheatfield_1
 - [x] `pnpm check` 全通過（含 ip-check）
+
+## M23 戰鬥站位與衝鋒後排（規格 `docs/plans/combat-formation.md`）
+
+- [x] core：演出腳本加怪物 `uid`、`kill.member`，新增 `hit` / `charge` / `peel` 事件；結算用獨立 rng、Boss 戰讀戰鬥記錄（每秒 ≤ 2 位出手者），只放進空著的毫秒，既有事件時間與所有結果不變
+- [x] core：`monsters.json` 選填 `dive`（zod + `data.ts` 擋 Boss / MVP / 非 aggressive）、`combat.json` `intercept` / `peel`；衝鋒越過前排、攔截、引回、目標倒下回前線；combat 記錄 `dive` / `dive_end` / `intercept` / `peel`
+- [x] core：效率快取 `divesPerKill` / `interceptRate`；sim 每人死亡 / h 與衝鋒統計
+- [x] core 測試（`formation.test.ts`）：衝鋒、攔截率公式、無前排不能攔、引回、lowest_hp、無衝鋒者的地圖逐字不變、cue 開關不改結算 / MVP / 公會 Boss 結果、腳本大小上限
+- [x] server：`ScriptEventDto` 新增事件與欄位（結算 / MVP / 公會 Boss 回應）
+- [x] 衝鋒名單（區域 1–2 溫和）與平衡報告 `docs/balance/m23-dives.md`；GDD 5.1 / 11.3、DECISIONS 更新
+- [ ] client：`formation.gd`（錨點、hash 抖動、分離不穿模、接觸點）、`actor_motion.gd`（每個單位各自的軌跡與 12 Hz 步進）、`stage.gd` 換掉固定格；播 `hit` / `charge` / `peel`
+- [ ] Codex：前排 threat / 嘲諷、後排脫離衝鋒（規格 7.4）
+
+**驗收**
+- [x] GDD 14 原組合 20 種子全部達標；7 組 Lv 1→75 各段在目標內；MVP / Boss / 公會 Boss 結果與 HEAD 逐字相同
+- [x] 區域 5 首張魂卡 80 種子複核：4 組 1.03–2.56 h 全在區間（20 / 40 種子的偏低是雜訊）
+- [x] 第二輪：無前排隊伍區域 3–5 後排死亡 0.8–5.3 / h（藍裝固定跑），有前排死亡 ≤ 0.9 / h、經驗 ±2.4% 內
+- [ ] 無前排隊伍經驗 −10–25%：目前只 −0.2 ~ −1.7%，資料可調範圍做不到（需要死亡懲罰類規則），待決定
+- [x] 無前排、雙前排隊伍的死亡 / 小時與經驗 / 小時記錄（無前排不卡關、雙前排不高出基準 10%）
+- [x] 8 小時離線結算與逐 tick sim 差距 < 15%（有衝鋒者的 4 張地圖）
+- [x] 腳本大小：8 h 結算 < 32 KB、MVP < 64 KB；120 秒 MVP `hit` ≤ 500 筆
+- [ ] gdUnit：200 組佈局不重疊、決定性、近戰接觸間距 0–1 texel、命中影格 ≤ 84 ms、K = 2 idle tick 內停止
+- [ ] 效能 A/B：閒置與刷怪各 120 s 兩輪，CPU 差 ≤ 0.3 個百分點、閒置 < 2%
+- [ ] 截圖 `M23-formation-*.png`（規格第 9 節八張），無穿模、無文字超框
+- [ ] `pnpm check` 全通過（含 check:client）

@@ -138,6 +138,8 @@ export const REACTION_IDS = [
   'gale',
 ] as const;
 export const CLASS_MODS = ['hpMod', 'mpMod', 'baseAps'] as const;
+/** M23 monster dive target rules (monsters.json `dive.target`). */
+export const DIVE_TARGETS = ['lowest_hp', 'ranged', 'caster', 'back_random'] as const;
 /** Display cues a monster trigger may carry (`fx`, event script `ability`): M19 sand whale,
  * M21 abyssal angler, M22 nameless codex. */
 export const MONSTER_FX = [
@@ -550,8 +552,26 @@ export const Monster = z.strictObject({
   cardId: str,
   variantOf: z.strictObject({ monsterIds: z.array(z.string()), chance: unit }).optional(),
   shell: z.boolean().optional(),
+  dive: z
+    .strictObject({
+      /** Rolled when the monster stands at the front line and its cooldown is up. */
+      chance: unit,
+      /** Seconds between dive rolls (each roll restarts it, hit or miss). */
+      cooldownSec: z.number().positive(),
+      /** Which back-row member it charges (no match: any living back-row member). */
+      target: z.enum(DIVE_TARGETS),
+      /** Movement speed multiplier while charging and walking back. */
+      speedMul: z.number().positive(),
+      /** Damage multiplier of its basic attacks on the charged member once it arrives. */
+      damageMul: z.number().positive().default(1),
+      /** Rolls once within this distance of the front line (default: its attack range), so
+       *  it can charge before a ranged party shoots it down on the approach. */
+      triggerRange: nonNeg.optional(),
+    })
+    .optional(),
 });
 export type Monster = z.infer<typeof Monster>;
+export type DiveTarget = (typeof DIVE_TARGETS)[number];
 
 export const MapDef = z.strictObject({
   id: str,
@@ -752,6 +772,12 @@ export const CombatConfig = z.strictObject({
     restMpPctPerSec: num,
   }),
   threat: z.strictObject({ frontShare: num }),
+  /** M23: a charging monster (monsters.json `dive`) crossing a living front-row member is
+   *  stopped with p = clamp(base + perThreat × threat, 0, max). */
+  intercept: z.strictObject({ base: unit, perThreat: num, max: unit }),
+  /** M23: every intervalSec a charger stands on the back row, each living front-row member
+   *  pulls it back with chance × (1 + threat). */
+  peel: z.strictObject({ intervalSec: z.number().positive(), chance: unit }),
   damage: z.strictObject({
     varianceMin: num,
     varianceMax: num,
@@ -938,11 +964,31 @@ export const OnlineConfig = z.strictObject({
     scriptSpawnLeadMs: int.min(0),
     /** Script skill cues (`cast` / `summon`): at most one per skill per this many seconds. */
     scriptCueMinGapSec: z.number().positive().default(6),
+    /** M23 display-only attack cues (`hit`): at most maxPerKill per kill (incoming hits
+     *  included) and max per script; a kill gets a monster-to-party hit with incomingChance.
+     *  Drawn from a separate rng, so the settlement's rolls stay the same. */
+    scriptHits: z
+      .strictObject({
+        maxPerKill: int.min(1),
+        max: int.min(0),
+        incomingChance: unit,
+        frontCadenceMs: int.min(1),
+        backCadenceMs: int.min(1),
+      })
+      .default({
+        maxPerKill: 3,
+        max: 240,
+        incomingChance: 0.5,
+        frontCadenceMs: 450,
+        backCadenceMs: 600,
+      }),
   }),
   mvp: z.strictObject({
     challengeSec: z.number().positive(),
     /** Interval of the boss hp samples in the MVP event script. */
     scriptHpSampleSec: z.number().positive(),
+    /** M23: at most this many `hit` cues per second of fight in MVP / guild boss scripts. */
+    scriptHitsPerSec: int.min(0).default(2),
     /** Challenge window after a spawn (GDD 6.5: 10 minutes). Spawn interval: combat.mvp. */
     windowSec: z.number().positive(),
     /** How often the scheduler checks spawns and window ends (ARCHITECTURE 7). */

@@ -44,7 +44,13 @@ import { computeMonsterStats } from './monsterStats.js';
 import { fullBagVictim, pickupItem, salvageOre, sellGold, type FilterAction } from './pickup.js';
 import { Rng } from './rng.js';
 import { binomial, poisson } from './sampling.js';
-import { normalizeScript, type ScriptEvent } from './script.js';
+import { fnv1a32 } from './hash.js';
+import {
+  insertAtFreeTimes,
+  normalizeScript,
+  type ScriptAttack,
+  type ScriptEvent,
+} from './script.js';
 import { TIERS, type DropTable, type Effect, type FilterRule, type Monster } from './schemas.js';
 import { computeStats } from './stats.js';
 
@@ -491,6 +497,8 @@ export function settle(data: GameData, input: SettleInput): SettleResult {
     party,
     levelsGained,
     newIndex: new Map(kept.map((o, i) => [o, i])),
+    eff,
+    cueSeed: st.rngState >>> 0,
   });
 
   const grants: SettleResult['grants'] = { materials: {}, runes };
@@ -731,6 +739,9 @@ function buildScript(
     levelsGained: readonly number[];
     /** Kept outcome -> index in newItems. */
     newIndex: ReadonlyMap<ItemOutcome, number>;
+    eff: Efficiency | undefined;
+    /** Seed of the separate display rng (M23 cues): the input rngState. */
+    cueSeed: number;
   },
 ): ScriptEvent[] {
   const cfg = data.online.settle;
@@ -769,13 +780,15 @@ function buildScript(
     const grp = s.groups[gi];
     if (grp === undefined) continue;
     const t = Math.floor(slot * (j + 0.5 + 0.3 * (rng.float() - 0.5)));
-    events.push({ tMs: t - lead, kind: 'spawn', monsterId: grp.monsterId });
-    events.push({ tMs: t, kind: 'kill', monsterId: grp.monsterId });
+    const uid = j + 1;
+    events.push({ tMs: t - lead, kind: 'spawn', monsterId: grp.monsterId, uid });
+    events.push({ tMs: t, kind: 'kill', monsterId: grp.monsterId, uid });
     for (const o of outcomesAt.get(idx) ?? []) {
       const ev: ScriptEvent = {
         tMs: t + 1,
         kind: 'drop',
         monsterId: grp.monsterId,
+        uid,
         itemId: o.item.legendaryId ?? o.item.baseId,
         rarity: o.item.rarity,
         action: o.action,
@@ -785,7 +798,7 @@ function buildScript(
       events.push(ev);
     }
     for (const id of cardsAt.get(idx) ?? []) {
-      events.push({ tMs: t + 1, kind: 'card', monsterId: grp.monsterId, itemId: id });
+      events.push({ tMs: t + 1, kind: 'card', monsterId: grp.monsterId, itemId: id, uid });
     }
     last = t;
   }
@@ -803,5 +816,106 @@ function buildScript(
   });
   const out = normalizeScript(events);
   // never past the window (only possible when kills are packed tighter than 1 ms)
-  return out.filter((e) => e.tMs <= windowMs);
+  const base = out.filter((e) => e.tMs <= windowMs);
+  return settleCues(data, base, { party: s.party, eff: s.eff, seed: s.cueSeed, windowMs });
+}
+
+/**
+ * M23 display cues of a settle script, drawn from their own Rng (seeded by the input
+ * rngState), so the settlement's rolls and every existing event time stay the same: per
+ * scripted kill up to online.settle.scriptHits.maxPerKill attack cues (the killing blow
+ * first, earlier hits at the attacker's cadence, an incoming hit with incomingChance) and a
+ * `charge` with the map's dive rate (Efficiency.divesPerKill); the kill event names the
+ * member of the killing blow. Cues take free ms (insertAtFreeTimes).
+ */
+function settleCues(
+  data: GameData,
+  base: ScriptEvent[],
+  s: {
+    party: readonly Character[];
+    eff: Efficiency | undefined;
+    seed: number;
+    windowMs: number;
+  },
+): ScriptEvent[] {
+  const hc = data.online.settle.scriptHits;
+  const kills = base.filter((e) => e.kind === 'kill' && e.uid !== undefined);
+  if (kills.length === 0 || s.party.length === 0) return base;
+  const perKill = Math.min(hc.maxPerKill, Math.floor(hc.max / kills.length));
+  if (perKill <= 0) return base;
+  const rng = new Rng(fnv1a32(`script-cues:${s.seed}`));
+  const members = s.party.map((ch) => {
+    const cls = data.classes.get(ch.classId);
+    const row = cls?.row ?? 'front';
+    const attack: ScriptAttack =
+      row === 'front' ? 'melee' : cls?.damageType === 'magic' ? 'cast' : 'ranged';
+    return { row, attack };
+  });
+  const front = members.flatMap((m, i) => (m.row === 'front' ? [i] : []));
+  const back = members.flatMap((m, i) => (m.row === 'front' ? [] : [i]));
+  const share = data.combat.threat.frontShare;
+  const threatPick = (): number => {
+    if (front.length > 0 && (back.length === 0 || rng.chance(share))) return rng.pick(front) ?? 0;
+    return rng.pick(back) ?? 0;
+  };
+  const spawnAt = new Map<number, number>();
+  for (const e of base) if (e.kind === 'spawn' && e.uid !== undefined) spawnAt.set(e.uid, e.tMs);
+  const extra: ScriptEvent[] = [];
+  /** Latest time per extra event (hits stay before their kill). */
+  const limits: (number | undefined)[] = [];
+  const killer = new Map<number, number>();
+  for (const k of kills) {
+    const uid = k.uid ?? 0;
+    const t1 = k.tMs;
+    const t0 = spawnAt.get(uid) ?? t1 - 1000;
+    const span = t1 - t0;
+    if (span < 4) continue;
+    const rec = data.monsters.get(k.monsterId ?? '');
+    const earliest = t0 + Math.floor(span * 0.4);
+    let budget = perKill;
+    let hitTarget: number | undefined;
+    let incomingFrom = earliest;
+    const dp = s.eff?.divesPerKill?.[k.monsterId ?? ''] ?? 0;
+    if (rec?.dive !== undefined && dp > 0 && back.length > 0 && rng.chance(dp)) {
+      const want = rec.dive.target === 'ranged' ? 'ranged' : 'cast';
+      const pool =
+        rec.dive.target === 'ranged' || rec.dive.target === 'caster'
+          ? back.filter((i) => members[i]?.attack === want)
+          : [];
+      const target = rng.pick(pool.length > 0 ? pool : back) ?? 0;
+      const tMs = t0 + Math.floor(span * 0.3);
+      const endMs = tMs + Math.floor(span * 0.25);
+      const ev: ScriptEvent = { tMs, kind: 'charge', uid, member: target, endMs };
+      if (front.length > 0 && rng.chance(s.eff?.interceptRate ?? 0)) {
+        ev.intercepted = rng.pick(front) ?? 0;
+      }
+      extra.push(ev);
+      hitTarget = ev.intercepted ?? target;
+      incomingFrom = endMs;
+    }
+    if (budget > 1 && rng.chance(hc.incomingChance)) {
+      const member = hitTarget ?? threatPick();
+      const tMs = incomingFrom + rng.int(0, Math.max(0, t1 - 2 - incomingFrom));
+      const attack: ScriptAttack = rec?.behavior === 'ranged' ? 'ranged' : 'melee';
+      extra.push({ tMs, kind: 'hit', uid, member, incoming: true, attack });
+      limits[extra.length - 1] = t1 - 1;
+      budget -= 1;
+    }
+    const n = 1 + rng.int(0, budget - 1);
+    let t = t1 - 1;
+    for (let i = 0; i < n && (i === 0 || t >= earliest); i++) {
+      const member = rng.int(0, s.party.length - 1);
+      const m = members[member];
+      if (m === undefined) break;
+      extra.push({ tMs: t, kind: 'hit', uid, member, attack: m.attack });
+      limits[extra.length - 1] = t1 - 1;
+      if (i === 0) killer.set(uid, member);
+      t -= m.row === 'front' ? hc.frontCadenceMs : hc.backCadenceMs;
+    }
+  }
+  const named = base.map((e) => {
+    const m = e.kind === 'kill' && e.uid !== undefined ? killer.get(e.uid) : undefined;
+    return m === undefined ? e : { ...e, member: m };
+  });
+  return insertAtFreeTimes(named, extra, s.windowMs, limits);
 }

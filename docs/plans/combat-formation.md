@@ -1,6 +1,6 @@
 # 戰鬥站位與接戰演出（combat-formation）
 
-狀態：設計稿（2026-12-30），尚未實作。來源：使用者要求
+狀態：設計稿（2026-12-30）。core / server 部分（第 6、7 節）已在 M23 實作，實際格式與數值見 GDD 11.3、`docs/balance/m23-dives.md`；客戶端（第 1–5、8、9 節）未做。來源：使用者要求
 「怪物跟人物不應該排隊很僵硬，模型間要不穿模地並排進攻，攻擊判定等等」、
 「也會有衝鋒到後排的狀況，突顯前排吸怪的重要性」、
 「每個怪物獨立的運動軌跡，人物也是一樣」。
@@ -129,6 +129,10 @@ settle 腳本沒有 `hitMs` 時的推導方式：`kill.tMs` 就是最後一擊�
 | `kind: 'hit'` + `src` / `dst` / `ranged?` | 新事件（只有 boss / MVP 戰） | `Combat` 已經記錄的 hit / crit / miss / struck，抽樣到最多每秒 4 筆 |
 | `kind: 'charge'` + `uid`, `member`, `endMs` | 新事件（第 7 節） | core 的衝鋒 |
 
+> M23 實作與上表的差異：`hit` 用 `member` + `uid` + `incoming?` + `attack`（melee / ranged / cast）+ `result?`（crit / miss），
+> settle 也有（獨立 rng，每殺最多 3 筆）；Boss 戰每秒最多 2 位出手者（每秒 4 筆會讓 180 秒的 MVP 超過 500 筆）；
+> 另有 `peel`（前排 `member` 把 `uid` 引回）；`kill.member` 由 core 決定（settle 用獨立 rng，Boss 戰用 `kill.src`）。
+
 - **settle 的 `member`**：不能抽 main rng。做法是用 `new Rng(hashSeed(seed, 'script-member'))` 開一條獨立的 rng，
   依 class row 加權挑選，或直接讓客戶端用 hash 決定（第一版建議由客戶端決定，core 不改）。
 - 測試（core / vitest）：
@@ -193,6 +197,9 @@ settle 腳本沒有 `hitMs` 時的推導方式：`kill.tMs` 就是最後一擊�
 ### 7.4 要交給職業團隊（Codex）的項目，不在本稿設計
 
 - 是否讓特定前排職業或技能提高 `threat`，或加上「攔截率加成」詞條（目前只用現有的 `threat` 屬性）。
+  M23 實測：沒有職業或技能提供 `threat`（只有傳說 scarecrow_hat 與稻草人隊長魂卡），攔截幾乎都只用基礎 0.35。
+- M23 實測：同級怪物的傷害打不死後排，無前排隊伍（arcanist + ranger + cleric）死亡仍是 0、擊殺不變；
+  前排的價值目前只在演出上看得到。要不要讓坦克職業在數值上更必要（例如 threat、嘲諷、或後排職業的生存力），請一併評估。
 - 坦克 / 守護類的進階職業可能需要一個主動的嘲諷類技能來配合 peel，請評估。
 - 後排有位移技能的職業（例如刺殺類）是否要能自己脫離衝鋒者。
 

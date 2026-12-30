@@ -30,6 +30,7 @@ import {
   REACTION_IDS,
   type Action,
   type CombatConfig,
+  type DiveTarget,
   type MapDef,
   type Monster,
   type Skill,
@@ -62,7 +63,15 @@ export type CombatEventType =
   | 'loot_roll'
   | 'summon'
   /** A trigger with a display `fx` fired (src, id, fx, durationSec). */
-  | 'ability';
+  | 'ability'
+  /** M23: monster src starts charging back-row member dst. */
+  | 'dive'
+  /** M23: the charge of src ended (dst = its target; reason arrive | intercept | target_down). */
+  | 'dive_end'
+  /** M23: front-row member src stopped the charging monster dst. */
+  | 'intercept'
+  /** M23: front-row member src pulled monster dst off the back row. */
+  | 'peel';
 export type EventValue = string | number | boolean;
 export interface CombatEvent {
   readonly type: CombatEventType;
@@ -99,6 +108,12 @@ export interface CombatTotals {
   damageTaken: number;
   levelUps: number;
   summonKills: number;
+  /** M23: dives started, and how many front-row members stopped / pulled back. */
+  dives: number;
+  intercepts: number;
+  peels: number;
+  /** monster id -> dives started. */
+  divesByMonster: Record<string, number>;
 }
 
 export interface CombatHooks {
@@ -186,6 +201,10 @@ export function emptyTotals(): CombatTotals {
     damageTaken: 0,
     levelUps: 0,
     summonKills: 0,
+    dives: 0,
+    intercepts: 0,
+    peels: 0,
+    divesByMonster: {},
   };
 }
 
@@ -655,12 +674,120 @@ export class Combat {
     const speed = this.cfg.field.monsterSpeed;
     const slow = this.statusNum('freeze', 'slowPct');
     for (const m of this.monsters) {
+      const dive = m.record?.dive;
+      if (dive !== undefined && m.alive) m.diveCd = Math.max(0, m.diveCd - this.dt);
       if (!m.alive || m.disabledFor > 0) continue;
-      if (this.monsterTarget(m) === null) continue;
-      const stop = this.frontX + this.range(m);
-      if (m.x <= stop) continue;
+      if (m.diveUid >= 0) this.checkDiveTarget(m);
+      const target = this.monsterTarget(m);
+      if (target === null) continue;
       const v = speed * (m.hasStatus('freeze') ? 1 - slow : 1);
-      m.x = Math.max(stop, m.x - v * this.dt);
+      if (m.diveUid >= 0) {
+        this.moveDiver(m, target, v * (dive?.speedMul ?? 1));
+        continue;
+      }
+      // M23: a charger that was pulled back / lost its target walks back to the front line
+      if (m.x < this.frontX - EPS) {
+        m.x = Math.min(this.frontX, m.x + v * (dive?.speedMul ?? 1) * this.dt);
+        continue;
+      }
+      const stop = this.frontX + this.range(m);
+      if (m.x > stop) m.x = Math.max(stop, m.x - v * this.dt);
+      const trigger = this.frontX + Math.max(this.range(m), dive?.triggerRange ?? 0);
+      if (dive !== undefined && m.x <= trigger + EPS) this.tryDive(m, dive);
+    }
+  }
+
+  /**
+   * M23: a monster with `dive` standing at the front line rolls `chance` once per
+   * `cooldownSec`; on a hit it charges a back-row member picked by `dive.target`. No
+   * back-row member alive: no roll.
+   */
+  private tryDive(m: Combatant, dive: NonNullable<Monster['dive']>): void {
+    if (m.diveCd > 0) return;
+    m.diveCd = dive.cooldownSec;
+    const back = this.party.filter((c) => c.alive && c.row !== 'front');
+    if (back.length === 0 || !this.rng.chance(dive.chance)) return;
+    const target = this.diveTarget(dive.target, back);
+    if (target === null) return;
+    m.diveUid = target.uid;
+    m.targetUid = target.uid;
+    m.diveArrived = false;
+    m.peelTimer = 0;
+    this.totals.dives += 1;
+    inc(this.totals.divesByMonster, m.recordId);
+    this.emit('dive', { src: m.uid, dst: target.uid });
+  }
+
+  /** lowest_hp: lowest hp fraction; ranged / caster: physical / magic back row (else any). */
+  private diveTarget(rule: DiveTarget, back: Combatant[]): Combatant | null {
+    if (rule === 'lowest_hp') {
+      let best: Combatant | null = null;
+      for (const c of back) if (best === null || c.hpFrac() < best.hpFrac() - EPS) best = c;
+      return best;
+    }
+    let pool = back;
+    if (rule === 'ranged' || rule === 'caster') {
+      const want = rule === 'caster' ? 'magic' : 'physical';
+      const match = back.filter((c) => c.damageType === want);
+      if (match.length > 0) pool = match;
+    }
+    if (rule === 'back_random') return this.rng.pick(pool) ?? null;
+    return pool[0] ?? null;
+  }
+
+  /** Ends a charge whose target died (it re-targets by threat and walks back). */
+  private checkDiveTarget(m: Combatant): void {
+    const t = this.unit(m.diveUid);
+    if (t !== null && t.alive) return;
+    if (!m.diveArrived)
+      this.emit('dive_end', { src: m.uid, dst: m.diveUid, reason: 'target_down' });
+    m.diveUid = -1;
+    m.diveArrived = false;
+    m.targetUid = -1;
+  }
+
+  /**
+   * M23: moves a charger toward its target's spot. Every living front-row member it passes
+   * may stop it (combat.intercept); once there it attacks, and every peel.intervalSec each
+   * living front-row member may pull it back (combat.peel).
+   */
+  private moveDiver(m: Combatant, target: Combatant, v: number): void {
+    const front = this.party.filter((c) => c.alive && c.row === 'front' && c !== target);
+    if (m.diveArrived) {
+      m.peelTimer += this.dt;
+      const pc = this.cfg.peel;
+      if (m.peelTimer + EPS < pc.intervalSec) return;
+      m.peelTimer = 0;
+      for (const f of front) {
+        if (!this.rng.chance(Math.min(1, pc.chance * Math.max(0, 1 + f.stat('threat'))))) continue;
+        this.totals.peels += 1;
+        this.emit('peel', { src: f.uid, dst: m.uid });
+        m.diveUid = -1;
+        m.diveArrived = false;
+        m.targetUid = f.uid;
+        return;
+      }
+      return;
+    }
+    const stop = target.x + this.range(m);
+    const prev = m.x;
+    m.x = prev > stop ? Math.max(stop, prev - v * this.dt) : Math.min(stop, prev + v * this.dt);
+    const ic = this.cfg.intercept;
+    for (const f of front) {
+      if (!(prev >= f.x - EPS && m.x < f.x - EPS)) continue;
+      const p = Math.min(ic.max, Math.max(0, ic.base + ic.perThreat * f.stat('threat')));
+      if (!this.rng.chance(p)) continue;
+      this.totals.intercepts += 1;
+      this.emit('intercept', { src: f.uid, dst: m.uid });
+      this.emit('dive_end', { src: m.uid, dst: f.uid, reason: 'intercept' });
+      // stopped where it was: it steps back to the front line before attacking
+      m.diveUid = -1;
+      m.targetUid = f.uid;
+      return;
+    }
+    if (Math.abs(m.x - stop) <= EPS) {
+      m.diveArrived = true;
+      this.emit('dive_end', { src: m.uid, dst: target.uid, reason: 'arrive' });
     }
   }
 
@@ -713,9 +840,9 @@ export class Combat {
   }
 
   /**
-   * Where c measures its reach from. Monsters never pass the party's front line, so party
-   * melee reaches from the front line and monsters measure to it; ranged party members
-   * shoot from their own spot.
+   * Where c measures its reach from. Monsters stay at the party's front line (M23 chargers
+   * excepted: they stand at their target), so party melee reaches from the front line and
+   * monsters measure to it; ranged party members shoot from their own spot.
    */
   private origin(c: Combatant): number {
     return c.side === 'party' && c.ranged ? c.x : this.frontX;
@@ -748,7 +875,11 @@ export class Combat {
     let target: Combatant | null;
     if (c.side === 'monster') {
       target = this.monsterTarget(c);
-      if (target === null || c.x - this.frontX > this.range(c) + EPS) return;
+      if (target === null) return;
+      if (c.diveUid >= 0) {
+        // M23: a charger attacks only once it stands at its target
+        if (!c.diveArrived) return;
+      } else if (c.x - this.frontX > this.range(c) + EPS || c.x < this.frontX - EPS) return;
     } else {
       target = this.nearestEnemy(c, this.range(c));
       if (target === null) return;
@@ -760,7 +891,10 @@ export class Combat {
         }
       }
     }
-    this.deal(c, target, { mult: 1, basic: true });
+    // M23: an arrived charger hits its back-row target with dive.damageMul
+    const diveMul =
+      c.diveArrived && c.diveUid === target.uid ? (c.record?.dive?.damageMul ?? 1) : 1;
+    this.deal(c, target, { mult: diveMul, basic: true });
     c.nextAction = 1 / Math.max(0.1, c.stat('aps'));
   }
 
@@ -935,7 +1069,7 @@ export class Combat {
     const depth = opts.depth ?? 0;
     if (dtype === 'physical') {
       if (!this.rng.chance(hitChance(cfg, src.stat('hit'), dst.stat('flee')))) {
-        this.emit('miss', { src: src.uid, dst: dst.uid });
+        this.emit('miss', { src: src.uid, dst: dst.uid, attack: attackStyle(src, dtype) });
         return 0;
       }
     }
@@ -970,6 +1104,7 @@ export class Combat {
       amount: dealt,
       element,
       skill: opts.skill ?? '',
+      attack: attackStyle(src, dtype),
     });
     if (depth === 0) {
       const ctx: TriggerCtx = {
@@ -1086,6 +1221,7 @@ export class Combat {
     if (dst.side === 'party' && dst.isSummon) return;
     if (dst.side === 'party') {
       this.totals.deaths += 1;
+      dst.deaths += 1;
       dst.reviveAt = this.time + this.cfg.death.reviveSec;
       dst.burstDeath = this.time - dst.lastFullHpTime <= this.cfg.death.burstWindowSec + 1e-9;
       return;
@@ -1600,6 +1736,12 @@ export class Combat {
       this.refreshMember(c, true);
     }
   }
+}
+
+/** M23 display style of an attack: magic = cast, else the attacker's ranged flag. */
+function attackStyle(src: Combatant, dtype: string): 'melee' | 'ranged' | 'cast' {
+  if (dtype === 'magic') return 'cast';
+  return src.ranged ? 'ranged' : 'melee';
 }
 
 function isHealSkill(sk: Skill): boolean {

@@ -329,6 +329,9 @@ type Skill = {
 - 場地是一條水平線（工作列），座標 0–40 格。小隊固定在左側 x=4–8，怪物從右側生成並往左走。
 - 小隊 3 人（轉生 1 次後開第 4 格）。前排承受 70% 的怪物仇恨，後排平分剩下 30%。
 - 一波怪 = 3–6 隻一般怪；每 10 波有 1 波精英；地圖進度條滿 → 區域 Boss。
+- **衝鋒後排（M23）**：`monsters.json` 帶 `dive` 的怪物（只給 aggressive 的一般 / 精英怪，Boss、MVP 與 MVP 召喚物不給）走到前排時，每 `cooldownSec` 秒擲一次 `chance`；成功就越過前排，衝向依 `target`（`lowest_hp` 血量比例最低、`ranged` 物理後排、`caster` 法術後排、`back_random` 隨機後排）挑出的後排隊員，移動速度 × `speedMul`，抵達後打那位隊員（普攻 × `damageMul`）；`triggerRange` 讓它在離前線這麼近時就擲衝鋒。
+  路上每越過一位活著的前排隊員，那位前排有 `clamp(intercept.base + perThreat × threat, 0, max)` 的機率把它攔下（`combat.json`，目前 0.9 / 0.5 / 0.95），衝鋒者改打這位前排並退回前線；
+  站在後排時每 `peel.intervalSec`（3 秒）每位前排有 `peel.chance × (1 + threat)`（0.15）的機率把它引回。目標倒下時衝鋒結束、走回前線。沒有前排的隊伍不能攔截。
 
 ### 5.2 傷害公式
 
@@ -823,14 +826,22 @@ type SettleResponse = {
   summary: { dtSec: number; kills: number; xp: number; gold: number; levelUps: number;
              drops: ItemSummary[]; cards: string[]; offline: boolean };
   script: { tMs: number; kind: 'spawn' | 'kill' | 'drop' | 'card' | 'reaction' | 'levelUp'
-                              | 'cast' | 'summon';
+                              | 'cast' | 'summon' | 'hit' | 'charge' | 'peel';
             monsterId?: string; itemId?: string; rarity?: Rarity; reaction?: string;
-            member?: number; skillId?: string; summonId?: string; durationMs?: number }[];
+            member?: number; skillId?: string; summonId?: string; durationMs?: number;
+            uid?: number; incoming?: boolean; attack?: 'melee' | 'ranged' | 'cast';
+            result?: 'crit' | 'miss'; endMs?: number; intercepted?: number }[];
   state: PlayerStateDelta;
 };
 ```
 
 `cast` / `summon`（M18）是技能演出：自動施放列上有 `fx`（治療 / 毒 / 詛咒 / 束縛）的技能出 `cast`，召喚砲台的技能出 `summon`（附持續時間），每 max(冷卻, `online.settle.scriptCueMinGapSec`) 秒一次，不擲骰、不影響結算。
+**接戰演出（M23）**：所有怪物事件（spawn / kill / drop / card / ability / bossHp）帶 `uid`（結算是視窗內第 j 隻怪的序號 1、2…；MVP / 公會 Boss 是戰鬥 uid），`kill` 帶最後一擊的 `member`。另有三種只供演出的事件：
+`hit`（`member` 打 `uid`，`incoming: true` 是 `uid` 打 `member`；`attack` = `melee` / `ranged` / `cast`；Boss 戰另有 `result` = `crit` / `miss`）、
+`charge`（`uid` 從 tMs 衝向後排 `member`，`endMs` 抵達或被攔，`intercepted` = 攔下它的前排）與 `peel`（前排 `member` 把 `uid` 引回）。Boss 戰的這三種事件另帶 `monsterId`（召喚出的小怪沒有 spawn 事件，靠它決定畫什麼）；途中被打死的衝鋒者 `endMs` = 死亡時間；結算的 `hit` 一定早於該怪的 `kill`。
+結算的 `hit` / `charge` 用另一條以輸入 rngState 雜湊為種子的 rng 產生（每殺最多 `scriptHits.maxPerKill` 筆、整份最多 `max` 筆；衝鋒率取效率快取的 `divesPerKill`），Boss 戰的 `hit` 取自戰鬥記錄、每秒最多 `online.mvp.scriptHitsPerSec` 位出手者；
+這些事件只放進原本空著的毫秒，既有事件的時間與所有結算結果都不變。
+
 MVP / 公會 Boss 戰的腳本另有 `ability`（M19）：怪物觸發效果帶顯示用 `fx`（`burrow` 潛沙、`sand_wave` 沙浪、`quake` 震地）時，觸發的那一刻出一筆，附 `monsterId`、`fx` 與 `durationMs`（動作的 durationSec，瞬間為 0）；只供演出，拿掉 `fx` 戰鬥結果不變。
 客戶端依腳本時間點生成怪物、播攻擊與死亡動畫、噴掉寶光柱；傷害數字與普通攻擊是演出用，只要讓怪物在腳本時間點死亡即可。腳本播完前若收到下一份，接續播放，不中斷。
 
