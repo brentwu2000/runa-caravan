@@ -50,6 +50,9 @@ const SUMMON_DX: int = 18
 const FX_COLORS: Dictionary = {
 	"heal": Color("8ff0a0"), "poison": Color("b8ee7a"), "curse": Color("d8a8ff"), "bind": Color("c8d0e0"),
 }
+## Reaction name colours other than the default sky blue: the conduct spark is yellow, so it
+## stays readable over a blue figure (the abyssal angler).
+const REACTION_COLORS: Dictionary = {"conduct": Color("ffe866")}
 ## Monster ability cues (event "ability", the trigger's display fx): [label, color].
 const ABILITY_CUES: Dictionary = {
 	"burrow": ["潛沙", Color("f0cf6a")],
@@ -59,13 +62,10 @@ const ABILITY_CUES: Dictionary = {
 	"abyss_tide": ["深海潮湧", Color("8ec6e0")],
 	"lights_out": ["熄燈", Color("ece4ff")],
 }
-## The lights-out cue: idle ticks the strip stays dark (about 2 s), and the paper lantern
-## jellies that glow in it (display only: the ability event carries no count; they leave on
-## their kill events or after STALE_MS like any spawned monster).
+## The lights-out cue: idle ticks the strip stays dark (about 2 s). The monsters it brings
+## (the event's summonId / count / durationMs, the server's numbers) glow above the dark.
 const BLACKOUT_TICKS: int = 6
 const BLACKOUT_COLOR: Color = Color(0.02, 0.03, 0.08, 0.6)
-const LIGHTS_OUT_SUMMON: String = "paper_lantern_jelly"
-const LIGHTS_OUT_COUNT: int = 3
 
 var art: ArtLibrary
 var data: ClientData
@@ -78,7 +78,8 @@ var px: float = 2.0
 var _party: Array[AnimatedSprite2D] = []
 ## Class ids last given to set_party (a promotion is detected against them).
 var _party_ids: Array[String] = []
-## Alive monsters: {"id", "node", "slot", "span", "born"} (slots slot .. slot + span - 1).
+## Alive monsters: {"id", "node", "slot", "span", "born"} (slots slot .. slot + span - 1),
+## plus "life" (ms) for a cue's summons that stay longer than STALE_MS.
 var _monsters: Array[Dictionary] = []
 ## Party summons on the field: {"id", "node", "member", "until", "serial"} (until: local ms).
 var _summons: Array[Dictionary] = []
@@ -217,7 +218,7 @@ func _process(_delta: float) -> void:
 		play_event(ev)
 	for i: int in range(_monsters.size() - 1, -1, -1):
 		var mon: Dictionary = _monsters[i]
-		if now - Js.i(mon, "born") > STALE_MS and not (Js.s(mon, "id") == _mvp_id and now < _exclusive_until):
+		if now - Js.i(mon, "born") > Js.i(mon, "life", STALE_MS) and not (Js.s(mon, "id") == _mvp_id and now < _exclusive_until):
 			_despawn(i, false)
 
 
@@ -249,7 +250,8 @@ func play_event(ev: Dictionary) -> void:
 			_card(Js.s(ev, "monsterId"))
 		"reaction":
 			var rid: String = Js.s(ev, "reaction")
-			_float_text(_focus_pos() + Vector2(0, -28 * px), str(REACTION_NAMES.get(rid, rid)), Color("7fe0ff"), 11)
+			var rcolor: Color = REACTION_COLORS.get(rid, Color("7fe0ff"))
+			_float_text(_focus_pos() + Vector2(0, -28 * px), str(REACTION_NAMES.get(rid, rid)), rcolor, 11)
 			if rid == "conduct":
 				_on_tick.append(_conduct_arcs)
 		"levelUp":
@@ -271,7 +273,7 @@ func play_event(ev: Dictionary) -> void:
 		"summon":
 			_on_tick.append(_summon.bind(Js.i(ev, "member"), Js.s(ev, "summonId"), Js.i(ev, "durationMs")))
 		"ability":
-			_on_tick.append(_ability_cue.bind(Js.s(ev, "monsterId", _mvp_id), Js.s(ev, "fx"), Js.i(ev, "durationMs")))
+			_on_tick.append(_ability_cue.bind(Js.s(ev, "monsterId", _mvp_id), Js.s(ev, "fx"), Js.i(ev, "durationMs"), Js.s(ev, "summonId"), Js.i(ev, "count")))
 		"mvpEnd":
 			_hide_boss_bar()
 			_mvp_id = ""
@@ -630,7 +632,7 @@ func _step_tick_fx() -> void:
 ## stars over every member, "lure" flares the lantern and shocks the party for durationMs,
 ## "abyss_tide" sends sea crests over the party, "lights_out" darkens the strip and brings
 ## the paper lantern jellies. Unknown fx or a monster not on the field show nothing.
-func _ability_cue(monster_id: String, fx: String, duration_ms: int) -> void:
+func _ability_cue(monster_id: String, fx: String, duration_ms: int, summon_id: String = "", count: int = 0) -> void:
 	var idx: int = _find(monster_id)
 	if idx < 0 or not ABILITY_CUES.has(fx):
 		return
@@ -644,7 +646,7 @@ func _ability_cue(monster_id: String, fx: String, duration_ms: int) -> void:
 	var color: Color = cue[1]
 	if fx == "lights_out":
 		# the dark first, so the cue's name and the jellies stay bright above it
-		_lights_out()
+		_lights_out(summon_id, count, duration_ms)
 	# the angler's tide can land on the same tick as its lure: its name goes one line lower
 	var row: float = 14.0 if fx == "abyss_tide" else 0.0
 	_tick_label(Vector2(node.position.x - half_w - 24, node.position.y - h * 0.45 + row), str(cue[0]), color)
@@ -690,10 +692,12 @@ func _conduct_arcs() -> void:
 		_mark("icon/fx_arc", (pts[i - 1] + pts[i]) * 0.5, 0.0, TICK_FX_TICKS, 0.9)
 
 
-## The lights go out: the strip darkens for BLACKOUT_TICKS idle ticks and paper lantern
-## jellies appear in free monster slots (in place, no tween), glowing above the dark. A
-## second lights-out while it is dark does not stack.
-func _lights_out() -> void:
+## The lights go out: the strip darkens for BLACKOUT_TICKS idle ticks and the `count`
+## monsters `summon_id` the server named appear in free monster slots (in place, no tween),
+## glowing above the dark, for its `life_ms` (then they leave like a stale monster, or on
+## their kill events). An id without art, or no id, brings none. A second lights-out while
+## it is dark does not stack.
+func _lights_out(summon_id: String, count: int, life_ms: int) -> void:
 	if is_instance_valid(_blackout):
 		return
 	var dark: ColorRect = ColorRect.new()
@@ -704,13 +708,14 @@ func _lights_out() -> void:
 	add_child(dark)
 	_blackout = dark
 	_tick_fx.append({"node": dark, "left": BLACKOUT_TICKS, "dy": 0.0})
-	if not art.has("monster/" + LIGHTS_OUT_SUMMON):
+	if summon_id.is_empty() or not art.has("monster/" + summon_id):
 		return
-	var span: int = slot_span(art.body_width("monster/" + LIGHTS_OUT_SUMMON))
-	for _k: int in LIGHTS_OUT_COUNT:
+	var span: int = slot_span(art.body_width("monster/" + summon_id))
+	for _k: int in maxi(0, count):
 		if _free_slot(span) < 0:
 			break
-		_spawn(LIGHTS_OUT_SUMMON, true)
+		var mon: Dictionary = _spawn(summon_id, true)
+		mon["life"] = maxi(STALE_MS, life_ms)
 
 
 ## Whether the lights-out overlay is up (tests, screenshots).
@@ -853,6 +858,8 @@ func _show_boss_bar(pct: float) -> void:
 		_boss_bar = ColorRect.new()
 		_boss_bar.color = Color(0.05, 0.04, 0.08, 0.85)
 		_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# above the actors: an MVP grown to the 45 px cap reaches the top of the strip
+		_boss_bar.z_index = 1
 		add_child(_boss_bar)
 		_boss_fill = ColorRect.new()
 		_boss_fill.color = Color("e0504a")

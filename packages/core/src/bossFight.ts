@@ -62,6 +62,9 @@ function eventToScript(
         monsterId: String(e['id']),
         fx: e['fx'] as NonNullable<ScriptEvent['fx']>,
         durationMs: Math.round(Number(e['durationSec']) * 1000),
+        ...(e['summonId'] !== undefined
+          ? { summonId: String(e['summonId']), count: Number(e['count']) }
+          : {}),
       };
     }
     default:

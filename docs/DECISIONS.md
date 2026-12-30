@@ -345,3 +345,4 @@ GDD 沒寫清楚時所做的設計 / 技術決定。一行一條。
 | 2026-12-30 | 魂卡冊頁的區域被 content.lockedGates 鎖住時，行尾加「試玩版未開放」（橘色、提示 MAP_GATED 文字）；MVP 事件若在被鎖地圖上，無法挑戰原因顯示 MAP_GATED 文字；`PanelModel.region_gated` 供兩處共用 | 比照 M19 地圖頁的試玩版標示 |
 | 2026-12-30 | `--acceptance=m21`：新訪客 `dev:grant --level=45` → 轉職 → ilvl 45/48 普通裝 → 地圖頁（含試玩版鎖截圖）→ 魂卡冊（鎖 / 未鎖）→ MVP 頁列出深海鮟鱇 → 前往 fogharbor_1 結算、工作列播放；`--perf-map` 做 CPU 對照 | 驗收清單 |
 | 2026-12-30 | M21 閒置 CPU 對照（同一 build、Lv 45 同隊伍與裝備、面板關閉，`--acceptance=m21 --perf-map`，ps cputime 量 55 s，交替兩輪）：fogharbor_1 2.33% / 2.16%，wheatfield_1 2.62% / 2.87%，霧港沒有比較貴 | 新怪與地面只換圖，演出走共用閒置時鐘 |
+| 2026-12-30 | 召喚類能力演出事件帶 `summonId` / `count`（core emitFx 從 summon 動作取，`durationMs` 即存活時間；伺服器 ScriptEventDto 加 `count`），客戶端熄燈照它放水母、存活時間照伺服器（不再是 12 s STALE_MS），沒有 id 或沒有美術就不放；與 HEAD 比對：全部 MVP × Lv 30/45/60 × 3 種子的挑戰結果（去掉這兩欄）與 sim 輸出完全相同。傳導文字改黃色、Boss 血條 z_index 1 蓋在 45 px MVP 之上 | 協調者回饋：客戶端不重複伺服器數值 |

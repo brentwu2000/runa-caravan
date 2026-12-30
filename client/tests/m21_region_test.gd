@@ -95,13 +95,13 @@ func test_angler_cues_run_on_the_idle_clock_without_tweens() -> void:
 	# lights out: the strip goes dark and three jellies appear in place, no tween
 	assert_bool(stage.is_dark()).is_false()
 	var monsters: int = stage.monster_count()
-	stage.play_event({"kind": "ability", "monsterId": ANGLER, "fx": "lights_out", "durationMs": 30000})
+	stage.play_event({"kind": "ability", "monsterId": ANGLER, "fx": "lights_out", "durationMs": 30000, "summonId": "paper_lantern_jelly", "count": 3})
 	stage.step_idle_tick()
 	assert_bool(stage.is_dark()).is_true()
 	assert_int(stage.monster_count()).is_equal(monsters + 3)
 	assert_int(get_tree().get_processed_tweens().size()).is_equal(tweens_text)
 	# a second lights-out while dark adds nothing
-	stage.play_event({"kind": "ability", "monsterId": ANGLER, "fx": "lights_out", "durationMs": 30000})
+	stage.play_event({"kind": "ability", "monsterId": ANGLER, "fx": "lights_out", "durationMs": 30000, "summonId": "paper_lantern_jelly", "count": 3})
 	stage.step_idle_tick()
 	assert_int(stage.monster_count()).is_equal(monsters + 3)
 	# the dark lifts after BLACKOUT_TICKS ticks (freed on the tick after its last one)
@@ -111,6 +111,11 @@ func test_angler_cues_run_on_the_idle_clock_without_tweens() -> void:
 	assert_bool(stage.is_dark()).is_false()
 	# a jelly's kill event takes one of them off the field
 	stage.play_event({"kind": "kill", "monsterId": "paper_lantern_jelly"})
+	assert_int(stage.monster_count()).is_equal(monsters + 2)
+	# a lights-out naming a monster without art (or none) darkens but brings nobody
+	stage.play_event({"kind": "ability", "monsterId": ANGLER, "fx": "lights_out", "durationMs": 30000, "summonId": "nope", "count": 3})
+	stage.step_idle_tick()
+	assert_bool(stage.is_dark()).is_true()
 	assert_int(stage.monster_count()).is_equal(monsters + 2)
 	# an unknown fx or a monster not on the field draws nothing
 	var marks: int = stage.tick_fx_count()

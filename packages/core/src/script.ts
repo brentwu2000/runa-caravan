@@ -44,8 +44,10 @@ export interface ScriptEvent {
   hpPct?: number;
   /** cast: the skill id. */
   skillId?: string;
-  /** summon: the combat.summons id. */
+  /** summon: the combat.summons id; ability: the monster a summoning cue brings. */
   summonId?: string;
+  /** ability: how many monsters a summoning cue brings. */
+  count?: number;
   /** summon / ability: how long it lasts (ability: 0 when instant). */
   durationMs?: number;
   /** ability: the trigger's display fx (monsters.json `fx`). */

@@ -198,6 +198,10 @@ describe('MVP scheduling and abyssal_angler', () => {
     const cues = r.script.filter((e) => e.kind === 'ability');
     for (const e of cues) expect(e.monsterId).toBe('abyssal_angler');
     expect(new Set(cues.map((e) => e.fx))).toEqual(new Set(['lure', 'abyss_tide', 'lights_out']));
+    // the lights-out cue names its summons, their number and lifetime (from monsters.json)
+    const dark = cues.find((e) => e.fx === 'lights_out');
+    expect(dark).toMatchObject({ summonId: 'paper_lantern_jelly', count: 3, durationMs: 30000 });
+    for (const e of cues.filter((c) => c.fx !== 'lights_out')) expect(e.summonId).toBeUndefined();
     const plain = loadGameData((files) => {
       for (const m of files['monsters.json'] as { abilities?: Record<string, unknown>[] }[])
         for (const a of m.abilities ?? []) delete a['fx'];

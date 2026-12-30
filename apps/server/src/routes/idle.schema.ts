@@ -95,6 +95,8 @@ export const ScriptEventDto = z.strictObject({
   /** summon: combat.summons id and how long it stays. */
   summonId: z.string().optional(),
   durationMs: z.number().int().optional(),
+  /** ability: how many monsters a summoning cue brings (summonId, for durationMs). */
+  count: z.number().int().optional(),
   /** ability: the monster trigger's display cue (MVP fights). */
   fx: z.enum(MONSTER_FX).optional(),
 });

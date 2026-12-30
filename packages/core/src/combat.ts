@@ -1349,12 +1349,18 @@ export class Combat {
   /** Display cue of a trigger that fired (no rng, no state: script `ability`). */
   private emitFx(owner: Combatant, e: TriggerEffect): void {
     if (e.fx === undefined) return;
-    const a = e.action as { durationSec?: number };
+    const a = e.action as { do: string; durationSec?: number; summonId?: string; count?: number };
+    // a summoning cue also names what it brings, how many and for how long (display only)
+    const summon =
+      a.do === 'summon' && a.summonId !== undefined
+        ? { summonId: a.summonId, count: a.count ?? 1 }
+        : {};
     this.emit('ability', {
       src: owner.uid,
       id: owner.recordId,
       fx: e.fx,
       durationSec: a.durationSec ?? 0,
+      ...summon,
     });
   }
 

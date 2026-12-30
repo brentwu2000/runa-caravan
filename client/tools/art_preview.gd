@@ -231,7 +231,7 @@ func _mvp(mvp_id: String, map_id: String) -> void:
 		script.append({"tMs": 700, "kind": "ability", "monsterId": mvp_id, "fx": "lure", "durationMs": 4000})
 		script.append({"tMs": 1000, "kind": "reaction", "reaction": "conduct"})
 		script.append({"tMs": 1100, "kind": "ability", "monsterId": mvp_id, "fx": "abyss_tide", "durationMs": 0})
-		script.append({"tMs": 2200, "kind": "ability", "monsterId": mvp_id, "fx": "lights_out", "durationMs": 30000})
+		script.append({"tMs": 2200, "kind": "ability", "monsterId": mvp_id, "fx": "lights_out", "durationMs": 30000, "summonId": "paper_lantern_jelly", "count": 3})
 		script.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Js.i(a, "tMs") < Js.i(b, "tMs"))
 	stage.play_mvp({"mvpId": mvp_id, "script": script}, "MVP「%s」" % data.name_of("monsters", mvp_id), "")
 	if mvp_id == "sand_whale_saha":
@@ -245,7 +245,12 @@ func _mvp(mvp_id: String, map_id: String) -> void:
 		# lantern, shock sparks, arcs and the tide in view; then the dark with the jellies
 		await _wait(1.45)
 		await _capture("mvp-%s" % mvp_id)
-		await _wait(0.95)
+		# the dark comes on the idle tick after the event: wait for it (at most 2 s)
+		for _i: int in 40:
+			if stage.is_dark():
+				break
+			await _wait(0.05)
+		await _wait(0.1)
 		await _capture("mvp-%s-blackout" % mvp_id)
 		return
 	await _wait(2.2)
