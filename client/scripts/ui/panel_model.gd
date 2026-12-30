@@ -601,7 +601,12 @@ static func class_gated(class_id: String, names: ClientData) -> bool:
 ## in ui.json content.lockedGates: the demo build). Display only: the server answers
 ## MAP_GATED and never puts such a map in unlockedMaps.
 static func map_gated(map_id: String, names: ClientData) -> bool:
-	var region: Dictionary = names.record("regions", Js.s(names.record("maps", map_id), "regionId"))
+	return region_gated(Js.s(names.record("maps", map_id), "regionId"), names)
+
+
+## Whether a region is locked by a content gate (see map_gated; the card book's pages).
+static func region_gated(region_id: String, names: ClientData) -> bool:
+	var region: Dictionary = names.record("regions", region_id)
 	var gate: String = Js.s(region, "releaseGate")
 	if gate.is_empty():
 		return false

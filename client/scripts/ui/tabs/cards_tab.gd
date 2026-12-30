@@ -101,8 +101,9 @@ func _draw_pages() -> void:
 	clear(pages_box)
 	for p: Dictionary in ProfileFormat.card_pages(panel.names, panel.model.cards):
 		var done: bool = Js.b(p, "done")
-		var l: Label = UiTheme.label(ProfileFormat.page_line(p), 12, UiTheme.ACCENT if done else UiTheme.TEXT_DIM)
-		l.tooltip_text = "收齊此區域的所有魂卡，全隊永久獲得加成"
+		var gated: bool = Js.b(p, "gated")
+		var l: Label = UiTheme.label(ProfileFormat.page_line(p), 12, UiTheme.ACCENT if done else (MapsTab.GATED_COLOR if gated else UiTheme.TEXT_DIM))
+		l.tooltip_text = ErrorMessages.text("MAP_GATED") if gated else "收齊此區域的所有魂卡，全隊永久獲得加成"
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		pages_box.add_child(l)
 

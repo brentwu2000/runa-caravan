@@ -383,5 +383,99 @@
     },
     "text": "每第 5 次命中掀起沙浪，對目標周圍（半徑 2）造成 120% 地屬性傷害",
     "weaponType": "bow"
+  },
+  {
+    "id": "harbor_fog_mantle",
+    "name": "港霧斗篷",
+    "name_en": "Harbor Fog Mantle",
+    "slot": "body",
+    "baseId": "body_48",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 10,
+        "action": {
+          "do": "shield",
+          "scale": "maxHp",
+          "multiplier": 0.12,
+          "durationSec": 5,
+          "target": "self"
+        }
+      }
+    ],
+    "sources": {
+      "regions": ["fogharbor"]
+    },
+    "text": "每 10 秒披上一層港霧，獲得最大生命 12% 的護盾，持續 5 秒"
+  },
+  {
+    "id": "mirage_pearl_staff",
+    "name": "蜃珠法杖",
+    "name_en": "Mirage Pearl Staff",
+    "slot": "weapon",
+    "baseId": "staff_55",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.25,
+        "cooldownSec": 2,
+        "action": {
+          "do": "applyStatus",
+          "status": "wet",
+          "stacks": 1,
+          "target": "aoe",
+          "radius": 2
+        }
+      },
+      {
+        "kind": "damageVs",
+        "filter": {
+          "status": "wet"
+        },
+        "value": 0.3
+      }
+    ],
+    "sources": {
+      "monsters": ["fogbreath_clam"]
+    },
+    "text": "命中時 25% 機率吐出蜃霧，使目標周圍（半徑 2）潮濕（冷卻 2 秒）；對潮濕的敵人傷害 +30%",
+    "weaponType": "staff"
+  },
+  {
+    "id": "lure_lantern_blade",
+    "name": "誘光提燈劍",
+    "name_en": "Lure Lantern Blade",
+    "slot": "weapon",
+    "baseId": "sword_60",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 1,
+        "everyN": 4,
+        "action": {
+          "do": "applyStatus",
+          "status": "shock",
+          "stacks": 1,
+          "target": "aoe",
+          "radius": 2
+        }
+      },
+      {
+        "kind": "damageVs",
+        "filter": {
+          "status": "shock"
+        },
+        "value": 0.2
+      }
+    ],
+    "sources": {
+      "monsters": ["abyssal_angler"]
+    },
+    "text": "每第 4 次命中亮起誘光，使目標周圍（半徑 2）感電；對感電的敵人傷害 +20%",
+    "weaponType": "sword"
   }
 ]

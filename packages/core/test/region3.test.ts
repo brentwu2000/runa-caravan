@@ -128,7 +128,9 @@ describe('map unlocking (core unlockedMaps)', () => {
   it('needs the previous map: a level alone does not skip the chain', () => {
     // nothing beyond wheatfield_1 recorded but level 45: the chain still opens in order,
     // since every earlier map's level is met too
-    expect(unlockedMaps(data, ['wheatfield_1'], 45)).toEqual([...data.maps.keys()]);
+    expect(unlockedMaps(data, ['wheatfield_1'], 45)).toEqual(
+      [...data.maps.values()].filter((m) => m.levelRange[0] <= 45).map((m) => m.id),
+    );
     // a map whose predecessor is not open stays closed (wheatfield_1 not listed: start
     // map has no unlockAfter, so it opens itself; with level 0 nothing opens)
     expect(unlockedMaps(data, [], 0)).toEqual([]);
@@ -151,8 +153,9 @@ describe('map unlocking (core unlockedMaps)', () => {
 });
 
 describe('MVP scheduling and sand_whale_saha', () => {
-  it('schedules three MVP maps; the demo build leaves the whale out', () => {
-    expect([...scheduledMvpMaps(data)]).toEqual([
+  it('schedules the whale as the third MVP map; the demo build leaves it out', () => {
+    // (M21 adds a fourth after it: see region4.test.ts)
+    expect([...scheduledMvpMaps(data)].slice(0, 3)).toEqual([
       ['wheatfield_cellar', 'great_mochi'],
       ['mossgrove_hollow', 'ancient_mossking'],
       ['redsand_nest', 'sand_whale_saha'],
@@ -329,9 +332,10 @@ describe('ilvl 30–45 bases and affix tiers', () => {
   });
 
   it('every affix has tiers at minIlvl 1/10/20/30/40, each above the one before', () => {
+    // (M21 adds a minIlvl 50 tier after them: see region4.test.ts)
     for (const [id, a] of data.affixes) {
       expect(
-        a.tiers.map((t) => t.minIlvl),
+        a.tiers.slice(0, 5).map((t) => t.minIlvl),
         id,
       ).toEqual([1, 10, 20, 30, 40]);
       for (let i = 1; i < a.tiers.length; i++) {

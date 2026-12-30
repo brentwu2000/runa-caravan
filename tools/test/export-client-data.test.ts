@@ -170,6 +170,7 @@ describe('export-client-data', () => {
       ['wheatfield', 16, '經驗 +5%'],
       ['mossgrove', 15, '最大生命 +5%'],
       ['redsand', 15, '寶物發現 +3%'],
+      ['fogharbor', 15, '防禦 +5%'],
     ]);
   });
 

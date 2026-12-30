@@ -122,7 +122,35 @@
     "town_en": "Lighthouse Port",
     "levelRange": [45, 60],
     "theme": "珊瑚淺灘、海盜船骸、沉沒神殿",
-    "mvp": false
+    "mvp": true,
+    "cardPage": {
+      "cards": [
+        "chestnut_urchin_card",
+        "coral_teacup_sprite_card",
+        "kelp_noodle_eel_card",
+        "paper_lantern_jelly_card",
+        "castanet_clam_card",
+        "netfloat_puffer_card",
+        "foghorn_toad_card",
+        "salted_fish_ghost_card",
+        "powder_keg_imp_card",
+        "inkstone_squid_card",
+        "tide_stone_lion_card",
+        "ropeknot_bosun_card",
+        "coral_shrine_keeper_card",
+        "fogbreath_clam_card",
+        "abyssal_angler_card"
+      ],
+      "bonus": [
+        {
+          "kind": "stat",
+          "stat": "def",
+          "op": "mul",
+          "value": 0.05
+        }
+      ]
+    },
+    "releaseGate": "post_demo"
   },
   {
     "id": "skylibrary",

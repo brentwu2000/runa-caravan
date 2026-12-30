@@ -1053,6 +1053,392 @@
     "cardId": "sand_whale_saha_card"
   },
   {
+    "id": "chestnut_urchin",
+    "name": "栗殼海膽",
+    "name_en": "Chestnut Urchin",
+    "tier": "normal",
+    "level": 46,
+    "race": "beast",
+    "element": "water",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 0.2,
+        "cooldownSec": 2,
+        "action": {
+          "do": "damage",
+          "element": "none",
+          "multiplier": 0.3,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "blob",
+    "palette": ["#6b3f1f", "#3b2410", "#d9a066"],
+    "artNote": "像一顆剛爆開的糖炒栗子殼、渾身是刺的海膽，被打時刺會彈出來",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "chestnut_urchin_card"
+  },
+  {
+    "id": "coral_teacup_sprite",
+    "name": "珊瑚茶杯精",
+    "name_en": "Coral Teacup Sprite",
+    "tier": "normal",
+    "level": 47,
+    "race": "spirit",
+    "element": "water",
+    "size": "small",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.2,
+        "action": {
+          "do": "applyStatus",
+          "status": "wet",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "object",
+    "palette": ["#f28482", "#a4161a", "#f6bd60"],
+    "artNote": "缺了把手的珊瑚色茶杯，杯裡的海水會潑向旅團",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "coral_teacup_sprite_card"
+  },
+  {
+    "id": "kelp_noodle_eel",
+    "name": "海帶麵鰻",
+    "name_en": "Kelp Noodle Eel",
+    "tier": "normal",
+    "level": 48,
+    "race": "beast",
+    "element": "water",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": 20
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#4f772d", "#31572c", "#ecf39e"],
+    "artNote": "身體像一長條滑溜的海帶麵，游得飛快",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "kelp_noodle_eel_card"
+  },
+  {
+    "id": "paper_lantern_jelly",
+    "name": "紙燈籠水母",
+    "name_en": "Paper Lantern Jelly",
+    "tier": "normal",
+    "level": 49,
+    "race": "spirit",
+    "element": "lightning",
+    "size": "small",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.15,
+        "action": {
+          "do": "applyStatus",
+          "status": "shock",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "flyer",
+    "palette": ["#ffd166", "#ef476f", "#fff3b0"],
+    "artNote": "像紅紙燈籠一樣發光的水母，觸手會放出細小電花",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "paper_lantern_jelly_card"
+  },
+  {
+    "id": "castanet_clam",
+    "name": "響板蛤",
+    "name_en": "Castanet Clam",
+    "tier": "normal",
+    "level": 50,
+    "race": "beast",
+    "element": "water",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.4
+      }
+    ],
+    "shape": "object",
+    "palette": ["#bfa6a0", "#6d597a", "#f8edeb"],
+    "artNote": "一開一合發出喀喀聲的雙殼蛤，殼很硬",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "castanet_clam_card"
+  },
+  {
+    "id": "netfloat_puffer",
+    "name": "浮球河豚",
+    "name_en": "Netfloat Puffer",
+    "tier": "normal",
+    "level": 51,
+    "race": "beast",
+    "element": "poison",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "death",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 2,
+          "target": "aoe",
+          "radius": 1.5
+        }
+      }
+    ],
+    "shape": "blob",
+    "palette": ["#f4a259", "#5b8e7d", "#f4e285"],
+    "artNote": "被漁網纏住、鼓得像玻璃浮球的河豚，被打破時噴出毒刺",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "netfloat_puffer_card"
+  },
+  {
+    "id": "foghorn_toad",
+    "name": "霧笛蟾蜍",
+    "name_en": "Foghorn Toad",
+    "tier": "normal",
+    "level": 52,
+    "race": "beast",
+    "element": "wind",
+    "size": "medium",
+    "behavior": "ranged",
+    "shape": "quad",
+    "palette": ["#8d99ae", "#2b2d42", "#edf2f4"],
+    "artNote": "喉囊像船上的霧笛，一鳴叫就吹出一陣強風",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "foghorn_toad_card"
+  },
+  {
+    "id": "salted_fish_ghost",
+    "name": "鹹魚幽魂",
+    "name_en": "Salted Fish Ghost",
+    "tier": "normal",
+    "level": 53,
+    "race": "undead",
+    "element": "dark",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.15,
+        "action": {
+          "do": "applyStatus",
+          "status": "curse",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "flyer",
+    "palette": ["#c9ada7", "#4a4e69", "#f2e9e4"],
+    "artNote": "曬魚架上飄下來的一條鹹魚乾，眼睛發著綠光",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "salted_fish_ghost_card"
+  },
+  {
+    "id": "powder_keg_imp",
+    "name": "火藥桶小鬼",
+    "name_en": "Powder Keg Imp",
+    "tier": "normal",
+    "level": 54,
+    "race": "construct",
+    "element": "fire",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "death",
+        "chance": 1,
+        "action": {
+          "do": "damage",
+          "element": "fire",
+          "multiplier": 1.0,
+          "target": "aoe",
+          "radius": 1
+        }
+      }
+    ],
+    "shape": "object",
+    "palette": ["#7f5539", "#432818", "#ffb703"],
+    "artNote": "頂著導火線的小酒桶，被打倒時會轟一聲炸開",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "powder_keg_imp_card"
+  },
+  {
+    "id": "inkstone_squid",
+    "name": "墨硯烏賊",
+    "name_en": "Inkstone Squid",
+    "tier": "normal",
+    "level": 56,
+    "race": "beast",
+    "element": "dark",
+    "size": "medium",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.3
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#22223b", "#4a4e69", "#9a8c98"],
+    "artNote": "背殼像一方磨墨的石硯，噴出的墨汁濃得化不開",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "inkstone_squid_card"
+  },
+  {
+    "id": "tide_stone_lion",
+    "name": "潮石獅",
+    "name_en": "Tide Stone Lion",
+    "tier": "normal",
+    "level": 58,
+    "race": "construct",
+    "element": "earth",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.4
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#8a817c", "#463f3a", "#bcb8b1"],
+    "artNote": "沉沒神殿門口長滿藤壺的石獅子，嘴裡含著一顆會轉的石珠",
+    "dropTableId": "fogharbor_normal",
+    "cardId": "tide_stone_lion_card"
+  },
+  {
+    "id": "ropeknot_bosun",
+    "name": "繩結水手長",
+    "name_en": "Ropeknot Bosun",
+    "tier": "elite",
+    "level": 52,
+    "race": "humanoid",
+    "element": "water",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 12,
+        "action": {
+          "do": "applyStatus",
+          "status": "bind",
+          "durationSec": 1,
+          "target": "aoe",
+          "radius": 2
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#3d5a80", "#293241", "#e0fbfc"],
+    "artNote": "肩上掛著一捆捆漁網的老水手長，甩網纏住整排旅團",
+    "dropTableId": "tier_elite",
+    "cardId": "ropeknot_bosun_card"
+  },
+  {
+    "id": "coral_shrine_keeper",
+    "name": "珊瑚廟祝",
+    "name_en": "Coral Shrine Keeper",
+    "tier": "elite",
+    "level": 57,
+    "race": "spirit",
+    "element": "holy",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 8,
+        "action": {
+          "do": "heal",
+          "percentMaxHp": 0.06,
+          "target": "party"
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#e07a5f", "#81b29a", "#f4f1de"],
+    "artNote": "沉沒神殿的珊瑚廟祝，搖著貝殼籤筒替身邊的怪物回血",
+    "dropTableId": "tier_elite",
+    "cardId": "coral_shrine_keeper_card"
+  },
+  {
+    "id": "fogbreath_clam",
+    "name": "吐霧巨蜃",
+    "name_en": "Fogbreath Clam",
+    "tier": "boss",
+    "level": 59,
+    "race": "beast",
+    "element": "water",
+    "size": "large",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.3
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 12,
+        "action": {
+          "do": "damage",
+          "element": "water",
+          "multiplier": 1.0,
+          "target": "aoe",
+          "radius": 3
+        }
+      }
+    ],
+    "shape": "object",
+    "palette": ["#a8dadc", "#457b9d", "#f1faee"],
+    "artNote": "區域 Boss，神殿深處吐出蜃霧的巨大蚌殼，周期性噴出海水漩渦",
+    "dropTableId": "tier_boss",
+    "cardId": "fogbreath_clam_card"
+  },
+  {
     "id": "abyssal_angler",
     "name": "深海鮟鱇",
     "name_en": "Abyssal Angler",
@@ -1062,12 +1448,71 @@
     "element": "water",
     "size": "large",
     "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 1.2
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 12,
+        "fx": "lure",
+        "action": {
+          "do": "applyStatus",
+          "status": "shock",
+          "durationSec": 4,
+          "target": "all"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 18,
+        "fx": "abyss_tide",
+        "action": {
+          "do": "damage",
+          "element": "water",
+          "multiplier": 1.2,
+          "target": "aoe",
+          "radius": 8
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "chance": 1,
+        "threshold": 0.5,
+        "fx": "lights_out",
+        "action": {
+          "do": "summon",
+          "summonId": "paper_lantern_jelly",
+          "durationSec": 30,
+          "count": 3
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "chance": 1,
+        "threshold": 0.5,
+        "action": {
+          "do": "applyStatus",
+          "status": "curse",
+          "durationSec": 8,
+          "target": "all"
+        }
+      }
+    ],
     "shape": "flyer",
     "palette": ["#1b263b", "#415a77", "#ffd166"],
-    "artNote": "沉沒神殿深處，頭頂提燈的巨魚",
+    "artNote": "霧港群島沉沒神殿之主，頭頂提燈的巨魚（生命 ×2.2）；每 12 秒提燈誘光使全隊感電 4 秒（受到傷害 +10%，被牠的水屬性攻擊時導電給身旁隊友）、每 18 秒深海潮湧；50% 血量熄燈，召來 3 隻紙燈籠水母並詛咒全隊 8 秒",
     "dropTableId": "tier_mvp",
-    "cardId": "abyssal_angler_card",
-    "shell": true
+    "cardId": "abyssal_angler_card"
   },
   {
     "id": "nameless_codex",

@@ -100,6 +100,36 @@
     "atk": 125
   },
   {
+    "id": "sword_50",
+    "name": "潮汐劍",
+    "name_en": "Tideline Sword",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 50,
+    "classIds": ["blade_guard"],
+    "atk": 138
+  },
+  {
+    "id": "sword_55",
+    "name": "船錨大劍",
+    "name_en": "Anchor Greatsword",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 55,
+    "classIds": ["blade_guard"],
+    "atk": 151
+  },
+  {
+    "id": "sword_60",
+    "name": "燈塔劍",
+    "name_en": "Lighthouse Sword",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 60,
+    "classIds": ["blade_guard"],
+    "atk": 164
+  },
+  {
     "id": "staff_1",
     "name": "樹枝杖",
     "name_en": "Twig Staff",
@@ -210,6 +240,39 @@
     "atk": 38
   },
   {
+    "id": "staff_50",
+    "name": "珊瑚杖",
+    "name_en": "Coral Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 50,
+    "classIds": ["arcanist"],
+    "matk": 138,
+    "atk": 42
+  },
+  {
+    "id": "staff_55",
+    "name": "蜃珠杖",
+    "name_en": "Pearlmist Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 55,
+    "classIds": ["arcanist"],
+    "matk": 151,
+    "atk": 46
+  },
+  {
+    "id": "staff_60",
+    "name": "深潮杖",
+    "name_en": "Deeptide Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 60,
+    "classIds": ["arcanist"],
+    "matk": 164,
+    "atk": 50
+  },
+  {
     "id": "bow_1",
     "name": "竹弓",
     "name_en": "Bamboo Bow",
@@ -310,6 +373,36 @@
     "atk": 125
   },
   {
+    "id": "bow_50",
+    "name": "桅杆弓",
+    "name_en": "Mastwood Bow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 50,
+    "classIds": ["ranger"],
+    "atk": 138
+  },
+  {
+    "id": "bow_55",
+    "name": "鯨鬚弓",
+    "name_en": "Baleen Bow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 55,
+    "classIds": ["ranger"],
+    "atk": 151
+  },
+  {
+    "id": "bow_60",
+    "name": "霧港長弓",
+    "name_en": "Fogharbor Longbow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 60,
+    "classIds": ["ranger"],
+    "atk": 164
+  },
+  {
     "id": "shield_1",
     "name": "木盾",
     "name_en": "Wooden Shield",
@@ -354,6 +447,28 @@
     "mdef": 12
   },
   {
+    "id": "shield_48",
+    "name": "蚌殼盾",
+    "name_en": "Clamshell Shield",
+    "slot": "offhand",
+    "weaponType": "shield",
+    "minIlvl": 48,
+    "classIds": ["blade_guard"],
+    "def": 51,
+    "mdef": 15
+  },
+  {
+    "id": "shield_60",
+    "name": "神殿石盾",
+    "name_en": "Temple Stone Shield",
+    "slot": "offhand",
+    "weaponType": "shield",
+    "minIlvl": 60,
+    "classIds": ["blade_guard"],
+    "def": 63,
+    "mdef": 19
+  },
+  {
     "id": "orb_1",
     "name": "玻璃珠",
     "name_en": "Glass Orb",
@@ -392,6 +507,26 @@
     "minIlvl": 36,
     "classIds": ["arcanist"],
     "matk": 39
+  },
+  {
+    "id": "orb_48",
+    "name": "珍珠珠",
+    "name_en": "Pearl Orb",
+    "slot": "offhand",
+    "weaponType": "orb",
+    "minIlvl": 48,
+    "classIds": ["arcanist"],
+    "matk": 51
+  },
+  {
+    "id": "orb_60",
+    "name": "深海珠",
+    "name_en": "Abyssal Orb",
+    "slot": "offhand",
+    "weaponType": "orb",
+    "minIlvl": 60,
+    "classIds": ["arcanist"],
+    "matk": 63
   },
   {
     "id": "quiver_1",
@@ -434,6 +569,26 @@
     "atk": 39
   },
   {
+    "id": "quiver_48",
+    "name": "鯊皮箭袋",
+    "name_en": "Sharkskin Quiver",
+    "slot": "offhand",
+    "weaponType": "quiver",
+    "minIlvl": 48,
+    "classIds": ["ranger"],
+    "atk": 51
+  },
+  {
+    "id": "quiver_60",
+    "name": "燈塔箭袋",
+    "name_en": "Beacon Quiver",
+    "slot": "offhand",
+    "weaponType": "quiver",
+    "minIlvl": 60,
+    "classIds": ["ranger"],
+    "atk": 63
+  },
+  {
     "id": "head_1",
     "name": "布帽",
     "name_en": "Cloth Cap",
@@ -468,6 +623,24 @@
     "minIlvl": 36,
     "def": 22.6,
     "mdef": 11.3
+  },
+  {
+    "id": "head_48",
+    "name": "貝殼盔",
+    "name_en": "Shell Helm",
+    "slot": "head",
+    "minIlvl": 48,
+    "def": 29.8,
+    "mdef": 14.9
+  },
+  {
+    "id": "head_60",
+    "name": "潮紋冠",
+    "name_en": "Tidemark Crown",
+    "slot": "head",
+    "minIlvl": 60,
+    "def": 37.0,
+    "mdef": 18.5
   },
   {
     "id": "body_1",
@@ -506,6 +679,24 @@
     "mdef": 22.6
   },
   {
+    "id": "body_48",
+    "name": "帆布外套",
+    "name_en": "Sailcloth Coat",
+    "slot": "body",
+    "minIlvl": 48,
+    "def": 59.6,
+    "mdef": 29.8
+  },
+  {
+    "id": "body_60",
+    "name": "神殿鱗甲",
+    "name_en": "Temple Scale Armor",
+    "slot": "body",
+    "minIlvl": 60,
+    "def": 74.0,
+    "mdef": 37.0
+  },
+  {
     "id": "gloves_1",
     "name": "布手套",
     "name_en": "Cloth Gloves",
@@ -540,6 +731,24 @@
     "minIlvl": 36,
     "def": 15.9,
     "mdef": 8.0
+  },
+  {
+    "id": "gloves_48",
+    "name": "纜繩手套",
+    "name_en": "Ropework Gloves",
+    "slot": "gloves",
+    "minIlvl": 48,
+    "def": 21.0,
+    "mdef": 10.6
+  },
+  {
+    "id": "gloves_60",
+    "name": "珊瑚護手",
+    "name_en": "Coral Gauntlets",
+    "slot": "gloves",
+    "minIlvl": 60,
+    "def": 26.1,
+    "mdef": 13.2
   },
   {
     "id": "boots_1",
@@ -578,6 +787,24 @@
     "mdef": 9.1
   },
   {
+    "id": "boots_48",
+    "name": "甲板靴",
+    "name_en": "Deck Boots",
+    "slot": "boots",
+    "minIlvl": 48,
+    "def": 23.7,
+    "mdef": 12.0
+  },
+  {
+    "id": "boots_60",
+    "name": "潮行靴",
+    "name_en": "Tidewalker Boots",
+    "slot": "boots",
+    "minIlvl": 60,
+    "def": 29.4,
+    "mdef": 14.9
+  },
+  {
     "id": "belt_1",
     "name": "麻繩腰帶",
     "name_en": "Rope Belt",
@@ -612,6 +839,24 @@
     "minIlvl": 36,
     "def": 13.5,
     "mdef": 6.8
+  },
+  {
+    "id": "belt_48",
+    "name": "漁網腰帶",
+    "name_en": "Fishnet Belt",
+    "slot": "belt",
+    "minIlvl": 48,
+    "def": 17.8,
+    "mdef": 9.0
+  },
+  {
+    "id": "belt_60",
+    "name": "錨鍊腰帶",
+    "name_en": "Anchor Chain Belt",
+    "slot": "belt",
+    "minIlvl": 60,
+    "def": 22.1,
+    "mdef": 11.2
   },
   {
     "id": "amulet_1",
@@ -674,6 +919,21 @@
     ]
   },
   {
+    "id": "amulet_60",
+    "name": "燈塔項鍊",
+    "name_en": "Beacon Necklace",
+    "slot": "amulet",
+    "minIlvl": 60,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "maxMp",
+        "op": "add",
+        "value": 38
+      }
+    ]
+  },
+  {
     "id": "ring_1",
     "name": "銅戒",
     "name_en": "Copper Ring",
@@ -730,6 +990,21 @@
         "stat": "hit",
         "op": "add",
         "value": 14
+      }
+    ]
+  },
+  {
+    "id": "ring_60",
+    "name": "珍珠戒",
+    "name_en": "Pearl Ring",
+    "slot": "ring",
+    "minIlvl": 60,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "hit",
+        "op": "add",
+        "value": 18
       }
     ]
   }

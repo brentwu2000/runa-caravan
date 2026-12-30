@@ -1,0 +1,221 @@
+class_name M21Acceptance
+extends PanelAcceptance
+## ROADMAP M21 acceptance run (`godot --path client -- --acceptance=m21`, dev server up): a
+## fresh guest account raised to Lv 45 with the DEV-ONLY `dev:grant --level=45` (the same
+## tool backdates the idle clock), three class changes, auto stats / skills and ilvl 45
+## commons from dev:grant on every member, then only the panel's own methods: the maps tab
+## with region 4 (fogharbor_1 open after a settle, the deeper maps locked, and the demo lock
+## of ui.json content.lockedGates switched on for its screenshot), the soul-card book with
+## the fogharbor page (and its demo mark), the MVP tab listing the abyssal angler, a map
+## change to fogharbor_1 and a settlement there whose script spawns region 4 monsters on
+## the strip.
+## Writes client/reports/m21-acceptance.json and docs/screenshots/M21-*.png, then quits
+## (exit code 0 = every check passed).
+## `--perf-map=<map id> [--perf-idle=<sec>]`: a CPU comparison account instead (same party
+## and gear, no screenshots): it moves to that map, settles, closes the panel and leaves the
+## strip idle for the given time between "PERF IDLE START" / "PERF IDLE END" lines.
+
+const CLASSES: Array[String] = ["blade_guard", "arcanist", "ranger"]
+## ilvl 45 commons per member (common: identified, so they equip at once).
+const GEAR: Array[Array] = [["sword_45", "shield_48", "body_48", "head_48"], ["staff_45", "orb_48", "body_48", "head_48"], ["bow_45", "quiver_48", "body_48", "head_48"]]
+const FOGHARBOR: Array[String] = ["fogharbor_1", "fogharbor_2", "fogharbor_temple"]
+const ANGLER: String = "abyssal_angler"
+
+var perf_map: String = ""
+var perf_idle: float = 90.0
+
+
+func begin(m: Node) -> void:
+	super.begin(m)
+	report_name = "m21-acceptance.json"
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--perf-map="):
+			perf_map = a.trim_prefix("--perf-map=")
+			report_name = "m21-perf.json"
+		elif a.begins_with("--perf-idle="):
+			perf_idle = a.trim_prefix("--perf-idle=").to_float()
+	if shot_prefix == "M9-":
+		shot_prefix = "M21-"
+
+
+func _run() -> void:
+	await _wait(0.5)
+	var opened: Variant = main.call("open_panel")
+	panel = opened
+	await _frames()
+	var m: PanelModel = panel.model
+	account = m.account_id
+	check("new guest account (3 members, Lv 1)", m.party.size() == 3 and _min_level() == 1, account)
+	var lv: Dictionary = dev_grant(["--level=45", "--backdate-hours=0.2"])
+	var sr: ApiResponse = await panel.actions.settle()
+	check("dev:grant --level=45, then a settle", not lv.is_empty() and sr.is_ok() and _min_level() >= 45, "min Lv %d (%s)" % [_min_level(), sr.error_code])
+	check("the settle opens fogharbor_1 only (unlockAfter redsand_nest, Lv 45)",
+			m.unlocked_maps.has("fogharbor_1") and not m.unlocked_maps.has("fogharbor_2") and not m.unlocked_maps.has("fogharbor_temple"),
+			",".join(m.unlocked_maps))
+
+	# ---- the party: class change, auto stats / skills, ilvl 45 commons
+	var eq: EquipTab = panel.page("equip")
+	panel.select_tab("equip")
+	for i: int in 3:
+		panel.select_member(_member_id(i))
+		await _frames(2)
+		var cr: ApiResponse = await eq.class_change(CLASSES[i])
+		await panel.actions.auto_stats(_member_id(i))
+		await panel.actions.auto_skills(_member_id(i))
+		check("member %d -> %s, auto stats / skills" % [i, CLASSES[i]], cr.is_ok() and Js.s(m.party[i], "classId") == CLASSES[i], panel.status_text)
+	if m.bag_capacity - m.bag.size() < 13:
+		var room: Array[String] = []
+		for it: Dictionary in m.bag.slice(0, 13):
+			room.append(Js.s(it, "id"))
+		await panel.actions.salvage(room)
+	var args: Array[String] = []
+	for kit: Array in GEAR:
+		for base: String in kit:
+			args.append("--item=%s:common:%d" % [base, 48 if base.ends_with("_48") else 45])
+	var g: Dictionary = dev_grant(args)
+	var ids: Array[String] = Js.strings(Js.arr(g, "itemIds"))
+	await panel.actions.refresh_me()
+	var equipped: int = 0
+	for i: int in 3:
+		for k: int in GEAR[i].size():
+			var idx: int = i * 4 + k
+			if idx >= ids.size():
+				continue
+			var it: Dictionary = m.find_item(ids[idx])
+			var slot: String = Js.s(it, "slot", Js.s(panel.names.record("items", Js.s(it, "baseId")), "slot"))
+			var er: ApiResponse = await panel.actions.equip(_member_id(i), slot, ids[idx])
+			if er.is_ok():
+				equipped += 1
+			else:
+				print("equip %s on %d: %s" % [GEAR[i][k], i, er.error_code])
+	check("ilvl 45 gear equipped (12 pieces)", equipped == 12, "%d / %d" % [equipped, ids.size()])
+	if not perf_map.is_empty():
+		await _perf_run()
+		return
+
+	# ---- maps tab: region 4 as shipped in local dev (fogharbor_1 open, the rest locked)
+	var maps: MapsTab = panel.page("maps")
+	panel.select_tab("maps")
+	await _frames(4)
+	var region4: String = panel.names.name_of("regions", "fogharbor")
+	check("maps tab lists the three fogharbor maps (%s)" % region4, _maps_text(maps).contains(panel.names.name_of("maps", "fogharbor_temple")) and _maps_text(maps).contains(region4))
+	panel.capture(_shot("ui-maps"))
+	# the demo build's lock (the export writes lockedGates only when online.content.demo)
+	var content: Dictionary = panel.names.record("ui", "content")
+	content["lockedGates"] = ["post_demo"]
+	maps.refresh()
+	await _frames(4)
+	var locked_text: String = _maps_text(maps)
+	var all_gated: bool = true
+	for id: String in FOGHARBOR:
+		all_gated = all_gated and PanelModel.map_gated(id, panel.names)
+	# regions 3 and 4 are both post_demo: at least the two fogharbor maps the party has not opened
+	check("demo lock: region 4 shows 試玩版未開放, MAP_GATED text", all_gated and locked_text.count("試玩版未開放") >= 2
+			and ErrorMessages.text("MAP_GATED") == "試玩版尚未開放這個地區", "%d marks" % locked_text.count("試玩版未開放"))
+	panel.capture(_shot("ui-maps-locked"))
+	# ---- soul-card book: the fogharbor page, with the demo mark while the lock is on
+	var cards: CardsTab = panel.page("cards")
+	panel.select_tab("cards")
+	cards.refresh()
+	await _frames(4)
+	var locked_book: String = _tree_text(cards.pages_box)
+	check("card book (demo lock): the %s page says 試玩版未開放" % region4, locked_book.contains(region4 + " ") and locked_book.contains("試玩版未開放"), locked_book.strip_edges().replace("\n", " | "))
+	panel.capture(_shot("ui-cards-locked"))
+	content["lockedGates"] = []
+	cards.refresh()
+	maps.refresh()
+	await _frames(4)
+	var book: String = _tree_text(cards.pages_box)
+	check("card book lists the %s page" % region4, book.contains(region4) and not book.contains("試玩版未開放"), book.strip_edges().replace("\n", " | "))
+	panel.capture(_shot("ui-cards"))
+
+	# ---- MVP tab: the angler is scheduled (next spawn) or open now
+	var mvp: MvpTab = panel.page("mvp")
+	panel.select_tab("mvp")
+	await mvp.reload()
+	await _frames(4)
+	var angler_name: String = panel.names.name_of("monsters", ANGLER)
+	var listed: bool = _tree_text(mvp).contains(angler_name)
+	check("MVP tab lists %s" % angler_name, listed, _tree_text(mvp).replace("\n", " | ").left(400))
+	panel.capture(_shot("ui-mvp"))
+
+	# ---- change map to fogharbor_1 and settle there (the strip plays the region's monsters)
+	await maps.change_map("fogharbor_1")
+	check("change map to fogharbor_1", panel.status_ok and m.map_id == "fogharbor_1", panel.status_text)
+	var stage: Stage = main.get("_stage")
+	stage.queue.clear()
+	dev_grant(["--backdate-hours=0.3"])
+	var r: ApiResponse = await panel.actions.settle()
+	var summary: Dictionary = Js.dict(r.body(), "summary")
+	var spawned: Dictionary = {}
+	for e: Dictionary in Js.dicts(Js.arr(r.body(), "script")):
+		if Js.s(e, "kind") == "spawn":
+			spawned[Js.s(e, "monsterId")] = true
+	var region_monsters: int = 0
+	for mid: Variant in spawned.keys():
+		for sp: Dictionary in Js.dicts(Js.arr(_core_map("fogharbor_1"), "spawns")):
+			if Js.s(sp, "monsterId") == str(mid):
+				region_monsters += 1
+	check("settle on fogharbor_1: its monsters in the script", r.is_ok() and Js.s(summary, "requestedMapId", m.map_id) == "fogharbor_1" and region_monsters > 0,
+			"%s kills=%d fallback=%s spawned=%s" % [r.error_code, Js.i(summary, "kills"), str(Js.b(summary, "fallback")), ",".join(PackedStringArray(spawned.keys()))])
+
+	# ---- the strip plays it once the panel lets go of it (events that fall due while the
+	# panel holds the strip are dropped, so it closes right after the settle)
+	panel.queue_free()
+	var seen: bool = false
+	# (the script samples a few spawn / kill pairs of the settle: one monster at a time)
+	for _k: int in 300:
+		await _wait(0.1)
+		if stage.monster_count() >= 1:
+			seen = true
+			break
+	await _wait(0.4)
+	var strip: Image = main.get_viewport().get_texture().get_image()
+	strip.convert(Image.FORMAT_RGBA8)
+	var out: Image = Image.create(strip.get_width(), strip.get_height(), false, Image.FORMAT_RGBA8)
+	out.fill(Color("3b4a5c"))
+	out.blend_rect(strip, Rect2i(Vector2i.ZERO, strip.get_size()), Vector2i.ZERO)
+	out.save_png(_shot("strip-fogharbor_1-live"))
+	print("capture: %s" % _shot("strip-fogharbor_1-live"))
+	check("strip plays the fogharbor_1 script", seen)
+	_finish()
+
+
+## CPU comparison: the same party idles on `perf_map` with the panel closed.
+func _perf_run() -> void:
+	var r: ApiResponse = await panel.actions.change_map(perf_map)
+	check("perf: change map to %s" % perf_map, r.is_ok() and panel.model.map_id == perf_map, r.error_code)
+	dev_grant(["--backdate-hours=0.05"])
+	await panel.actions.settle()
+	panel.queue_free()
+	await _wait(5.0)
+	print("PERF IDLE START %s pid=%d" % [perf_map, OS.get_process_id()])
+	await _wait(perf_idle)
+	print("PERF IDLE END %s" % perf_map)
+	_finish()
+
+
+## All label / button text under the maps tab's rows (one line per row).
+func _maps_text(maps: MapsTab) -> String:
+	return _tree_text(maps.rows_box)
+
+
+func _tree_text(n: Node) -> String:
+	var out: String = ""
+	var l: Label = n as Label
+	if l != null:
+		out += l.text + "\n"
+	for c: Node in n.get_children():
+		out += _tree_text(c)
+	return out
+
+
+## The core map record (spawn lists are not in the client's display data; dev tool only).
+func _core_map(map_id: String) -> Dictionary:
+	var path: String = repo_root.path_join("packages/core/data/maps.json")
+	var parsed: Variant = Js.parse(FileAccess.get_file_as_string(path))
+	var rows: Array = parsed if parsed is Array else []
+	for mp: Dictionary in Js.dicts(rows):
+		if Js.s(mp, "id") == map_id:
+			return mp
+	return {}

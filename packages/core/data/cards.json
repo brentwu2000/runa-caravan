@@ -787,6 +787,228 @@
     ]
   },
   {
+    "id": "chestnut_urchin_card",
+    "monsterId": "chestnut_urchin",
+    "name": "栗殼海膽卡",
+    "name_en": "Chestnut Urchin Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "res_water",
+        "op": "add",
+        "value": 0.2
+      },
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "add",
+        "value": 120
+      }
+    ]
+  },
+  {
+    "id": "coral_teacup_sprite_card",
+    "monsterId": "coral_teacup_sprite",
+    "name": "珊瑚茶杯精卡",
+    "name_en": "Coral Teacup Sprite Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_water",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "kelp_noodle_eel_card",
+    "monsterId": "kelp_noodle_eel",
+    "name": "海帶麵鰻卡",
+    "name_en": "Kelp Noodle Eel Card",
+    "slot": "boots",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "aps",
+        "op": "mul",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "paper_lantern_jelly_card",
+    "monsterId": "paper_lantern_jelly",
+    "name": "紙燈籠水母卡",
+    "name_en": "Paper Lantern Jelly Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_lightning",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "castanet_clam_card",
+    "monsterId": "castanet_clam",
+    "name": "響板蛤卡",
+    "name_en": "Castanet Clam Card",
+    "slot": "offhand",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "mdef",
+        "op": "mul",
+        "value": 0.1
+      }
+    ]
+  },
+  {
+    "id": "netfloat_puffer_card",
+    "monsterId": "netfloat_puffer",
+    "name": "浮球河豚卡",
+    "name_en": "Netfloat Puffer Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "res_poison",
+        "op": "add",
+        "value": 0.25
+      }
+    ]
+  },
+  {
+    "id": "foghorn_toad_card",
+    "monsterId": "foghorn_toad",
+    "name": "霧笛蟾蜍卡",
+    "name_en": "Foghorn Toad Card",
+    "slot": "head",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "mpRegen",
+        "op": "add",
+        "value": 1.2
+      }
+    ]
+  },
+  {
+    "id": "salted_fish_ghost_card",
+    "monsterId": "salted_fish_ghost",
+    "name": "鹹魚幽魂卡",
+    "name_en": "Salted Fish Ghost Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "race": "undead"
+        },
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "powder_keg_imp_card",
+    "monsterId": "powder_keg_imp",
+    "name": "火藥桶小鬼卡",
+    "name_en": "Powder Keg Imp Card",
+    "slot": "gloves",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critDmg",
+        "op": "add",
+        "value": 0.12
+      }
+    ]
+  },
+  {
+    "id": "inkstone_squid_card",
+    "monsterId": "inkstone_squid",
+    "name": "墨硯烏賊卡",
+    "name_en": "Inkstone Squid Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "int",
+        "op": "add",
+        "value": 6
+      }
+    ]
+  },
+  {
+    "id": "tide_stone_lion_card",
+    "monsterId": "tide_stone_lion",
+    "name": "潮石獅卡",
+    "name_en": "Tide Stone Lion Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.1
+      }
+    ]
+  },
+  {
+    "id": "ropeknot_bosun_card",
+    "monsterId": "ropeknot_bosun",
+    "name": "繩結水手長卡",
+    "name_en": "Ropeknot Bosun Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "goldFind",
+        "value": 0.1
+      }
+    ]
+  },
+  {
+    "id": "coral_shrine_keeper_card",
+    "monsterId": "coral_shrine_keeper",
+    "name": "珊瑚廟祝卡",
+    "name_en": "Coral Shrine Keeper Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "healPower",
+        "op": "add",
+        "value": 0.1
+      }
+    ]
+  },
+  {
+    "id": "fogbreath_clam_card",
+    "monsterId": "fogbreath_clam",
+    "name": "吐霧巨蜃卡",
+    "name_en": "Fogbreath Clam Card",
+    "slot": "any",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.08
+      },
+      {
+        "kind": "stat",
+        "stat": "res_water",
+        "op": "add",
+        "value": 0.15
+      }
+    ]
+  },
+  {
     "id": "abyssal_angler_card",
     "monsterId": "abyssal_angler",
     "name": "深海鮟鱇魂卡",

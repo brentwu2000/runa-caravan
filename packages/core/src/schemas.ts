@@ -138,6 +138,17 @@ export const REACTION_IDS = [
   'gale',
 ] as const;
 export const CLASS_MODS = ['hpMod', 'mpMod', 'baseAps'] as const;
+/** Display cues a monster trigger may carry (`fx`, event script `ability`): M19 sand whale,
+ * M21 abyssal angler. */
+export const MONSTER_FX = [
+  'burrow',
+  'sand_wave',
+  'quake',
+  'lure',
+  'abyss_tide',
+  'lights_out',
+] as const;
+export type MonsterFx = (typeof MONSTER_FX)[number];
 
 type ElementId = (typeof ELEMENTS)[number];
 
@@ -242,7 +253,7 @@ const TriggerEffect = z
     everyN: int.min(1).optional(),
     threshold: unit.optional(),
     /** Display only: the strip's cue when the trigger fires (event script `ability`). */
-    fx: z.enum(['burrow', 'sand_wave', 'quake']).optional(),
+    fx: z.enum(MONSTER_FX).optional(),
     when: z
       .strictObject({
         attackElement: Element.optional(),

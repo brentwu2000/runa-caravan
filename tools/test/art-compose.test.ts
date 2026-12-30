@@ -134,10 +134,16 @@ describe('art-map (CC0 sprites)', () => {
     for (const m of monsters)
       if ((m.tier ?? 'normal') === 'normal')
         expect(figureH(`monster/${m.id}`), m.id).toBeLessThan(mvpMin);
-    // the sand whale (GDD: larger than the other MVPs) is grown to the tallest figure
+    // the sand whale (GDD: larger than the other MVPs) and the abyssal angler (M21, the largest
+    // MVP) are grown to the 45 px cap, taller than every other figure
+    const grown = ['sand_whale_saha', 'abyssal_angler'];
     const whale = figureH('monster/sand_whale_saha');
+    const angler = figureH('monster/abyssal_angler');
+    expect(angler).toBe(45);
+    expect(angler).toBeGreaterThanOrEqual(whale);
     for (const m of monsters)
-      if (m.id !== 'sand_whale_saha') expect(figureH(`monster/${m.id}`), m.id).toBeLessThan(whale);
+      if (!grown.includes(m.id))
+        expect(figureH(`monster/${m.id}`), m.id).toBeLessThan(Math.min(whale, angler));
   });
 
   it('finishes every actor with the shared ink outline and palette', () => {

@@ -907,6 +907,58 @@ const ICONS: Record<string, (img: Img) => void> = {
     img.line(5, 11, 11, 11, hex('#f0a830'));
     img.outline(hex('#4a3000'));
   },
+  // M21 abyssal angler cues (Stage _ability_cue: lure / abyss_tide; conduct reactions)
+  fx_lure: (img) => {
+    // a glowing lantern bulb on a curled stalk, with a halo of light
+    img.ellipse(9, 10, 6, 5.5, hex('#ffe9a0'));
+    img.ellipse(9, 10, 4.5, 4, [0, 0, 0, 0]);
+    img.line(2, 1, 5, 1, hex('#6a88aa'));
+    img.line(5, 1, 8, 4, hex('#6a88aa'));
+    img.ellipse(9, 10, 3, 3, hex('#f0a030'));
+    img.ellipse(9, 9.5, 2, 2, hex('#ffd166'));
+    img.set(8, 8, hex('#fff8d0'));
+    img.outline(hex('#1b263b'));
+  },
+  fx_shock: (img) => {
+    // a small zigzag spark (shocked: the lure's light runs through the member)
+    const y: Rgba = hex('#ffe066');
+    img.line(9, 1, 5, 7, y);
+    img.line(5, 7, 10, 8, y);
+    img.line(10, 8, 6, 15, y);
+    img.set(9, 2, hex('#fff8d0'));
+    img.set(8, 8, hex('#fff8d0'));
+    img.outline(hex('#2a2a6a'));
+  },
+  fx_arc: (img) => {
+    // a horizontal crackling arc (a conduct reaction jumping between neighbours)
+    const pts: readonly (readonly [number, number])[] = [
+      [0, 8],
+      [3, 5],
+      [6, 9],
+      [9, 4],
+      [12, 9],
+      [15, 6],
+    ];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1] ?? [0, 0];
+      const b = pts[i] ?? [0, 0];
+      img.line(a[0], a[1], b[0], b[1], hex('#9fe8ff'));
+    }
+    img.set(9, 4, hex('#ffffff'));
+    img.set(6, 9, hex('#ffffff'));
+    img.outline(hex('#1a2a5a'));
+  },
+  fx_tide: (img) => {
+    // a curling crest of dark sea water with foam
+    img.ellipse(7, 10, 6.5, 4, hex('#22446a'));
+    img.ellipse(9, 8, 5, 3.5, hex('#3c6e9a'));
+    img.ellipse(11, 7, 2.5, 2, [0, 0, 0, 0]);
+    img.rect(3, 9, 4, 1, hex('#8ec6e0'));
+    img.set(13, 5, hex('#d8f0f8'));
+    img.set(14, 4, hex('#8ec6e0'));
+    img.set(12, 5, hex('#d8f0f8'));
+    img.outline(hex('#0a1626'));
+  },
   // M20 promotion celebration on the strip (Stage set_party, base -> advanced)
   fx_promote: (img) => {
     // a gold four-point sparkle over a rising chevron

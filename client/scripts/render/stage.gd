@@ -6,7 +6,10 @@ extends Node2D
 ## bind, from the skill's display `fx`), party summons on "summon" (the artificer's
 ## turret stands ahead of the party for the server's durationMs and shoots on kills) and
 ## monster ability cues on "ability" (an MVP diving under the sand behind a shield for the
-## server's durationMs, a sand wave over the party, dizzy stars of a stun). Only
+## server's durationMs, a sand wave over the party, dizzy stars of a stun; the abyssal
+## angler's lantern shocking the party, its deep tide, and the lights going out while paper
+## lantern jellies glow in the dark), with conduction arcs between shocked members on a
+## "conduct" reaction. Only
 ## the event timing comes from the server; swings, hit sparks, shots and damage numbers are
 ## pure decoration (random jitter is allowed in render/ only, CLAUDE.md 5).
 
@@ -52,7 +55,17 @@ const ABILITY_CUES: Dictionary = {
 	"burrow": ["潛沙", Color("f0cf6a")],
 	"sand_wave": ["沙浪", Color("eeb078")],
 	"quake": ["震地", Color("ffe066")],
+	"lure": ["提燈誘光", Color("ffd166")],
+	"abyss_tide": ["深海潮湧", Color("8ec6e0")],
+	"lights_out": ["熄燈", Color("ece4ff")],
 }
+## The lights-out cue: idle ticks the strip stays dark (about 2 s), and the paper lantern
+## jellies that glow in it (display only: the ability event carries no count; they leave on
+## their kill events or after STALE_MS like any spawned monster).
+const BLACKOUT_TICKS: int = 6
+const BLACKOUT_COLOR: Color = Color(0.02, 0.03, 0.08, 0.6)
+const LIGHTS_OUT_SUMMON: String = "paper_lantern_jelly"
+const LIGHTS_OUT_COUNT: int = 3
 
 var art: ArtLibrary
 var data: ClientData
@@ -86,6 +99,10 @@ var _boss_bar: ColorRect = null
 var _boss_fill: ColorRect = null
 var _banner: Label = null
 var _pending_result: String = ""
+## Last idle tick of a lure shock on the party (conduct reactions arc between members then).
+var _shock_until_tick: int = -1
+## The lights-out overlay while it is up.
+var _blackout: ColorRect = null
 
 
 func setup(library: ArtLibrary, client_data: ClientData) -> void:
@@ -233,6 +250,8 @@ func play_event(ev: Dictionary) -> void:
 		"reaction":
 			var rid: String = Js.s(ev, "reaction")
 			_float_text(_focus_pos() + Vector2(0, -28 * px), str(REACTION_NAMES.get(rid, rid)), Color("7fe0ff"), 11)
+			if rid == "conduct":
+				_on_tick.append(_conduct_arcs)
 		"levelUp":
 			var m: AnimatedSprite2D = _member(Js.i(ev, "member"))
 			if m != null:
@@ -321,7 +340,7 @@ func _max_slots() -> int:
 	return clampi(int((lane.end.x - _party_front_x() - 40 * px) / (SLOT_W * px)), 1, 8)
 
 
-func _spawn(monster_id: String) -> Dictionary:
+func _spawn(monster_id: String, instant: bool = false) -> Dictionary:
 	# a wide sprite (a boss) takes as many neighbouring slots as it needs, so it never
 	# stands on top of the monsters beside it
 	var span: int = slot_span(art.body_width("monster/%s" % monster_id))
@@ -332,12 +351,16 @@ func _spawn(monster_id: String) -> Dictionary:
 	slot = maxi(0, slot)
 	var node: AnimatedSprite2D = _make_actor("monster/%s" % monster_id, FpsGovernor.IDLE_ANIM_FPS)
 	var target: Vector2 = Vector2(_slot_x(slot) + (span - 1) * SLOT_W * 0.5 * px, lane.end.y - 2).round()
-	node.position = Vector2(minf(lane.end.x - 8, target.x + 40 * px), target.y).round()
-	node.modulate = Color(1, 1, 1, 0)
 	add_child(node)
-	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(node, "position", target, 0.5)
-	tw.tween_property(node, "modulate:a", 1.0, 0.3)
+	if instant:
+		# a cue's summon appears on an idle tick in place (no walk-in tween)
+		node.position = target
+	else:
+		node.position = Vector2(minf(lane.end.x - 8, target.x + 40 * px), target.y).round()
+		node.modulate = Color(1, 1, 1, 0)
+		var tw: Tween = create_tween().set_parallel(true)
+		tw.tween_property(node, "position", target, 0.5)
+		tw.tween_property(node, "modulate:a", 1.0, 0.3)
 	var mon: Dictionary = {"id": monster_id, "node": node, "slot": slot, "span": span, "born": Time.get_ticks_msec()}
 	_monsters.append(mon)
 	return mon
@@ -604,7 +627,9 @@ func _step_tick_fx() -> void:
 ## A monster ability cue (event "ability", run on an idle tick): its name over the monster
 ## and the fx: "burrow" hides the monster under a sand mound with a shield shell for the
 ## server's durationMs, "sand_wave" sends sand crests over the party, "quake" puts dizzy
-## stars over every member. Unknown fx or a monster not on the field show nothing.
+## stars over every member, "lure" flares the lantern and shocks the party for durationMs,
+## "abyss_tide" sends sea crests over the party, "lights_out" darkens the strip and brings
+## the paper lantern jellies. Unknown fx or a monster not on the field show nothing.
 func _ability_cue(monster_id: String, fx: String, duration_ms: int) -> void:
 	var idx: int = _find(monster_id)
 	if idx < 0 or not ABILITY_CUES.has(fx):
@@ -617,7 +642,12 @@ func _ability_cue(monster_id: String, fx: String, duration_ms: int) -> void:
 	# beside the figure (an MVP is nearly as tall as the strip; the space between it and
 	# the party is free during its fight), clear of the boss bar and the banner
 	var color: Color = cue[1]
-	_tick_label(Vector2(node.position.x - half_w - 24, node.position.y - h * 0.45), str(cue[0]), color)
+	if fx == "lights_out":
+		# the dark first, so the cue's name and the jellies stay bright above it
+		_lights_out()
+	# the angler's tide can land on the same tick as its lure: its name goes one line lower
+	var row: float = 14.0 if fx == "abyss_tide" else 0.0
+	_tick_label(Vector2(node.position.x - half_w - 24, node.position.y - h * 0.45 + row), str(cue[0]), color)
 	match fx:
 		"burrow":
 			_burrow(mon, duration_ms)
@@ -627,6 +657,65 @@ func _ability_cue(monster_id: String, fx: String, duration_ms: int) -> void:
 		"quake":
 			for m: AnimatedSprite2D in _party:
 				_mark("icon/fx_stun", m.position + Vector2(0, -24 * px), 0.0)
+		"lure":
+			_lure(node, h, half_w, duration_ms)
+		"abyss_tide":
+			for m: AnimatedSprite2D in _party:
+				_mark("icon/fx_tide", m.position + Vector2(6 * px, -4 * px), -1.0 * px)
+
+
+## The angler's lantern flares in front of its face and every member is shocked for the
+## server's durationMs (a spark over each head, whole idle ticks).
+func _lure(node: AnimatedSprite2D, h: float, half_w: float, duration_ms: int) -> void:
+	_mark("icon/fx_lure", node.position + Vector2(-half_w * 0.6, -h * 0.75), 0.0, TICK_FX_TICKS + 1, 1.0)
+	var ticks: int = maxi(1, roundi(duration_ms * FpsGovernor.IDLE_ANIM_FPS / 1000.0))
+	_shock_until_tick = _idle_tick + ticks
+	for m: AnimatedSprite2D in _party:
+		_mark("icon/fx_shock", m.position + Vector2(5 * px, -22 * px), 0.0, ticks, 0.6)
+
+
+## A conduct reaction (run on an idle tick): while the party is shocked by the lure, arcs
+## jump between neighbouring members; otherwise between the two front monsters (the party
+## conducting through a shocked pack). Nothing when there is no pair to join.
+func _conduct_arcs() -> void:
+	var pts: Array[Vector2] = []
+	if _idle_tick <= _shock_until_tick and _party.size() >= 2:
+		for m: AnimatedSprite2D in _party:
+			pts.append(m.position + Vector2(0, -12 * px))
+	elif _monsters.size() >= 2:
+		for k: int in 2:
+			var n: AnimatedSprite2D = _monsters[k]["node"]
+			pts.append(n.position + Vector2(0, -10 * px))
+	for i: int in range(1, pts.size()):
+		_mark("icon/fx_arc", (pts[i - 1] + pts[i]) * 0.5, 0.0, TICK_FX_TICKS, 0.9)
+
+
+## The lights go out: the strip darkens for BLACKOUT_TICKS idle ticks and paper lantern
+## jellies appear in free monster slots (in place, no tween), glowing above the dark. A
+## second lights-out while it is dark does not stack.
+func _lights_out() -> void:
+	if is_instance_valid(_blackout):
+		return
+	var dark: ColorRect = ColorRect.new()
+	dark.color = BLACKOUT_COLOR
+	dark.position = lane.position
+	dark.size = lane.size
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dark)
+	_blackout = dark
+	_tick_fx.append({"node": dark, "left": BLACKOUT_TICKS, "dy": 0.0})
+	if not art.has("monster/" + LIGHTS_OUT_SUMMON):
+		return
+	var span: int = slot_span(art.body_width("monster/" + LIGHTS_OUT_SUMMON))
+	for _k: int in LIGHTS_OUT_COUNT:
+		if _free_slot(span) < 0:
+			break
+		_spawn(LIGHTS_OUT_SUMMON, true)
+
+
+## Whether the lights-out overlay is up (tests, screenshots).
+func is_dark() -> bool:
+	return is_instance_valid(_blackout)
 
 
 ## The monster goes under the sand: hidden for `duration_ms` (whole idle ticks), a mound

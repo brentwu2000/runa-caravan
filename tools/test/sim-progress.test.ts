@@ -13,6 +13,7 @@ import {
   gdd14Rows,
   hoursOr,
   median,
+  REGION4_MIN_HOURS,
   runProgress,
   unlockedMaps,
   type ProgressResult,
@@ -182,5 +183,68 @@ describe('sim progression mode', () => {
       entryDeaths: {},
     });
     expect(short.some((r) => r.metric === 'Lv 30 -> 45')).toBe(false);
+  });
+  it('adds the region 4 rows (M21) for runs of REGION4_MIN_HOURS and the angler row', () => {
+    const h = 3600;
+    const run = (lv45: number, lv60: number, entry: number, leg: number): ProgressResult => ({
+      seed: 0,
+      hours: REGION4_MIN_HOURS,
+      levelAtSec: { 1: 0, 15: h, 30: 5 * h, 45: lv45, 60: lv60 },
+      endLevels: [60, 60, 60],
+      endClasses: [],
+      endGear: [],
+      promotedAtSec: [],
+      maps: [],
+      kills: 0,
+      deaths: 0,
+      wipes: 0,
+      inRange: {},
+      entryParty: {},
+      byMap: {},
+      regions: {
+        redsand: { entrySec: 5 * h, firstLegendarySec: 8 * h, firstCardSec: 7 * h },
+        fogharbor: { entrySec: entry, firstLegendarySec: leg, firstCardSec: entry + 3 * h },
+      },
+      levelParty: {},
+      loot: {
+        byRarity: {},
+        items: 0,
+        cards: 0,
+        runes: 0,
+        materials: 0,
+        legendaries: [],
+        cardIds: {},
+        firstLegendarySec: h,
+        firstCardSec: h,
+      },
+      endPity: 0,
+    });
+    const rows = gdd14Rows({
+      progress: [run(14 * h, 28 * h, 14 * h, 18 * h), run(13 * h, 29 * h, 13 * h, 16 * h)],
+      wheatKillsPerHour: [800],
+      mochi: {},
+      entryDeaths: {},
+      angler: [
+        { seed: 0, killed: true, seconds: 80, deaths: 0, wiped: false },
+        { seed: 1, killed: false, seconds: 180, deaths: 3, wiped: true },
+        { seed: 2, killed: true, seconds: 90, deaths: 0, wiped: false },
+      ],
+    });
+    const by = Object.fromEntries(rows.map((r) => [r.metric, r]));
+    expect(by['Lv 45 -> 60']).toMatchObject({ median: 15, ok: true });
+    expect(by['fogharbor first legendary']).toMatchObject({ median: 3.5, ok: true });
+    expect(by['fogharbor first soul card']).toMatchObject({ median: 3, ok: true });
+    expect(by['abyssal_angler Lv60 drops']).toMatchObject({ median: 90, ok: true });
+    // the region 3 rows are still there
+    expect(by['Lv 30 -> 45']).toBeDefined();
+    // shorter runs (region 3 length) leave the region 4 rows out
+    const mid = gdd14Rows({
+      progress: [{ ...run(14 * h, 28 * h, 14 * h, 18 * h), hours: 18 }],
+      wheatKillsPerHour: [800],
+      mochi: {},
+      entryDeaths: {},
+    });
+    expect(mid.some((r) => r.metric === 'Lv 30 -> 45')).toBe(true);
+    expect(mid.some((r) => r.metric === 'Lv 45 -> 60')).toBe(false);
   });
 });

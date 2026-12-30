@@ -1,4 +1,4 @@
-import { Rarity } from '@rune/core';
+import { MONSTER_FX, Rarity } from '@rune/core';
 import { z } from 'zod';
 import { CardsDto, CharacterDto, EmptyBody, ItemDto, Uuid } from './common.schema.js';
 
@@ -96,7 +96,7 @@ export const ScriptEventDto = z.strictObject({
   summonId: z.string().optional(),
   durationMs: z.number().int().optional(),
   /** ability: the monster trigger's display cue (MVP fights). */
-  fx: z.enum(['burrow', 'sand_wave', 'quake']).optional(),
+  fx: z.enum(MONSTER_FX).optional(),
 });
 
 export const SettleResponse = z.strictObject({

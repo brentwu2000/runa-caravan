@@ -1,6 +1,7 @@
 // Event script for the client (GDD 11.3): what to play back, with times in ms from the start
 // of the script. The client only animates it; every number in it was decided by the server.
 import type { RarityId } from './item.js';
+import type { MonsterFx } from './schemas.js';
 
 export type ScriptEventKind =
   | 'spawn'
@@ -48,7 +49,7 @@ export interface ScriptEvent {
   /** summon / ability: how long it lasts (ability: 0 when instant). */
   durationMs?: number;
   /** ability: the trigger's display fx (monsters.json `fx`). */
-  fx?: 'burrow' | 'sand_wave' | 'quake';
+  fx?: MonsterFx;
 }
 
 /**

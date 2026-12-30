@@ -279,3 +279,26 @@
 - [x] Lv 50 以下（原 / M18 隊伍）GDD 14 指標與 HEAD 完全相同
 - [x] 截圖 `M20-*.png`（轉職選單、確認、進階技能樹、晉升後工作列、英雄對照），無破圖與文字超框；`--acceptance=m20` 23 項通過
 - [x] `pnpm check` 全通過（含 ip-check）
+
+---
+
+## M21 區域 4 霧港群島（草案，依 GDD 7.2 區域總表）
+
+- [x] core：`maps.json` 新增 fogharbor_1 / fogharbor_2 / fogharbor_temple（Lv 45–60，unlockAfter 接 redsand_nest）；`regions.json` fogharbor 加 `releaseGate: "post_demo"`、`cardPage` 並 `mvp: true`
+- [x] core：`monsters.json` 新增 14 隻（11 一般、2 精英、Boss `fogbreath_clam`），abyssal_angler（Lv 60 MVP）由空殼補上能力，全部用既有 DSL；名稱依 GDD 1 命名規則原創
+- [x] core：`cards.json` 補新怪魂卡；`legendaries.json` +3（fogharbor 全區、Boss、MVP 來源）；`items.json` 武器補 ilvl 50 / 55 / 60、盾 / 珠 / 箭袋與防具補 48 / 60、項鍊 / 戒指補 60；`affixes.json` 補 minIlvl 50 tier
+- [x] core 測試：解鎖鏈、試玩版 MAP_GATED、第 4 隻 MVP 排程、鮟鱇能力與演出 fx、3 件傳說、ilvl 60 底材與 tier 50 詞綴
+- [x] server：第 4 隻 MVP 排程與挑戰、排行榜新增一榜、fogharbor_1 解鎖條件、試玩版 MAP_GATED 的整合測試
+- [x] sim：`--progress=1 --hours` ≥ 36 時加報 Lv 45→60、區域 4 首件傳說 / 首張魂卡、abyssal_angler（Lv 60 掉落裝）
+- [x] 平衡報告 `docs/balance/m21-region4.md`；GDD 6.3 / 7.3 / 9 / 14 補區域 4；決定記 DECISIONS.md
+- [x] client：地圖選擇、魂卡冊頁籤、MVP 倒數顯示區域 4（含試玩版鎖）；鮟鱇演出 cue（提燈感電、導電電弧、熄燈召水母）；`tools/art-map.json` 補 14 隻怪物、鮟鱇與地圖背景、3 件傳說圖示（CC0 來源記 CREDITS.md）；`client/tests/m21_region_test.gd`、`--acceptance=m21`
+
+**驗收**
+- [x] sim 20 種子中位數：Lv 45→60 12–18 小時；區域 4 同等級地圖死亡 < 3 / 小時
+- [x] abyssal_angler（Lv 60 隊伍、進度跑的掉落裝）60–120 秒
+- [x] 進區後第一件傳說 2–6 小時（含保底）、第一張魂卡 1–4 小時
+- [x] 8 小時離線結算與逐 tick sim 差距 < 15%；8 小時金幣收入與精煉消耗記到 DECISIONS.md
+- [ ] 在區域 4 重量 M20：轉職後每小時經驗比未轉職同組 +10–25%（Lv 50 / 55 / 60、藍裝）——坦克 / 輔助組 +10.0–13.2% 達標；含元素使的組合 +23.6–28.7% 略超上限，未調整（見 docs/balance/m21-region4.md）
+- [x] Lv 45 以下的 GDD 14 指標與 HEAD 完全相同
+- [x] 截圖 `M21-*.png`（三張地圖、MVP 演出、魂卡冊頁），無破圖與文字超框
+- [x] `pnpm check` 全通過（含 ip-check）

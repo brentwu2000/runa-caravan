@@ -111,11 +111,14 @@ describe('sand_whale_saha (third MVP)', () => {
     const first = await t.app.rune.mvpScheduler.tick();
     expect(first.ran).toBe(true);
     const next = await t.app.rune.mvpScheduler.nextSpawns();
-    expect(next.map((n) => [n.mapId, n.mvpId]).sort()).toEqual([
-      ['mossgrove_hollow', 'ancient_mossking'],
-      ['redsand_nest', 'sand_whale_saha'],
-      ['wheatfield_cellar', 'great_mochi'],
-    ]);
+    // (M21 adds fogharbor_temple / abyssal_angler: see region4.test.ts)
+    expect(next.map((n) => [n.mapId, n.mvpId])).toEqual(
+      expect.arrayContaining([
+        ['mossgrove_hollow', 'ancient_mossking'],
+        ['redsand_nest', 'sand_whale_saha'],
+        ['wheatfield_cellar', 'great_mochi'],
+      ]),
+    );
     const s = await guest(t);
     const list = (await call(t, s, 'GET', '/v1/leaderboards')).json<{ boards: string[] }>();
     expect(list.boards).toContain('mvp/sand_whale_saha');

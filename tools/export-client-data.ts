@@ -395,6 +395,7 @@ const CARD_STAT_NAMES: Readonly<Record<string, { name: string; pct: boolean }>> 
   threat: { name: '仇恨', pct: true },
   hpRegenPct: { name: '每秒生命回復', pct: true },
   healTaken: { name: '受到治療', pct: true },
+  healPower: { name: '治療效果', pct: true },
   damageBonus: { name: '傷害', pct: true },
   cooldownReduction: { name: '冷卻縮減', pct: true },
   lifesteal: { name: '吸血', pct: true },

@@ -154,12 +154,19 @@ if (arg('progress') === '1') {
     .filter((x): x is NonNullable<typeof x> => x !== undefined);
   const whale =
     whaleParties.length > 0 ? mvpTrialsOf(data, whaleParties, 'sand_whale_saha', seed) : undefined;
+  // M21: abyssal_angler with each run's Lv 60 party in the gear it found
+  const anglerParties = progress
+    .map((r) => r.levelParty[60])
+    .filter((x): x is NonNullable<typeof x> => x !== undefined);
+  const angler =
+    anglerParties.length > 0 ? mvpTrialsOf(data, anglerParties, 'abyssal_angler', seed) : undefined;
   const rows = gdd14Rows({
     progress,
     wheatKillsPerHour: wheat.map((r) => r.perHour.kills),
     mochi,
     entryDeaths,
     ...(whale === undefined ? {} : { whale }),
+    ...(angler === undefined ? {} : { angler }),
   });
   const secs = (performance.now() - t0) / 1000;
   const h = (s: number | undefined): string =>
@@ -207,6 +214,12 @@ if (arg('progress') === '1') {
       `sand_whale_saha Lv45 drop gear: killed ${kills.length}/${whale.length}, wipes ${whale.filter((t) => t.wiped).length}, deaths median ${med(whale.map((t) => t.deaths)).toFixed(1)}, kill s median ${med(kills.map((t) => t.seconds)).toFixed(1)}, all-attempt s ${whale.map((t) => (t.killed ? t.seconds.toFixed(0) : 'x')).join(' ')}`,
     );
   }
+  if (angler !== undefined) {
+    const kills = angler.filter((t) => t.killed);
+    console.log(
+      `abyssal_angler Lv60 drop gear: killed ${kills.length}/${angler.length}, wipes ${angler.filter((t) => t.wiped).length}, deaths median ${med(angler.map((t) => t.deaths)).toFixed(1)}, kill s median ${med(kills.map((t) => t.seconds)).toFixed(1)}, all-attempt s ${angler.map((t) => (t.killed ? t.seconds.toFixed(0) : 'x')).join(' ')}`,
+    );
+  }
   const regionLines = progress.map((r) => {
     const g = r.regions['redsand'];
     const hh = (x: number | undefined): string =>
@@ -218,6 +231,19 @@ if (arg('progress') === '1') {
   if (progress.some((r) => r.regions['redsand'] !== undefined)) {
     console.log('redsand (region 3) per seed:');
     for (const l of regionLines) console.log(l);
+  }
+  if (progress.some((r) => r.regions['fogharbor'] !== undefined)) {
+    console.log('fogharbor (region 4) per seed:');
+    for (const r of progress) {
+      const g = r.regions['fogharbor'];
+      const after = (x: number): string =>
+        x < 0 ? '-' : ((x - (g?.entrySec ?? 0)) / 3600).toFixed(2);
+      console.log(
+        g === undefined
+          ? `  ${r.seed}: not reached`
+          : `  ${r.seed}: entry ${h(g.entrySec)} h, lv45 ${h(r.levelAtSec[45])} lv50 ${h(r.levelAtSec[50])} lv55 ${h(r.levelAtSec[55])} lv60 ${h(r.levelAtSec[60])}, first legendary +${after(g.firstLegendarySec)} h, first card +${after(g.firstCardSec)} h`,
+      );
+    }
   }
   // guild boss (GDD 15.3): one 60 s attempt with the drop-geared party at map entry levels
   const gbMaps = ['mossgrove_2', 'mossgrove_hollow'];

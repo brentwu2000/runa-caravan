@@ -13,8 +13,8 @@
   "sprites": {
     "monster/abyssal_angler": {
       "file": "res://art/generated/monsters/abyssal_angler.png",
-      "frameW": 34,
-      "frameH": 30,
+      "frameW": 44,
+      "frameH": 45,
       "frames": 7,
       "anims": {
         "idle": [
@@ -31,7 +31,11 @@
           6
         ]
       },
-      "source": "cc0"
+      "source": "cc0",
+      "cardAt": [
+        14,
+        13
+      ]
     },
     "monster/ancient_mossking": {
       "file": "res://art/generated/monsters/ancient_mossking.png",
@@ -209,6 +213,50 @@
       },
       "source": "cc0"
     },
+    "monster/castanet_clam": {
+      "file": "res://art/generated/monsters/castanet_clam.png",
+      "frameW": 24,
+      "frameH": 17,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/chestnut_urchin": {
+      "file": "res://art/generated/monsters/chestnut_urchin.png",
+      "frameW": 19,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/clay_jar_slime": {
       "file": "res://art/generated/monsters/clay_jar_slime.png",
       "frameW": 25,
@@ -235,6 +283,50 @@
       "file": "res://art/generated/monsters/copper_kettle_lurker.png",
       "frameW": 24,
       "frameH": 12,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/coral_shrine_keeper": {
+      "file": "res://art/generated/monsters/coral_shrine_keeper.png",
+      "frameW": 17,
+      "frameH": 26,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/coral_teacup_sprite": {
+      "file": "res://art/generated/monsters/coral_teacup_sprite.png",
+      "frameW": 11,
+      "frameH": 18,
       "frames": 7,
       "anims": {
         "idle": [
@@ -367,6 +459,50 @@
       "file": "res://art/generated/monsters/field_mouse_thief.png",
       "frameW": 24,
       "frameH": 15,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/fogbreath_clam": {
+      "file": "res://art/generated/monsters/fogbreath_clam.png",
+      "frameW": 30,
+      "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/foghorn_toad": {
+      "file": "res://art/generated/monsters/foghorn_toad.png",
+      "frameW": 25,
+      "frameH": 21,
       "frames": 7,
       "anims": {
         "idle": [
@@ -561,6 +697,50 @@
       },
       "source": "cc0"
     },
+    "monster/inkstone_squid": {
+      "file": "res://art/generated/monsters/inkstone_squid.png",
+      "frameW": 24,
+      "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/kelp_noodle_eel": {
+      "file": "res://art/generated/monsters/kelp_noodle_eel.png",
+      "frameW": 21,
+      "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/mini_mochi": {
       "file": "res://art/generated/monsters/mini_mochi.png",
       "frameW": 16,
@@ -737,6 +917,28 @@
       },
       "source": "cc0"
     },
+    "monster/netfloat_puffer": {
+      "file": "res://art/generated/monsters/netfloat_puffer.png",
+      "frameW": 17,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/nian_beast": {
       "file": "res://art/generated/monsters/nian_beast.png",
       "frameW": 30,
@@ -803,10 +1005,76 @@
       },
       "source": "cc0"
     },
+    "monster/paper_lantern_jelly": {
+      "file": "res://art/generated/monsters/paper_lantern_jelly.png",
+      "frameW": 20,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/pinecone_squirrel": {
       "file": "res://art/generated/monsters/pinecone_squirrel.png",
       "frameW": 20,
       "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/powder_keg_imp": {
+      "file": "res://art/generated/monsters/powder_keg_imp.png",
+      "frameW": 12,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/ropeknot_bosun": {
+      "file": "res://art/generated/monsters/ropeknot_bosun.png",
+      "frameW": 20,
+      "frameH": 26,
       "frames": 7,
       "anims": {
         "idle": [
@@ -851,6 +1119,28 @@
       "file": "res://art/generated/monsters/rusty_millstone.png",
       "frameW": 25,
       "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/salted_fish_ghost": {
+      "file": "res://art/generated/monsters/salted_fish_ghost.png",
+      "frameW": 15,
+      "frameH": 18,
       "frames": 7,
       "anims": {
         "idle": [
@@ -1051,6 +1341,28 @@
     "monster/sunbask_lizard": {
       "file": "res://art/generated/monsters/sunbask_lizard.png",
       "frameW": 21,
+      "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/tide_stone_lion": {
+      "file": "res://art/generated/monsters/tide_stone_lion.png",
+      "frameW": 22,
       "frameH": 21,
       "frames": 7,
       "anims": {
@@ -1712,6 +2024,30 @@
       "frameH": 16,
       "frames": 1
     },
+    "icon/fx_lure": {
+      "file": "res://art/generated/icons/fx_lure.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_shock": {
+      "file": "res://art/generated/icons/fx_shock.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_arc": {
+      "file": "res://art/generated/icons/fx_arc.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_tide": {
+      "file": "res://art/generated/icons/fx_tide.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
     "icon/fx_promote": {
       "file": "res://art/generated/icons/fx_promote.png",
       "frameW": 16,
@@ -1753,6 +2089,27 @@
       "frameW": 16,
       "frameH": 16,
       "frames": 1
+    },
+    "bg/bg_fogharbor_1": {
+      "file": "res://art/generated/bg/bg_fogharbor_1.png",
+      "frameW": 320,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0"
+    },
+    "bg/bg_fogharbor_2": {
+      "file": "res://art/generated/bg/bg_fogharbor_2.png",
+      "frameW": 320,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0"
+    },
+    "bg/bg_fogharbor_temple": {
+      "file": "res://art/generated/bg/bg_fogharbor_temple.png",
+      "frameW": 320,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0"
     },
     "bg/bg_mossgrove_1": {
       "file": "res://art/generated/bg/bg_mossgrove_1.png",
@@ -1931,6 +2288,30 @@
       "frameH": 24,
       "frames": 1,
       "source": "cc0"
+    },
+    "icon/legendary_harbor_fog_mantle": {
+      "file": "res://art/generated/icons/legendary_harbor_fog_mantle.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0",
+      "bodyW": 22
+    },
+    "icon/legendary_lure_lantern_blade": {
+      "file": "res://art/generated/icons/legendary_lure_lantern_blade.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0",
+      "bodyW": 22
+    },
+    "icon/legendary_mirage_pearl_staff": {
+      "file": "res://art/generated/icons/legendary_mirage_pearl_staff.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0",
+      "bodyW": 22
     },
     "icon/legendary_mirage_veil": {
       "file": "res://art/generated/icons/legendary_mirage_veil.png",

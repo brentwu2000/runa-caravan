@@ -169,8 +169,8 @@ export function autoEquip(
   return changed;
 }
 
-/** Levels whose party runProgress keeps (the M19 sand_whale_saha check uses Lv 45). */
-export const SNAPSHOT_LEVELS = [45] as const;
+/** Levels whose party runProgress keeps (M19 sand_whale_saha uses Lv 45, M21 abyssal_angler Lv 60). */
+export const SNAPSHOT_LEVELS = [45, 60] as const;
 
 export function runProgress(data: GameData, opts: ProgressOptions): ProgressResult {
   const members = opts.party.map((id) => buildMember(data, id, 1));
@@ -440,10 +440,35 @@ export interface Gdd14Input {
   entryDeaths: Record<string, readonly number[]>;
   /** M19: sand_whale_saha with each run's Lv 45 drop-geared party (omitted: no row). */
   whale?: readonly MvpTrial[];
+  /** M21: abyssal_angler with each run's Lv 60 drop-geared party (omitted: no row). */
+  angler?: readonly MvpTrial[];
 }
 
 /** Progress runs at least this long also report the region 3 (M19) rows. */
 export const REGION3_MIN_HOURS = 16;
+/** Progress runs at least this long also report the region 4 (M21) rows. */
+export const REGION4_MIN_HOURS = 36;
+
+/** Median hours from entering `region` to its first legendary / soul card (+Infinity: none). */
+function afterEntry(
+  p: readonly ProgressResult[],
+  region: string,
+  pick: 'firstLegendarySec' | 'firstCardSec',
+): number {
+  return median(
+    p.map((r) => {
+      const reg = r.regions[region];
+      return reg === undefined
+        ? Number.POSITIVE_INFINITY
+        : hoursOr(reg[pick]) - reg.entrySec / 3600;
+    }),
+  );
+}
+
+/** Median kill seconds of MVP trials (a failed attempt counts as +Infinity). */
+function killSeconds(trials: readonly MvpTrial[]): number {
+  return median(trials.map((t) => (t.killed ? t.seconds : Number.POSITIVE_INFINITY)));
+}
 
 /** The GDD 14 table from progression runs, fixed-map runs and MVP trials. */
 export function gdd14Rows(input: Gdd14Input): Gdd14Row[] {
@@ -487,17 +512,8 @@ export function gdd14Rows(input: Gdd14Input): Gdd14Row[] {
       unit: 'h',
       ok: lv30to45 >= 7 && lv30to45 <= 11,
     });
-    const after = (pick: 'firstLegendarySec' | 'firstCardSec'): number =>
-      median(
-        p.map((r) => {
-          const reg = r.regions['redsand'];
-          return reg === undefined
-            ? Number.POSITIVE_INFINITY
-            : hoursOr(reg[pick]) - reg.entrySec / 3600;
-        }),
-      );
-    const leg3 = after('firstLegendarySec');
-    const card3 = after('firstCardSec');
+    const leg3 = afterEntry(p, 'redsand', 'firstLegendarySec');
+    const card3 = afterEntry(p, 'redsand', 'firstCardSec');
     rows.push(
       {
         metric: 'redsand first legendary',
@@ -516,9 +532,48 @@ export function gdd14Rows(input: Gdd14Input): Gdd14Row[] {
     );
   }
   if (input.whale !== undefined && input.whale.length > 0) {
-    const s = median(input.whale.map((t) => (t.killed ? t.seconds : Number.POSITIVE_INFINITY)));
+    const s = killSeconds(input.whale);
     rows.push({
       metric: 'sand_whale_saha Lv45 drops',
+      band: '60-120',
+      median: s,
+      unit: 's',
+      ok: s >= 60 && s <= 120,
+    });
+  }
+  if (p.length > 0 && p.every((r) => r.hours >= REGION4_MIN_HOURS)) {
+    // M21 target (DECISIONS): the level curve puts Lv 45 -> 60 at about 1.8x Lv 30 -> 45
+    const lv45to60 = median(p.map((r) => hoursOr(r.levelAtSec[60]) - hoursOr(r.levelAtSec[45])));
+    const leg4 = afterEntry(p, 'fogharbor', 'firstLegendarySec');
+    const card4 = afterEntry(p, 'fogharbor', 'firstCardSec');
+    rows.push(
+      {
+        metric: 'Lv 45 -> 60',
+        band: '12-18',
+        median: lv45to60,
+        unit: 'h',
+        ok: lv45to60 >= 12 && lv45to60 <= 18,
+      },
+      {
+        metric: 'fogharbor first legendary',
+        band: '2-6',
+        median: leg4,
+        unit: 'h',
+        ok: leg4 >= 2 && leg4 <= 6,
+      },
+      {
+        metric: 'fogharbor first soul card',
+        band: '1-4',
+        median: card4,
+        unit: 'h',
+        ok: card4 >= 1 && card4 <= 4,
+      },
+    );
+  }
+  if (input.angler !== undefined && input.angler.length > 0) {
+    const s = killSeconds(input.angler);
+    rows.push({
+      metric: 'abyssal_angler Lv60 drops',
       band: '60-120',
       median: s,
       unit: 's',

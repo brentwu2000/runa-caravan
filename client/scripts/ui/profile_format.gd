@@ -91,13 +91,16 @@ static func card_pages(names: ClientData, cards: Dictionary) -> Array[Dictionary
 			"id": region, "name": names.name_of("regions", region),
 			"got": got, "total": ids.size(), "done": ids.size() > 0 and got == ids.size(),
 			"bonusText": Js.s(p, "bonusText"),
+			"gated": PanelModel.region_gated(region, names),
 		})
 	return out
 
 
-## "麥浪平原 3 / 16　完成加成：經驗 +5%（已生效）".
+## "麥浪平原 3 / 16　完成加成：經驗 +5%（已生效）"; a region the demo build has not opened
+## ends with "　試玩版未開放".
 static func page_line(page: Dictionary) -> String:
 	var bonus: String = Js.s(page, "bonusText")
 	var state: String = "（已生效）" if Js.b(page, "done") else "（收齊後生效）"
 	var tail: String = "　完成加成：%s%s" % [bonus, state] if not bonus.is_empty() else ""
-	return "%s %d / %d%s" % [Js.s(page, "name"), Js.i(page, "got"), Js.i(page, "total"), tail]
+	var gate: String = "　試玩版未開放" if Js.b(page, "gated") else ""
+	return "%s %d / %d%s%s" % [Js.s(page, "name"), Js.i(page, "got"), Js.i(page, "total"), tail, gate]

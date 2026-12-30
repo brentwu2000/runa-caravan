@@ -142,6 +142,8 @@ func lock_reason(event: Dictionary, unlocked: Array[String]) -> String:
 	if not Js.dict(event, "myAttempt").is_empty():
 		return "已挑戰（每次出現限 1 次）"
 	var map_id: String = Js.s(event, "mapId")
+	if names != null and PanelModel.map_gated(map_id, names):
+		return ErrorMessages.text("MAP_GATED")
 	if not unlocked.is_empty() and not unlocked.has(map_id):
 		var need: String = ""
 		if names != null:

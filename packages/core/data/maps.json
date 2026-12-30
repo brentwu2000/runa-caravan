@@ -357,5 +357,120 @@
     "progressToBoss": 180,
     "unlockAfter": "redsand_2",
     "background": "bg_redsand_nest"
+  },
+  {
+    "id": "fogharbor_1",
+    "name": "珊瑚淺灘",
+    "name_en": "Coral Shallows",
+    "regionId": "fogharbor",
+    "levelRange": [45, 50],
+    "density": 6,
+    "eliteRate": 0.12,
+    "elementBias": ["water", "lightning", "wind"],
+    "spawns": [
+      {
+        "monsterId": "chestnut_urchin",
+        "weight": 25
+      },
+      {
+        "monsterId": "coral_teacup_sprite",
+        "weight": 25
+      },
+      {
+        "monsterId": "kelp_noodle_eel",
+        "weight": 25
+      },
+      {
+        "monsterId": "paper_lantern_jelly",
+        "weight": 20
+      },
+      {
+        "monsterId": "ropeknot_bosun",
+        "weight": 5
+      }
+    ],
+    "progressToBoss": 150,
+    "unlockAfter": "redsand_nest",
+    "background": "bg_fogharbor_1"
+  },
+  {
+    "id": "fogharbor_2",
+    "name": "海盜船骸",
+    "name_en": "Corsair Wreck",
+    "regionId": "fogharbor",
+    "levelRange": [50, 55],
+    "density": 6,
+    "eliteRate": 0.14,
+    "elementBias": ["water", "fire", "dark", "wind"],
+    "spawns": [
+      {
+        "monsterId": "castanet_clam",
+        "weight": 20
+      },
+      {
+        "monsterId": "netfloat_puffer",
+        "weight": 20
+      },
+      {
+        "monsterId": "foghorn_toad",
+        "weight": 20
+      },
+      {
+        "monsterId": "salted_fish_ghost",
+        "weight": 20
+      },
+      {
+        "monsterId": "powder_keg_imp",
+        "weight": 15
+      },
+      {
+        "monsterId": "ropeknot_bosun",
+        "weight": 5
+      }
+    ],
+    "progressToBoss": 180,
+    "unlockAfter": "fogharbor_1",
+    "background": "bg_fogharbor_2"
+  },
+  {
+    "id": "fogharbor_temple",
+    "name": "沉沒神殿",
+    "name_en": "Sunken Temple",
+    "regionId": "fogharbor",
+    "levelRange": [55, 60],
+    "density": 6,
+    "eliteRate": 0.16,
+    "elementBias": ["water", "earth", "dark", "holy"],
+    "spawns": [
+      {
+        "monsterId": "inkstone_squid",
+        "weight": 25
+      },
+      {
+        "monsterId": "tide_stone_lion",
+        "weight": 25
+      },
+      {
+        "monsterId": "salted_fish_ghost",
+        "weight": 20
+      },
+      {
+        "monsterId": "powder_keg_imp",
+        "weight": 20
+      },
+      {
+        "monsterId": "coral_shrine_keeper",
+        "weight": 5
+      },
+      {
+        "monsterId": "ropeknot_bosun",
+        "weight": 5
+      }
+    ],
+    "bossId": "fogbreath_clam",
+    "mvpId": "abyssal_angler",
+    "progressToBoss": 200,
+    "unlockAfter": "fogharbor_2",
+    "background": "bg_fogharbor_temple"
   }
 ]
