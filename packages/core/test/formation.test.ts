@@ -11,6 +11,7 @@ import {
   GearPresets,
   guildBossAttempt,
   insertAtFreeTimes,
+  mvpMapId,
   normalizeScript,
   PRESENTATION_KINDS,
   settle,
@@ -22,6 +23,7 @@ import {
   type ScriptEvent,
   type SettleInput,
 } from '../src/index.js';
+import { runBossFight } from '../src/bossFight.js';
 import { at, data } from './combatHelpers.js';
 import { loadGameData } from './gameData.js';
 
@@ -350,8 +352,28 @@ describe('script cues (M23)', () => {
     const r = settle(data, settleInput(data, eff, 8, 99));
     const kills = r.script.filter((e) => e.kind === 'kill').length;
     const cues = r.script.filter((e) => PRESENTATION_KINDS.includes(e.kind)).length;
-    expect(cues).toBeLessThanOrEqual(kills * data.online.settle.scriptHits.maxPerKill + kills);
+    expect(cues).toBeLessThanOrEqual(kills * data.online.settle.scriptHits.maxPerKill);
     expect(JSON.stringify(r.script).length).toBeLessThan(32_000);
+  });
+
+  it('settle: charges count against the cue cap (≤ maxPerKill per kill, ≤ max per script) and end inside the window', () => {
+    const hc = data.online.settle.scriptHits;
+    let charges = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const hours of [0.05, 0.3, 8]) {
+        const r = settle(data, settleInput(data, eff, hours, seed));
+        const cues = r.script.filter((e) => PRESENTATION_KINDS.includes(e.kind));
+        expect(cues.length).toBeLessThanOrEqual(hc.max);
+        const perKill = new Map<number | undefined, number>();
+        for (const c of cues) perKill.set(c.uid, (perKill.get(c.uid) ?? 0) + 1);
+        for (const n of perKill.values()) expect(n).toBeLessThanOrEqual(hc.maxPerKill);
+        for (const c of cues.filter((e) => e.kind === 'charge')) {
+          charges += 1;
+          expect(c.endMs).toBeLessThanOrEqual(hours * HOUR);
+        }
+      }
+    }
+    expect(charges).toBeGreaterThan(0);
   });
 
   it('MVP: hit cues change nothing else; ≤ scriptHitsPerSec per second; uids line up', () => {
@@ -399,6 +421,22 @@ describe('script cues (M23)', () => {
     }
   });
 
+  it('boss fight: a charge still on its way when the fight ends gets a cue ending with the fight', () => {
+    const d = diveData('mini_mochi', { ...ALWAYS, target: 'back_random' });
+    const f = runBossFight(d, party(d, 15), {
+      mapId: mvpMapId(d, 'great_mochi'),
+      monsterId: 'great_mochi',
+      seed: 4,
+      maxSec: 600,
+      hpSampleSec: 5,
+      afterStep: (c) => c.monsters.some((m) => m.diveUid >= 0),
+    });
+    const end = Math.round(f.seconds * 1000);
+    const open = f.cues.filter((e) => e.kind === 'charge' && e.endMs === end);
+    expect(open.length).toBeGreaterThan(0);
+    for (const c of open) expect(c.tMs).toBeLessThanOrEqual(end);
+  });
+
   it('guild boss: hit cues change nothing else', () => {
     const p = party(data, 30);
     const a = guildBossAttempt(data, { party: p, seed: 3, guildLevel: 1 });
@@ -429,5 +467,8 @@ describe('script cues (M23)', () => {
     expect(out.filter((e) => e.kind !== 'hit' && e.kind !== 'charge')).toEqual(base);
     expect(out.map((e) => e.tMs)).toEqual([9, 10, 11, 12, 13, 40]); // past maxMs: dropped
     expect(out.find((e) => e.kind === 'charge')?.endMs).toBe(90);
+    // endMs never runs past the window
+    const late = insertAtFreeTimes(base, [{ tMs: 80, kind: 'charge', endMs: 150 }], 100);
+    expect(late.find((e) => e.kind === 'charge')?.endMs).toBe(100);
   });
 });

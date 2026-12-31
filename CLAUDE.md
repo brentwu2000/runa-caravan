@@ -101,7 +101,7 @@ godot --headless --path client -s tools/lint.gd   # 客戶端規則檢查（由 
 - 客戶端隨機（`randf()` 等）只能用在純演出（粒子、傷害數字抖動）；`tools/lint.gd` 擋 `client/scripts/net/` 與 `client/scripts/ui/` 內的隨機呼叫。
 - 收到伺服器回應後才更新數值；樂觀更新只限 UI 動畫，失敗要回復。
 - 美術用 `pnpm gen-art` 產生的佔位圖，經 `client/art/manifest.json` 以 id 取用；紋理過濾 Nearest、開 2D 像素對齊。
-- 視窗：透明、無邊框、置頂；strip 用 `DisplayServer.window_set_mouse_passthrough()` 只讓把手區接收滑鼠；面板是獨立 `Window`。細節見 ROADMAP M8。
+- 視窗：透明、無邊框；置頂預設關閉，可在設定（`user://window.cfg`）開啟；strip 用 `DisplayServer.window_set_mouse_passthrough()` 只讓把手區接收滑鼠；面板是獨立 `Window`。細節見 ROADMAP M8。
 - 中文字型缺字時用 `SystemFont`，不要下載字型檔。
 
 ---

@@ -92,7 +92,7 @@ export const PRESENTATION_KINDS: readonly ScriptEventKind[] = ['hit', 'charge', 
  * Adds display-only events to a normalized script without moving any of its events: each
  * extra event takes the free integer ms nearest to its tMs (t, t+1, t−1, t+2, ...) within
  * [0, maxMs]; one that finds no free ms nearby (within 50 ms) is dropped. `endMs` keeps
- * its distance to tMs. `limits[i]`, when given, is a latest time for extra[i] (a hit
+ * its distance to tMs, clamped to [tMs, maxMs]. `limits[i]`, when given, is a latest time for extra[i] (a hit
  * must not land after its kill). The result is sorted and strictly increasing again.
  */
 export function insertAtFreeTimes(
@@ -118,7 +118,9 @@ export function insertAtFreeTimes(
     if (t < 0) return;
     used.add(t);
     const ev: ScriptEvent = { ...e, tMs: t };
-    if (e.endMs !== undefined) ev.endMs = Math.max(t, Math.round(e.endMs + (t - e.tMs)));
+    if (e.endMs !== undefined) {
+      ev.endMs = Math.max(t, Math.min(maxMs, Math.round(e.endMs + (t - e.tMs))));
+    }
     added.push(ev);
   });
   return [...base, ...added].sort((a, b) => a.tMs - b.tMs);

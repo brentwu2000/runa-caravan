@@ -47,7 +47,7 @@ func _run() -> void:
 	account = m.account_id
 	check("new guest account (3 members, Lv 1)", m.party.size() == 3 and _min_level() == 1, account)
 	var lv: Dictionary = dev_grant(["--level=45", "--backdate-hours=0.2"])
-	var sr: ApiResponse = await panel.actions.settle()
+	var sr: ApiResponse = await settle_retry(0.2)
 	check("dev:grant --level=45, then a settle", not lv.is_empty() and sr.is_ok() and _min_level() >= 45, "min Lv %d (%s)" % [_min_level(), sr.error_code])
 	check("the settle opens fogharbor_1 only (unlockAfter redsand_nest, Lv 45)",
 			m.unlocked_maps.has("fogharbor_1") and not m.unlocked_maps.has("fogharbor_2") and not m.unlocked_maps.has("fogharbor_temple"),
@@ -145,7 +145,7 @@ func _run() -> void:
 	var stage: Stage = main.get("_stage")
 	stage.queue.clear()
 	dev_grant(["--backdate-hours=0.3"])
-	var r: ApiResponse = await panel.actions.settle()
+	var r: ApiResponse = await settle_retry(0.3)
 	var summary: Dictionary = Js.dict(r.body(), "summary")
 	var spawned: Dictionary = {}
 	for e: Dictionary in Js.dicts(Js.arr(r.body(), "script")):
@@ -186,7 +186,7 @@ func _perf_run() -> void:
 	var r: ApiResponse = await panel.actions.change_map(perf_map)
 	check("perf: change map to %s" % perf_map, r.is_ok() and panel.model.map_id == perf_map, r.error_code)
 	dev_grant(["--backdate-hours=0.05"])
-	await panel.actions.settle()
+	await settle_retry(0.05)
 	panel.queue_free()
 	await _wait(5.0)
 	print("PERF IDLE START %s pid=%d" % [perf_map, OS.get_process_id()])

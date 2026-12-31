@@ -823,9 +823,10 @@ function buildScript(
 /**
  * M23 display cues of a settle script, drawn from their own Rng (seeded by the input
  * rngState), so the settlement's rolls and every existing event time stay the same: per
- * scripted kill up to online.settle.scriptHits.maxPerKill attack cues (the killing blow
- * first, earlier hits at the attacker's cadence, an incoming hit with incomingChance) and a
- * `charge` with the map's dive rate (Efficiency.divesPerKill); the kill event names the
+ * scripted kill up to online.settle.scriptHits.maxPerKill cues, a `charge` included (a
+ * charge with the map's dive rate, Efficiency.divesPerKill, ending inside the window; an
+ * incoming hit with incomingChance; the killing blow, then earlier hits at the attacker's
+ * cadence), so the script holds at most scriptHits.max cues; the kill event names the
  * member of the killing blow. Cues take free ms (insertAtFreeTimes).
  */
 function settleCues(
@@ -876,7 +877,8 @@ function settleCues(
     let hitTarget: number | undefined;
     let incomingFrom = earliest;
     const dp = s.eff?.divesPerKill?.[k.monsterId ?? ''] ?? 0;
-    if (rec?.dive !== undefined && dp > 0 && back.length > 0 && rng.chance(dp)) {
+    // (a charge counts against the cue budget; the killing blow always keeps one)
+    if (rec?.dive !== undefined && dp > 0 && back.length > 0 && budget > 1 && rng.chance(dp)) {
       const want = rec.dive.target === 'ranged' ? 'ranged' : 'cast';
       const pool =
         rec.dive.target === 'ranged' || rec.dive.target === 'caster'
@@ -884,7 +886,7 @@ function settleCues(
           : [];
       const target = rng.pick(pool.length > 0 ? pool : back) ?? 0;
       const tMs = t0 + Math.floor(span * 0.3);
-      const endMs = tMs + Math.floor(span * 0.25);
+      const endMs = Math.min(s.windowMs, tMs + Math.floor(span * 0.25));
       const ev: ScriptEvent = { tMs, kind: 'charge', uid, member: target, endMs };
       if (front.length > 0 && rng.chance(s.eff?.interceptRate ?? 0)) {
         ev.intercepted = rng.pick(front) ?? 0;
@@ -892,6 +894,7 @@ function settleCues(
       extra.push(ev);
       hitTarget = ev.intercepted ?? target;
       incomingFrom = endMs;
+      budget -= 1;
     }
     if (budget > 1 && rng.chance(hc.incomingChance)) {
       const member = hitTarget ?? threatPick();

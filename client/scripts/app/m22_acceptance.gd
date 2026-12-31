@@ -158,7 +158,8 @@ func _setup_party(m: PanelModel) -> void:
 		var cr: ApiResponse = await eq.class_change(CLASSES[i])
 		await panel.actions.auto_stats(_member_id(i))
 		await panel.actions.auto_skills(_member_id(i))
-		check("member %d -> %s, auto stats / skills" % [i, CLASSES[i]], cr.is_ok() and Js.s(m.party[i], "classId") == CLASSES[i], panel.status_text)
+		check("member %d -> %s, auto stats / skills" % [i, CLASSES[i]], cr.is_ok() and Js.s(m.party[i], "classId") == CLASSES[i],
+				"%s %s (Lv %d %s)" % [cr.error_code, panel.status_text, Js.i(m.party[i], "level"), Js.s(m.party[i], "classId")])
 	if m.bag_capacity - m.bag.size() < 13:
 		var room: Array[String] = []
 		for it: Dictionary in m.bag.slice(0, 13):

@@ -48,6 +48,7 @@ func setup(api: ApiClient, me: Dictionary, client_data: ClientData, library: Art
 	content_scale_factor = ui_scale
 	size = Vector2i(roundi(WindowModes.PANEL_SIZE.x * ui_scale), roundi(WindowModes.PANEL_SIZE.y * ui_scale))
 	min_size = size / 2
+	always_on_top = WindowSettings.on_top
 	transient = false
 	wrap_controls = false
 	close_requested.connect(queue_free)

@@ -24,7 +24,7 @@ func setup(ui_scale: float) -> void:
 	UiTheme.apply(self)
 	content_scale_factor = ui_scale
 	size = Vector2i(roundi(SIZE.x * ui_scale), roundi(SIZE.y * ui_scale))
-	always_on_top = true
+	always_on_top = WindowSettings.on_top
 	transient = false
 	wrap_controls = false
 	# shown without activation (Onboarding hands the focus back), still clickable

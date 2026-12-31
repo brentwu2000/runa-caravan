@@ -260,5 +260,9 @@ export function runBossFight(
     if (stop || gone) break;
   }
   flushHits();
+  // a charge still on its way when the fight ends: it ends with the fight
+  const endT = Math.round(combat.time * 1000);
+  for (const [uid, start] of charges) cues.push(chargeCue(uid, start, Math.max(start.tMs, endT)));
+  charges.clear();
   return { combat, boss, seconds: Math.round(combat.time * 1000) / 1000, script, cues };
 }

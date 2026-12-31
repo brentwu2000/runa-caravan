@@ -42,6 +42,65 @@ func test_token_expired_refreshes_then_retries_with_same_key() -> void:
 	assert_str(api.refresh_token).is_equal("R2-refresh-token")
 
 
+## A transport that answers one frame later (requests in flight overlap).
+class SlowTransport:
+	extends FakeTransport
+
+	func send(method: String, url: String, headers: PackedStringArray, body: String) -> ApiResponse:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return super(method, url, headers, body)
+
+
+func test_concurrent_token_expiry_refreshes_once() -> void:
+	# the server rotates the refresh token: presenting R1 twice is reuse (revokes the session)
+	var slow: SlowTransport = SlowTransport.new()
+	api = ApiClient.new(slow, "http://test/v1")
+	api.access_token = "A1"
+	api.refresh_token = "R1-refresh-token"
+	slow.on("POST /idle/settle", [FakeTransport.err(401, "TOKEN_EXPIRED"), FakeTransport.ok({"done": true})])
+	slow.on("POST /party/class-change", [FakeTransport.err(401, "TOKEN_EXPIRED"), FakeTransport.ok({"done": true})])
+	slow.on("POST /auth/refresh", [FakeTransport.ok({"accessToken": "A2", "refreshToken": "R2-refresh-token"}), FakeTransport.err(401, "REFRESH_TOKEN_REUSED")])
+	var done: Array[ApiResponse] = []
+	var go: Callable = func(path: String) -> void:
+		var r: ApiResponse = await api.request("POST", path, {})
+		done.append(r)
+	go.call("/idle/settle")
+	go.call("/party/class-change")
+	for _i: int in 30:
+		if done.size() == 2:
+			break
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	assert_int(done.size()).is_equal(2)
+	for r: ApiResponse in done:
+		assert_bool(r.is_ok()).is_true()
+	assert_int(slow.paths().count("POST /auth/refresh")).is_equal(1)
+	assert_str(api.access_token).is_equal("A2")
+	assert_str(api.refresh_token).is_equal("R2-refresh-token")
+
+
+func test_expired_after_a_refresh_elsewhere_resends_without_refreshing() -> void:
+	var slow: SlowTransport = SlowTransport.new()
+	api = ApiClient.new(slow, "http://test/v1")
+	api.access_token = "A1"
+	api.refresh_token = "R2-refresh-token"
+	slow.on("GET /me", [FakeTransport.err(401, "TOKEN_EXPIRED"), FakeTransport.ok({"x": 1})])
+	var done: Array[ApiResponse] = []
+	var go: Callable = func() -> void:
+		var r: ApiResponse = await api.request("GET", "/me")
+		done.append(r)
+	go.call()
+	# (another request refreshed while this one was on the wire)
+	api.access_token = "A2"
+	for _i: int in 30:
+		if done.size() == 1:
+			break
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	assert_int(done.size()).is_equal(1)
+	assert_bool(done[0].is_ok()).is_true()
+	assert_array(slow.paths()).is_equal(["GET /me", "GET /me"])
+	assert_str(slow.header(1, "Authorization")).is_equal("Bearer A2")
+
+
 func test_rejected_refresh_clears_tokens() -> void:
 	fake.on("GET /me", [FakeTransport.err(401, "TOKEN_EXPIRED")])
 	fake.on("POST /auth/refresh", [FakeTransport.err(401, "UNAUTHORIZED")])

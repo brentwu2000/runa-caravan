@@ -1,7 +1,9 @@
 class_name AudioSettingsWindow
 extends Window
-## "音效設定" (M14) in its own OS window: a slider and a mute box per bus (主音量 / 音效 /
-## 音樂) and the two music switches. Every change applies at once and is saved to
+## "設定" in its own OS window. 音效 (M14): a slider and a mute box per bus (主音量 / 音效 /
+## 音樂) and the two music switches. 視窗 (2026-12-31): the "視窗置頂" box (WindowSettings,
+## user://window.cfg, off by default), applied at once to every game window through
+## `apply_window` and saved on each toggle. Every change applies at once and is saved to
 ## user://audio.cfg (AudioSettings); nothing here touches the server. A slider saves when
 ## it is released (or SAVE_DELAY_S after its last keyboard / wheel step, or when the
 ## window closes), not on every step of a drag.
@@ -16,19 +18,25 @@ var sliders: Dictionary = {}
 var mutes: Dictionary = {}
 var idle_box: CheckBox
 var fight_box: CheckBox
+var window_settings: WindowSettings = null
+## Applies a changed WindowSettings (main.gd: the flag on the strip and its windows).
+var apply_window: Callable = Callable()
+var on_top_box: CheckBox
 ## A slider change not yet written to audio.cfg.
 var dirty: bool = false
 var _save_timer: Timer
 
 
-func setup(s: AudioSettings, ui_scale: float, apply_fn: Callable = Callable()) -> void:
+func setup(s: AudioSettings, ui_scale: float, apply_fn: Callable = Callable(), win: WindowSettings = null, apply_window_fn: Callable = Callable()) -> void:
 	settings = s
 	apply = apply_fn
-	title = "音效設定"
+	window_settings = win
+	apply_window = apply_window_fn
+	title = "設定"
 	UiTheme.apply(self)
 	content_scale_factor = ui_scale
-	size = Vector2i(roundi(360 * ui_scale), roundi(290 * ui_scale))
-	always_on_top = true
+	size = Vector2i(roundi(360 * ui_scale), roundi((290 if win == null else 350) * ui_scale))
+	always_on_top = WindowSettings.on_top
 	transient = false
 	wrap_controls = false
 	close_requested.connect(queue_free)
@@ -47,7 +55,7 @@ func setup(s: AudioSettings, ui_scale: float, apply_fn: Callable = Callable()) -
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	margin.add_child(box)
-	box.add_child(UiTheme.label("音效設定", 16, UiTheme.ACCENT))
+	box.add_child(UiTheme.label("音效", 16, UiTheme.ACCENT))
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)
@@ -97,6 +105,20 @@ func setup(s: AudioSettings, ui_scale: float, apply_fn: Callable = Callable()) -
 	var note: Label = UiTheme.label("工作列被遮住、隱藏或暫停演出時：音樂暫停、戰鬥音效靜音。", 11, UiTheme.TEXT_DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	box.add_child(note)
+	if win != null:
+		box.add_child(UiTheme.label("視窗", 16, UiTheme.ACCENT))
+		on_top_box = CheckBox.new()
+		on_top_box.text = "視窗置頂"
+		on_top_box.button_pressed = win.always_on_top
+		on_top_box.toggled.connect(func(on: bool) -> void:
+			window_settings.always_on_top = on
+			window_settings.save()
+			if apply_window.is_valid():
+				apply_window.call(window_settings))
+		box.add_child(on_top_box)
+		var top_note: Label = UiTheme.label("開啟後工作列條、浮窗與面板會保持在其他程式上方（預設關閉）", 11, UiTheme.TEXT_DIM)
+		top_note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		box.add_child(top_note)
 	var ok: Button = UiTheme.button("關閉", queue_free)
 	box.add_child(ok)
 

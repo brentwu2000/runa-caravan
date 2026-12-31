@@ -34,7 +34,6 @@ gdscript/warnings/unsafe_cast=2
 window/size/viewport_width=1280
 window/size/viewport_height=96
 window/size/borderless=true
-window/size/always_on_top=true
 window/size/transparent=true
 window/per_pixel_transparency/allowed=true
 window/subwindows/embed_subwindows=false

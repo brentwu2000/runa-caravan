@@ -27,7 +27,7 @@ func show_summary(summary: Dictionary, names: ClientData, ui_scale: float, party
 	UiTheme.apply(self)
 	content_scale_factor = ui_scale
 	size = Vector2i(roundi(440 * ui_scale), roundi(280 * ui_scale))
-	always_on_top = true
+	always_on_top = WindowSettings.on_top
 	transient = false
 	wrap_controls = false
 	close_requested.connect(queue_free)

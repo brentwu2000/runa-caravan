@@ -23,6 +23,10 @@ extends Control
 ## --session=<name> (own login file, see session.gd), --open-audio (opens the audio
 ## settings window; a capture also saves it as <name>-audio.png).
 ##
+## Windows are NOT always on top by default (2026-12-31): 設定 → 視窗置頂 (or the menu's
+## check item) turns it on for the strip / mini and every game window (WindowSettings,
+## user://window.cfg).
+##
 ## M14 audio: the stage's script events cue Sfx through StageCueQueue; MVP / guild boss
 ## playbacks switch the music to the fight track; the 5 FPS state pauses music.
 ##
@@ -33,7 +37,7 @@ extends Control
 ## chat and the system-announcement marquee. Losing only the WebSocket keeps the strip
 ## "online" (REST decides that) and just marks the live link as down.
 
-enum MenuId { STRIP, MINI, PANEL, PAUSE, QUIT, GUIDE, AUDIO, MUSIC }
+enum MenuId { STRIP, MINI, PANEL, PAUSE, QUIT, GUIDE, AUDIO, MUSIC, ON_TOP }
 
 const BAND_COLOR: Color = Color(0.08, 0.07, 0.11, 0.55)
 const CAPTURE_BACKDROP: Color = Color("3b4a5c")
@@ -88,6 +92,8 @@ var _open_panel_on_me: bool = false
 var _acceptance: String = ""
 var _open_audio: bool = false
 var _audio_window: AudioSettingsWindow = null
+## user://window.cfg: the "視窗置頂" flag (off by default).
+var window_settings: WindowSettings = null
 ## Gold last shown on the HUD (-1 = none yet): a rise plays the coin sound.
 var _shown_gold: int = -1
 var online: Online
@@ -156,6 +162,8 @@ func _ready() -> void:
 	get_viewport().transparent_bg = true
 	OS.low_processor_usage_mode = true
 	_parse_args()
+	window_settings = WindowSettings.load_from()
+	WindowSettings.on_top = window_settings.always_on_top
 	get_window().mouse_entered.connect(_on_mouse_entered)
 	get_window().mouse_exited.connect(func() -> void: _hovered = false)
 	# every OS window below the strip (popup menus, tooltips, panel, journal, dialogs),
@@ -436,7 +444,8 @@ func _fill_menu(p: PopupMenu) -> void:
 	p.add_item("新手引導", MenuId.GUIDE)
 	p.add_check_item("暫停演出", MenuId.PAUSE)
 	p.add_check_item("閒置音樂", MenuId.MUSIC)
-	p.add_item("音效設定…", MenuId.AUDIO)
+	p.add_check_item("視窗置頂", MenuId.ON_TOP)
+	p.add_item("設定…", MenuId.AUDIO)
 	p.add_separator()
 	p.add_item("離開", MenuId.QUIT)
 	if not p.id_pressed.is_connected(_on_menu):
@@ -448,6 +457,7 @@ func _sync_menu(p: PopupMenu) -> void:
 	p.set_item_checked(p.get_item_index(MenuId.MINI), mode == WindowModes.Mode.MINI)
 	p.set_item_checked(p.get_item_index(MenuId.PAUSE), paused)
 	p.set_item_checked(p.get_item_index(MenuId.MUSIC), Sfx.settings != null and Sfx.settings.idle_music)
+	p.set_item_checked(p.get_item_index(MenuId.ON_TOP), WindowSettings.on_top)
 
 
 ## System tray via StatusIndicator (Godot 4.3+; Windows and macOS). The strip's menu
@@ -475,7 +485,7 @@ func _apply_mode() -> void:
 	ui_scale = maxf(1.0, DisplayServer.screen_get_scale(screen))
 	var usable: Rect2i = DisplayServer.screen_get_usable_rect(screen)
 	w.borderless = true
-	w.always_on_top = true
+	w.always_on_top = WindowSettings.on_top
 	w.transparent = true
 	w.unresizable = true
 	w.content_scale_factor = ui_scale
@@ -623,6 +633,10 @@ func _on_menu(id: int) -> void:
 			s.idle_music = not s.idle_music
 			s.save()
 			_apply_audio(s)
+		MenuId.ON_TOP:
+			window_settings.always_on_top = not window_settings.always_on_top
+			window_settings.save()
+			_apply_window_settings(window_settings)
 		MenuId.AUDIO:
 			open_audio_settings()
 		MenuId.QUIT:
@@ -635,11 +649,22 @@ func open_audio_settings() -> AudioSettingsWindow:
 		_audio_window.grab_focus()
 		return _audio_window
 	_audio_window = AudioSettingsWindow.new()
-	_audio_window.setup(Sfx.settings, ui_scale, _apply_audio)
+	_audio_window.setup(Sfx.settings, ui_scale, _apply_audio, window_settings, _apply_window_settings)
 	add_child(_audio_window)
 	Sfx.play("ui_open")
 	_show_centered(_audio_window)
 	return _audio_window
+
+
+## "視窗置頂" on / off, live: the strip / mini and every open game window (panel, journal,
+## settings, guide card); later ones read WindowSettings.on_top when they are built.
+func _apply_window_settings(s: WindowSettings) -> void:
+	window_settings = s
+	WindowSettings.apply_to(get_window(), s.always_on_top)
+	if _audio_window != null and is_instance_valid(_audio_window) and _audio_window.on_top_box != null:
+		_audio_window.on_top_box.set_pressed_no_signal(s.always_on_top)
+	for p: PopupMenu in _menus():
+		_sync_menu(p)
 
 
 func _apply_audio(s: AudioSettings) -> void:
@@ -826,7 +851,8 @@ func _on_journal(summary: Dictionary) -> void:
 	_show_centered(j)
 
 
-## Separate OS windows (not popups: an always-on-top parent cannot have transient children).
+## Separate OS windows (not popups: with 視窗置頂 on, an always-on-top parent cannot have
+## transient children).
 func _show_centered(w: Window) -> void:
 	var usable: Rect2i = DisplayServer.screen_get_usable_rect(get_window().current_screen)
 	w.position = usable.position + (usable.size - w.size) / 2

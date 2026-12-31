@@ -1919,6 +1919,24 @@ func at_rest() -> bool:
 	return not _moving
 
 
+## What keeps the motion step running (acceptance diagnostics): "" when at rest.
+func rest_blockers() -> String:
+	if not _moving:
+		return ""
+	var now: int = _now()
+	var out: PackedStringArray = PackedStringArray()
+	if not _corpses.is_empty():
+		out.append("corpses %d (last in %d ms)" % [_corpses.size(), Js.i(_corpses[-1], "until") - now])
+	if not _shots.is_empty():
+		out.append("shots %d" % _shots.size())
+	if not _fx_at.is_empty():
+		out.append("fx %d (next in %d ms)" % [_fx_at.size(), Js.i(_fx_at[0], "at") - now])
+	for m: ActorMotion in _units():
+		if m.busy() or now < m.locked_until:
+			out.append("%s busy=%s locked %d ms" % [m.key, str(m.busy()), m.locked_until - now])
+	return ", ".join(out) if not out.is_empty() else "moving flag only"
+
+
 func _focus_pos() -> Vector2:
 	if not _monsters.is_empty():
 		var node: AnimatedSprite2D = _monsters[0]["node"]

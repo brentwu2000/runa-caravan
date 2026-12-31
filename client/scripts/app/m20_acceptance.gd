@@ -46,7 +46,7 @@ func _run() -> void:
 	account = m.account_id
 	check("new guest account (3 members, Lv 1)", m.party.size() == 3 and _min_level() == 1, account)
 	var lv: Dictionary = dev_grant(["--level=50", "--backdate-hours=0.2"])
-	var sr: ApiResponse = await panel.actions.settle()
+	var sr: ApiResponse = await settle_retry(0.2)
 	check("dev:grant --level=50, then a settle", not lv.is_empty() and sr.is_ok() and _min_level() >= 50, "min Lv %d (%s)" % [_min_level(), sr.error_code])
 
 	# ---- base classes first (a recruit cannot skip a tier), autoBuild off so points are ours
@@ -166,7 +166,7 @@ func _run() -> void:
 	var stage: Stage = main.get("_stage")
 	stage.queue.clear()
 	dev_grant(["--backdate-hours=0.2"])
-	var r2: ApiResponse = await panel.actions.settle()
+	var r2: ApiResponse = await settle_retry(0.2)
 	var adv_casts: Dictionary = {}
 	for e: Dictionary in Js.dicts(Js.arr(r2.body(), "script")):
 		if Js.s(e, "kind") == "cast":
@@ -227,7 +227,7 @@ func _perf_run(eq: EquipTab) -> void:
 			await panel.actions.auto_skills(_member_id(i))
 			check("perf: member %d -> %s" % [i, PROMOTE[i]], r.is_ok(), r.error_code)
 	dev_grant(["--backdate-hours=0.05"])
-	await panel.actions.settle()
+	await settle_retry(0.05)
 	panel.queue_free()
 	await _wait(5.0)
 	print("PERF IDLE START %s pid=%d" % [perf_party, OS.get_process_id()])

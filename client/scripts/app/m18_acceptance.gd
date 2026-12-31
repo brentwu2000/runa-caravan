@@ -47,7 +47,7 @@ func _run() -> void:
 		if _min_level() >= 10:
 			break
 		dev_grant(["--backdate-hours=12"])
-		var sr: ApiResponse = await panel.actions.settle()
+		var sr: ApiResponse = await settle_retry(12.0)
 		print("settle %d: %s lv=%d" % [i, sr.error_code if not sr.is_ok() else "ok", _min_level()])
 	check("party reached Lv 10 through settlements", _min_level() >= 10, "min Lv %d" % _min_level())
 	if m.bag_capacity - m.bag.size() < 6:
@@ -140,7 +140,7 @@ func _run() -> void:
 	var stage: Stage = main.get("_stage")
 	stage.queue.clear()
 	dev_grant(["--backdate-hours=0.2"])
-	var r: ApiResponse = await panel.actions.settle()
+	var r: ApiResponse = await settle_retry(0.2)
 	var summons: int = 0
 	var casts: Dictionary = {}
 	for e: Dictionary in Js.dicts(Js.arr(r.body(), "script")):
