@@ -47,48 +47,13 @@ func _run() -> void:
 	account = m.account_id
 	check("new guest account (3 members, Lv 1)", m.party.size() == 3 and _min_level() == 1, account)
 	var lv: Dictionary = dev_grant(["--level=60", "--backdate-hours=0.2"])
-	var sr: ApiResponse = await panel.actions.settle()
+	var sr: ApiResponse = await settle_retry(0.2)
 	check("dev:grant --level=60, then a settle", not lv.is_empty() and sr.is_ok() and _min_level() >= 60, "min Lv %d (%s)" % [_min_level(), sr.error_code])
 	check("the settle opens skylibrary_1 only (unlockAfter fogharbor_temple, Lv 60)",
 			m.unlocked_maps.has("skylibrary_1") and not m.unlocked_maps.has("skylibrary_2") and not m.unlocked_maps.has("skylibrary_vault"),
 			",".join(m.unlocked_maps))
 
-	# ---- the party: class change, auto stats / skills, ilvl 60 commons
-	var eq: EquipTab = panel.page("equip")
-	panel.select_tab("equip")
-	for i: int in 3:
-		panel.select_member(_member_id(i))
-		await _frames(2)
-		var cr: ApiResponse = await eq.class_change(CLASSES[i])
-		await panel.actions.auto_stats(_member_id(i))
-		await panel.actions.auto_skills(_member_id(i))
-		check("member %d -> %s, auto stats / skills" % [i, CLASSES[i]], cr.is_ok() and Js.s(m.party[i], "classId") == CLASSES[i], panel.status_text)
-	if m.bag_capacity - m.bag.size() < 13:
-		var room: Array[String] = []
-		for it: Dictionary in m.bag.slice(0, 13):
-			room.append(Js.s(it, "id"))
-		await panel.actions.salvage(room)
-	var args: Array[String] = []
-	for kit: Array in GEAR:
-		for base: String in kit:
-			args.append("--item=%s:common:%d" % [base, 60])
-	var g: Dictionary = dev_grant(args)
-	var ids: Array[String] = Js.strings(Js.arr(g, "itemIds"))
-	await panel.actions.refresh_me()
-	var equipped: int = 0
-	for i: int in 3:
-		for k: int in GEAR[i].size():
-			var idx: int = i * 4 + k
-			if idx >= ids.size():
-				continue
-			var it: Dictionary = m.find_item(ids[idx])
-			var slot: String = Js.s(it, "slot", Js.s(panel.names.record("items", Js.s(it, "baseId")), "slot"))
-			var er: ApiResponse = await panel.actions.equip(_member_id(i), slot, ids[idx])
-			if er.is_ok():
-				equipped += 1
-			else:
-				print("equip %s on %d: %s" % [GEAR[i][k], i, er.error_code])
-	check("ilvl 60 gear equipped (12 pieces)", equipped == 12, "%d / %d" % [equipped, ids.size()])
+	await _setup_party(m)
 	if not perf_map.is_empty():
 		await _perf_run()
 		return
@@ -147,7 +112,7 @@ func _run() -> void:
 	var stage: Stage = main.get("_stage")
 	stage.queue.clear()
 	dev_grant(["--backdate-hours=0.3"])
-	var r: ApiResponse = await panel.actions.settle()
+	var r: ApiResponse = await settle_retry(0.3)
 	var summary: Dictionary = Js.dict(r.body(), "summary")
 	var spawned: Dictionary = {}
 	for e: Dictionary in Js.dicts(Js.arr(r.body(), "script")):
@@ -183,12 +148,51 @@ func _run() -> void:
 	_finish()
 
 
+## The party: class change, auto stats / skills, ilvl 60 commons on every member.
+func _setup_party(m: PanelModel) -> void:
+	var eq: EquipTab = panel.page("equip")
+	panel.select_tab("equip")
+	for i: int in 3:
+		panel.select_member(_member_id(i))
+		await _frames(2)
+		var cr: ApiResponse = await eq.class_change(CLASSES[i])
+		await panel.actions.auto_stats(_member_id(i))
+		await panel.actions.auto_skills(_member_id(i))
+		check("member %d -> %s, auto stats / skills" % [i, CLASSES[i]], cr.is_ok() and Js.s(m.party[i], "classId") == CLASSES[i], panel.status_text)
+	if m.bag_capacity - m.bag.size() < 13:
+		var room: Array[String] = []
+		for it: Dictionary in m.bag.slice(0, 13):
+			room.append(Js.s(it, "id"))
+		await panel.actions.salvage(room)
+	var args: Array[String] = []
+	for kit: Array in GEAR:
+		for base: String in kit:
+			args.append("--item=%s:common:%d" % [base, 60])
+	var g: Dictionary = dev_grant(args)
+	var ids: Array[String] = Js.strings(Js.arr(g, "itemIds"))
+	await panel.actions.refresh_me()
+	var equipped: int = 0
+	for i: int in 3:
+		for k: int in GEAR[i].size():
+			var idx: int = i * 4 + k
+			if idx >= ids.size():
+				continue
+			var it: Dictionary = m.find_item(ids[idx])
+			var slot: String = Js.s(it, "slot", Js.s(panel.names.record("items", Js.s(it, "baseId")), "slot"))
+			var er: ApiResponse = await panel.actions.equip(_member_id(i), slot, ids[idx])
+			if er.is_ok():
+				equipped += 1
+			else:
+				print("equip %s on %d: %s" % [GEAR[i][k], i, er.error_code])
+	check("ilvl 60 gear equipped (12 pieces)", equipped == 12, "%d / %d" % [equipped, ids.size()])
+
+
 ## CPU comparison: the same party idles on `perf_map` with the panel closed.
 func _perf_run() -> void:
 	var r: ApiResponse = await panel.actions.change_map(perf_map)
 	check("perf: change map to %s" % perf_map, r.is_ok() and panel.model.map_id == perf_map, r.error_code)
 	dev_grant(["--backdate-hours=0.05"])
-	await panel.actions.settle()
+	await settle_retry(0.05)
 	panel.queue_free()
 	await _wait(5.0)
 	print("PERF IDLE START %s pid=%d" % [perf_map, OS.get_process_id()])

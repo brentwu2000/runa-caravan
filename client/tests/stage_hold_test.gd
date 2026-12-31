@@ -69,25 +69,16 @@ func test_flip_fx_turns_a_control_over() -> void:
 	assert_float(l.scale.x).is_equal_approx(1.0, 0.01)
 
 
-func test_wide_boss_takes_neighbouring_slots() -> void:
-	assert_int(Stage.slot_span(16)).is_equal(1)
-	assert_int(Stage.slot_span(32)).is_equal(1)
-	assert_int(Stage.slot_span(55)).is_equal(2)
+func test_wide_boss_stands_clear_of_its_neighbours() -> void:
 	for id: String in ["hollow_owl", "bark_beetle", "hollow_warden", "fern_sprite"]:
 		stage.play_event({"kind": "spawn", "monsterId": id})
-	await await_millis(700)
-	# sprites (bottom-centred, px 2) must not overlap their neighbours by more than the
-	# allowed overhang
-	var spans: Array[Vector2] = []
-	for id: String in ["hollow_owl", "bark_beetle", "hollow_warden", "fern_sprite"]:
-		for c: Node in stage.get_children():
-			var s: AnimatedSprite2D = c as AnimatedSprite2D
-			if s != null and s.sprite_frames == stage.art.sprite_frames("monster/" + id):
-				var w: float = stage.art.frame_size("monster/" + id).x * 2.0
-				spans.append(Vector2(s.position.x - w / 2.0, s.position.x + w / 2.0))
-	assert_int(spans.size()).is_equal(4)
-	for i: int in range(1, spans.size()):
-		assert_float(spans[i].x - spans[i - 1].y).override_failure_message("monster %d overlaps %d" % [i, i - 1]).is_greater_equal(-2.0 * Stage.SLOT_OVERHANG)
+	await await_millis(1300)
+	# M23: boxes (body + 1 texel each side) never overlap once everyone stands
+	assert_array(stage.overlap_pairs()).is_empty()
+	var xs: Array[int] = []
+	for m: ActorMotion in stage.motions():
+		xs.append(m.x)
+	assert_int(xs.size()).is_equal(4)
 
 
 func test_idle_frames_follow_the_shared_clock() -> void:
@@ -96,9 +87,8 @@ func test_idle_frames_follow_the_shared_clock() -> void:
 	await await_millis(800)
 	# every idle actor shows the frame of the stage's last shared tick
 	var checked: int = 0
-	for c: Node in stage.get_children():
-		var s: AnimatedSprite2D = c as AnimatedSprite2D
-		if s == null or s.animation != &"idle":
+	for s: AnimatedSprite2D in stage.actor_nodes():
+		if s.animation != &"idle":
 			continue
 		var n: int = s.sprite_frames.get_frame_count("idle")
 		assert_float(s.speed_scale).is_equal(0.0)

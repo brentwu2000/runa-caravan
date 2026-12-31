@@ -18,6 +18,8 @@ extends Control
 ## tree, a settle with the promoted party, the hero gallery),
 ## --acceptance=m21 (M21Acceptance: region 4 maps, a settle on fogharbor_1, the angler),
 ## --acceptance=m22 (M22Acceptance: region 5 maps, a settle on skylibrary_1, the codex),
+## --acceptance=m23 (M23Acceptance: a settle on skylibrary_1 with hit / charge cues played
+## on the strip: no box overlaps, whole texels, engagement, a charger past the front row),
 ## --session=<name> (own login file, see session.gd), --open-audio (opens the audio
 ## settings window; a capture also saves it as <name>-audio.png).
 ##
@@ -237,6 +239,11 @@ func _ready() -> void:
 		drv22.name = "M22Acceptance"
 		add_child(drv22)
 		drv22.begin(self)
+	elif _acceptance == "m23":
+		var drv23: M23Acceptance = M23Acceptance.new()
+		drv23.name = "M23Acceptance"
+		add_child(drv23)
+		drv23.begin(self)
 	Session.start()
 
 
@@ -1101,14 +1108,17 @@ func _process(delta: float) -> void:
 ## How much is moving on the strip right now (FpsGovernor.Activity): input and headline
 ## moments (mouse over the window, an open UI window such as the panel / journal / audio
 ## settings / a popup menu, an MVP or guild boss playback, the gold flash, the marquee)
-## run at full rate; any other running tween (combat decoration) is a burst.
+## run at full rate; units walking or shots flying on the strip (Stage.is_moving: its 12 Hz
+## motion step) and any other running tween are a burst. Decoration fades, damage numbers
+## and sparks (Stage.has_hard_tween / its sampled decoration) run at whatever rate the
+## strip is at and never hold BURST on their own.
 func _activity() -> FpsGovernor.Activity:
 	if _hovered or _marquee_clip.visible or _stage.is_playing_mvp() \
 			or (_flash_tween != null and _flash_tween.is_running()) or _windows.has_open():
 		if _perf_log:
 			_perf_reason(_active_reason())
 		return FpsGovernor.Activity.ACTIVE
-	if not get_tree().get_processed_tweens().is_empty():
+	if _stage.is_moving() or _stage.has_hard_tween(get_tree().get_processed_tweens()):
 		return FpsGovernor.Activity.BURST
 	return FpsGovernor.Activity.CALM
 

@@ -64,6 +64,23 @@ func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
 
+## POST /idle/settle through the panel. The session's own 30 s loop can settle moments
+## before (SETTLE_TOO_SOON): then waits the server's Retry-After (5 s without one), repeats
+## the DEV-ONLY backdate when `backdate_hours` > 0 (the loop used up the earlier one) and
+## settles again, up to `tries` times.
+func settle_retry(backdate_hours: float = 0.0, tries: int = 3) -> ApiResponse:
+	var r: ApiResponse = await panel.actions.settle()
+	for _k: int in tries:
+		if r.error_code != "SETTLE_TOO_SOON":
+			break
+		print("settle: SETTLE_TOO_SOON, retry after %d s" % r.retry_after_sec)
+		await _wait(float(r.retry_after_sec if r.retry_after_sec > 0 else 5) + 0.5)
+		if backdate_hours > 0.0:
+			dev_grant(["--backdate-hours=%s" % backdate_hours])
+		r = await panel.actions.settle()
+	return r
+
+
 func dev_grant(args: Array[String]) -> Dictionary:
 	var pnpm: String = OS.get_environment("PNPM_BIN")
 	if pnpm.is_empty():

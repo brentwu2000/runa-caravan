@@ -331,7 +331,7 @@
 - [x] core 測試（`formation.test.ts`）：衝鋒、攔截率公式、無前排不能攔、引回、lowest_hp、無衝鋒者的地圖逐字不變、cue 開關不改結算 / MVP / 公會 Boss 結果、腳本大小上限
 - [x] server：`ScriptEventDto` 新增事件與欄位（結算 / MVP / 公會 Boss 回應）
 - [x] 衝鋒名單（區域 1–2 溫和）與平衡報告 `docs/balance/m23-dives.md`；GDD 5.1 / 11.3、DECISIONS 更新
-- [ ] client：`formation.gd`（錨點、hash 抖動、分離不穿模、接觸點）、`actor_motion.gd`（每個單位各自的軌跡與 12 Hz 步進）、`stage.gd` 換掉固定格；播 `hit` / `charge` / `peel`
+- [x] client：`formation.gd`（錨點、hash 抖動、分離不穿模、接觸點）、`actor_motion.gd`（每個單位各自的軌跡與 12 Hz 步進）、`stage.gd` 換掉固定格；播 `hit` / `charge` / `peel`
 - [ ] Codex：前排 threat / 嘲諷、後排脫離衝鋒（規格 7.4）
 
 **驗收**
@@ -342,7 +342,7 @@
 - [x] 無前排、雙前排隊伍的死亡 / 小時與經驗 / 小時記錄（無前排不卡關、雙前排不高出基準 10%）
 - [x] 8 小時離線結算與逐 tick sim 差距 < 15%（有衝鋒者的 4 張地圖）
 - [x] 腳本大小：8 h 結算 < 32 KB、MVP < 64 KB；120 秒 MVP `hit` ≤ 500 筆
-- [ ] gdUnit：200 組佈局不重疊、決定性、近戰接觸間距 0–1 texel、命中影格 ≤ 84 ms、K = 2 idle tick 內停止
+- [x] gdUnit：200 組佈局不重疊、決定性、近戰接觸間距 0–1 texel、命中影格 ≤ 84 ms、K = 2 idle tick 內停止
 - [ ] 效能 A/B：閒置與刷怪各 120 s 兩輪，CPU 差 ≤ 0.3 個百分點、閒置 < 2%
-- [ ] 截圖 `M23-formation-*.png`（規格第 9 節八張），無穿模、無文字超框
-- [ ] `pnpm check` 全通過（含 check:client）
+- [x] 截圖 `M23-*.png`（站位、接戰與 6 格連續畫面、衝鋒與攔截、MVP、8 怪寬 / 窄、live 結算與衝鋒），無穿模、無文字超框；`--acceptance=m23` live 15 項通過
+- [x] `pnpm check` 全通過（含 check:client）
