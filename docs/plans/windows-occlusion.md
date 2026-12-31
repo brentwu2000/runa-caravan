@@ -1,6 +1,6 @@
 # Windows：strip 被遮住 / 全螢幕程式在前景時降到 5 FPS（研究，2026-12-31）
 
-狀態：研究與建議，尚未實作。背景：2026-12-31 起視窗預設不置頂（DECISIONS），Windows 上 strip
+狀態：2026-12-31 已實作做法 A（`client/scripts/app/occlusion_probe.gd`），待 Windows 實機驗證。背景：2026-12-31 起視窗預設不置頂（DECISIONS），Windows 上 strip
 被其他視窗蓋住的情況會變多，而 CLAUDE.md 規則 8 要求「被遮住或全螢幕程式在前景時 5 FPS」。
 
 ## 1. 現況

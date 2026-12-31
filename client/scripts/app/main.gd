@@ -79,6 +79,8 @@ var _perf_log: bool = false
 var _perf_reasons: Dictionary = {}
 ## The mouse is over the strip / mini window (input answers at full rate).
 var _hovered: bool = false
+## Windows only: is the strip's handle covered by another program (OcclusionProbe)? null elsewhere.
+var _occlusion: OcclusionProbe = null
 ## OS windows under the strip (popups, tooltips, panel...).
 var _windows: WindowTracker = WindowTracker.new()
 var _perf_at_ms: int = 0
@@ -164,6 +166,8 @@ func _ready() -> void:
 	_parse_args()
 	window_settings = WindowSettings.load_from()
 	WindowSettings.on_top = window_settings.always_on_top
+	if OcclusionProbe.enabled_on(OS.get_name()):
+		_occlusion = OcclusionProbe.new()
 	get_window().mouse_entered.connect(_on_mouse_entered)
 	get_window().mouse_exited.connect(func() -> void: _hovered = false)
 	# every OS window below the strip (popup menus, tooltips, panel, journal, dialogs),
@@ -502,6 +506,8 @@ func _apply_mode() -> void:
 	w.position = rect.position
 	_layout(Vector2(rect.size) / ui_scale)
 	_update_passthrough()
+	if _occlusion != null:
+		_occlusion.reset()
 	for p: PopupMenu in _menus():
 		_sync_menu(p)
 
@@ -661,6 +667,8 @@ func open_audio_settings() -> AudioSettingsWindow:
 func _apply_window_settings(s: WindowSettings) -> void:
 	window_settings = s
 	WindowSettings.apply_to(get_window(), s.always_on_top)
+	if _occlusion != null:
+		_occlusion.reset()
 	if _audio_window != null and is_instance_valid(_audio_window) and _audio_window.on_top_box != null:
 		_audio_window.on_top_box.set_pressed_no_signal(s.always_on_top)
 	for p: PopupMenu in _menus():
@@ -1106,13 +1114,16 @@ func _update_marquee() -> void:
 func _process(delta: float) -> void:
 	var w: Window = get_window()
 	var activity: FpsGovernor.Activity = _activity()
-	var target: int = FpsGovernor.target_fps(w.can_draw(), w.visible, paused, activity)
+	var drawable: bool = _can_draw()
+	var target: int = FpsGovernor.target_fps(drawable, w.visible, paused, activity)
 	if _perf_log:
 		_perf_note(delta, activity)
+		if _occlusion != null and _occlusion.occluded:
+			_perf_reason("occluded")
 	if target != _fps:
 		_fps = target
 		Engine.max_fps = target
-	Sfx.set_background(FpsGovernor.is_background(w.can_draw(), w.visible, paused))
+	Sfx.set_background(FpsGovernor.is_background(drawable, w.visible, paused))
 	_stage.set_held(_panel != null and is_instance_valid(_panel))
 	if online != null:
 		_update_marquee()
@@ -1153,9 +1164,25 @@ func _activity() -> FpsGovernor.Activity:
 ## (the calm loop would otherwise wait for the next poll to notice).
 func _on_mouse_entered() -> void:
 	_hovered = true
-	if _fps != FpsGovernor.ACTIVE_FPS and not FpsGovernor.is_background(get_window().can_draw(), get_window().visible, paused):
+	if _occlusion != null:
+		_occlusion.reset()
+	if _fps != FpsGovernor.ACTIVE_FPS and not FpsGovernor.is_background(_can_draw(), get_window().visible, paused):
 		_fps = FpsGovernor.ACTIVE_FPS
 		Engine.max_fps = _fps
+
+
+## The strip can be seen: Window.can_draw() (minimized; on macOS also fully covered) and,
+## on Windows, the handle probe (OcclusionProbe: covered by another program / a fullscreen
+## program in front). Probes at most once a second.
+func _can_draw() -> bool:
+	var w: Window = get_window()
+	if not w.can_draw():
+		return false
+	if _occlusion == null:
+		return true
+	var handle: Rect2 = OcclusionProbe.handle_rect(Vector2(w.size) / ui_scale, mode == WindowModes.Mode.STRIP, mini_click_through)
+	var points: Array[Vector2i] = OcclusionProbe.probe_points(w.position, handle, ui_scale)
+	return not _occlusion.update(Time.get_ticks_msec(), points, _hovered or _windows.has_open())
 
 
 ## Why the strip is ACTIVE (perf log only): the first reason that holds.

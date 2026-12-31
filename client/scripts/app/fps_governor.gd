@@ -3,8 +3,8 @@ extends RefCounted
 ## Frame-rate policy (CLAUDE.md rule 8): at most 30 FPS while the window can be seen, 5 FPS
 ## when it cannot be drawn (minimized; on macOS also fully covered: Godot reports the
 ## window's occlusion state through Window.can_draw()), while the strip is hidden, or while
-## the presentation is paused. Godot 4.7 has no API for "another program is fullscreen" on
-## Windows; that check is a later native hook (see DECISIONS).
+## the presentation is paused. On Windows can_draw() only reports minimized: main.gd adds
+## OcclusionProbe (handle covered by another program / a fullscreen program in front).
 ##
 ## A visible strip runs at one of three rates (2026-12-24, strip idle CPU < 2%: on macOS a
 ## redraw of the strip costs ~3 ms of CPU, an empty loop ~0.5 ms):
