@@ -3,9 +3,9 @@ extends RefCounted
 ## Windows-only "is the strip covered?" probe (CLAUDE.md rule 8; docs/plans/windows-occlusion.md).
 ## On Windows Godot's Window.can_draw() only reports minimized, so a strip covered by another
 ## program's window, or by a fullscreen program in the foreground, would keep running at
-## 6 / 12 / 30 FPS. Once a second the probe samples 3 points inside the handle (the part of
-## the window that is not mouse passthrough: WindowFromPoint passes through passthrough
-## areas). DisplayServer.get_window_at_screen_position() returns one of our own window ids,
+## 6 / 12 / 30 FPS. Once a second the probe samples 3 points inside the handle (always inside
+## the window region: on Windows the region is the whole window, HitRegion; WindowFromPoint
+## would skip parts outside it). DisplayServer.get_window_at_screen_position() returns one of our own window ids,
 ## or INVALID_WINDOW_ID when another program's window is on top at that point. All 3 points
 ## covered on OCCLUDED_AFTER probes in a row -> occluded (5 FPS); any point of ours -> seen
 ## again at once. The pointer over the strip or an open game window (panel, journal,
@@ -50,6 +50,11 @@ static func probe_points(window_pos: Vector2i, handle: Rect2, ui_scale: float) -
 	for p: Vector2 in [inner.get_center(), inner.position, inner.end]:
 		out.append(window_pos + Vector2i((p * ui_scale).round()))
 	return out
+
+
+## A sample would be taken by update() now (main.gd builds the probe points only then).
+func is_due(now_ms: int, in_use: bool) -> bool:
+	return not in_use and now_ms >= _next_at_ms
 
 
 ## Call every frame. `in_use`: hovered or a game window is open (never occluded, debounce

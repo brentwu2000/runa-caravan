@@ -81,6 +81,10 @@ var _perf_reasons: Dictionary = {}
 var _hovered: bool = false
 ## Windows only: is the strip's handle covered by another program (OcclusionProbe)? null elsewhere.
 var _occlusion: OcclusionProbe = null
+## Windows only (HitRegion): the whole window is the region and only the handle area counts as hover.
+var _win_hit: bool = false
+## Probe points in screen px, refilled only when a probe is due (OcclusionProbe.is_due).
+var _probe_pts: Array[Vector2i] = []
 ## OS windows under the strip (popups, tooltips, panel...).
 var _windows: WindowTracker = WindowTracker.new()
 var _perf_at_ms: int = 0
@@ -168,6 +172,7 @@ func _ready() -> void:
 	WindowSettings.on_top = window_settings.always_on_top
 	if OcclusionProbe.enabled_on(OS.get_name()):
 		_occlusion = OcclusionProbe.new()
+	_win_hit = HitRegion.enabled_on(OS.get_name())
 	get_window().mouse_entered.connect(_on_mouse_entered)
 	get_window().mouse_exited.connect(func() -> void: _hovered = false)
 	# every OS window below the strip (popup menus, tooltips, panel, journal, dialogs),
@@ -572,6 +577,9 @@ func _update_ground(map_id: String) -> void:
 
 
 func _update_passthrough() -> void:
+	if _win_hit:
+		get_window().mouse_passthrough_polygon = HitRegion.polygon()
+		return
 	var w: Window = get_window()
 	var poly: PackedVector2Array
 	if mode == WindowModes.Mode.STRIP:
@@ -582,6 +590,18 @@ func _update_passthrough() -> void:
 	for v: Vector2 in poly:
 		scaled.append(v * ui_scale)
 	w.mouse_passthrough_polygon = scaled
+
+
+## Windows only (HitRegion): the OS reports the pointer anywhere over the window, so hover
+## follows the pointer events and counts only over the handle area.
+func _input(event: InputEvent) -> void:
+	if not _win_hit or not (event is InputEventMouseMotion):
+		return
+	var over: bool = HitRegion.hovers(get_local_mouse_position(), size, mode == WindowModes.Mode.STRIP, mini_click_through)
+	if over and not _hovered:
+		_hover_start()
+	elif not over:
+		_hovered = false
 
 
 func _set_mode(m: WindowModes.Mode) -> void:
@@ -605,6 +625,10 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var mb: InputEventMouseButton = event as InputEventMouseButton
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		# click-through: only the bar drags (on Windows the stage is not click-through, so a
+		# click there must not start a drag)
+		if mini_click_through and mb.position.y >= WindowModes.MINI_BAR:
+			return
 		get_window().start_drag()
 
 
@@ -1163,6 +1187,12 @@ func _activity() -> FpsGovernor.Activity:
 ## The OS reports the pointer over the strip: answer at full rate from this frame on
 ## (the calm loop would otherwise wait for the next poll to notice).
 func _on_mouse_entered() -> void:
+	if _win_hit:
+		return  # _input decides (handle area only)
+	_hover_start()
+
+
+func _hover_start() -> void:
 	_hovered = true
 	if _occlusion != null:
 		_occlusion.reset()
@@ -1180,9 +1210,12 @@ func _can_draw() -> bool:
 		return false
 	if _occlusion == null:
 		return true
-	var handle: Rect2 = OcclusionProbe.handle_rect(Vector2(w.size) / ui_scale, mode == WindowModes.Mode.STRIP, mini_click_through)
-	var points: Array[Vector2i] = OcclusionProbe.probe_points(w.position, handle, ui_scale)
-	return not _occlusion.update(Time.get_ticks_msec(), points, _hovered or _windows.has_open())
+	var now: int = Time.get_ticks_msec()
+	var in_use: bool = _hovered or _windows.has_open()
+	if _occlusion.is_due(now, in_use):
+		var handle: Rect2 = OcclusionProbe.handle_rect(Vector2(w.size) / ui_scale, mode == WindowModes.Mode.STRIP, mini_click_through)
+		_probe_pts = OcclusionProbe.probe_points(w.position, handle, ui_scale)
+	return not _occlusion.update(now, _probe_pts, in_use)
 
 
 ## Why the strip is ACTIVE (perf log only): the first reason that holds.

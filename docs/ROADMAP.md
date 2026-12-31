@@ -142,13 +142,18 @@
 **驗收**
 - [x] 截圖 `M8-strip.png`、`M8-mini.png`
 - [x] 關掉伺服器 → 客戶端顯示離線、不崩潰；重開伺服器 → 自動恢復
-- [ ] 使用者實機確認：Windows 11 上 strip 不擋工作列、穿透區可點到桌面、把手可點；預設不置頂（其他視窗可蓋過 strip、被蓋住時降到 5 FPS），設定 → 視窗置頂 打開後 strip / 浮窗 / 面板立即置頂、重開仍保留，關閉後立即恢復；閒置 CPU < 2%、記憶體 < 200 MB（記到 DECISIONS.md）
+- [ ] 使用者實機確認：Windows 11 上 strip 不擋工作列、整條 strip 看得到（暫不穿透，見下）、把手可點；預設不置頂（其他視窗可蓋過 strip、被蓋住時降到 5 FPS），設定 → 視窗置頂 打開後 strip / 浮窗 / 面板立即置頂、重開仍保留，關閉後立即恢復；閒置 CPU < 2%、記憶體 < 200 MB（記到 DECISIONS.md）
+  - strip 畫面與滑鼠（`HitRegion`，只在 Windows，暫行做法見 `docs/plans/windows-click-through.md`）：
+    1. 啟動後整條 strip 都看得到：隊伍、怪物、地面、跑馬燈都在，不是只剩右端把手；浮窗開「點擊穿透」後也整個看得到。
+    2. 已知限制：Windows 上 strip（與浮窗）**不穿透**，點 stage 沒反應、也點不到後面的視窗；確認不擋工作列。
+    3. 把手：選單按鈕與其他按鈕可點、hover 有反應；浮窗只有上方標題列可拖曳。
+    4. 用 `--perf-log`：游標停在 stage 上 10 秒，`active` 不出現 `"hover"`、`fps_cap` 維持 6 / 12；移到把手上 → `hover`、30。
   - 被遮住降 5 FPS（`OcclusionProbe`，只在 Windows）：用 `--perf-log` 啟動（每 10 秒一行 `perf: ... fps_cap=N active={...}`），視窗置頂維持關閉：
     1. 什麼都不蓋 → `fps_cap` 是 6 / 12 / 30。
     2. 記事本最大化蓋住整條 strip（含右端把手）→ 2–3 秒內 `fps_cap=5`、`active` 出現 `"occluded"`，工作管理員 CPU 下降；還原記事本 → 1 秒內恢復。
     3. 瀏覽器 F11 全螢幕播影片 → `fps_cap=5`、`occluded`；離開全螢幕 → 恢復。
     4. 只蓋 stage、不蓋把手 → 維持原幀率；只蓋把手 → 5（已知限制）。
-    5. 蓋住時把滑鼠移到 strip 看得到的地方、或從選單開面板 → 立即恢復。
+    5. 蓋住時把滑鼠移到 strip 露出的把手上、或從選單開面板 → 立即恢復（Windows 上只有把手區算 hover）。
     6. 設定 → 視窗置頂 打開，重複步驟 2 → strip 在最上層、不降到 5。
     7. 開著 Discord / Xbox Game Bar 等 overlay，確認沒有一直卡在 5；切換虛擬桌面時回報看到的 `fps_cap`。
 

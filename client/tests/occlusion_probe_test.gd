@@ -107,3 +107,12 @@ func test_on_top_setting() -> void:
 func test_default_sampler_is_display_server() -> void:
 	var p: OcclusionProbe = OcclusionProbe.new()
 	assert_bool(p.sampler.is_valid()).is_true()
+
+
+func test_is_due_only_when_a_sample_would_be_taken() -> void:
+	var p: OcclusionProbe = _probe([OTHER])
+	assert_bool(p.is_due(0, false)).is_true()
+	assert_bool(p.is_due(0, true)).is_false()
+	p.update(0, _pts(), false)
+	assert_bool(p.is_due(500, false)).is_false()
+	assert_bool(p.is_due(1000, false)).is_true()
