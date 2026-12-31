@@ -133,7 +133,10 @@ describe('map unlocking into region 5', () => {
     expect(lv60).not.toContain('skylibrary_2');
     expect(unlockedMaps(data, lv60, 69)).not.toContain('skylibrary_vault');
     expect(unlockedMaps(data, lv60, 70)).toEqual(expect.arrayContaining([...SKY_MAPS]));
-    expect(unlockedMaps(data, ['wheatfield_1'], 75)).toEqual([...data.maps.keys()]);
+    // (M25 adds region 6 after it: see region6.test.ts)
+    expect(unlockedMaps(data, ['wheatfield_1'], 75)).toEqual(
+      [...data.maps.values()].filter((m) => m.levelRange[0] <= 75).map((m) => m.id),
+    );
   });
 
   it('the demo build never opens skylibrary and refuses to enter it (map_gated)', () => {
@@ -151,7 +154,8 @@ describe('map unlocking into region 5', () => {
 
 describe('MVP scheduling and nameless_codex', () => {
   it('schedules five MVP maps; the demo build leaves the codex out', () => {
-    expect([...scheduledMvpMaps(data)]).toEqual([
+    // (M25 adds a sixth after it: see region6.test.ts)
+    expect([...scheduledMvpMaps(data)].slice(0, 5)).toEqual([
       ['wheatfield_cellar', 'great_mochi'],
       ['mossgrove_hollow', 'ancient_mossking'],
       ['redsand_nest', 'sand_whale_saha'],
@@ -358,8 +362,9 @@ describe('ilvl 61–75 bases, the minIlvl 60 / 70 affix tiers and refine cost', 
 
   it('every affix has minIlvl 60 and 70 tiers above the 50 one; ilvl 65 / 72 roll them', () => {
     for (const [id, a] of data.affixes) {
+      // (M25 adds minIlvl 80 / 90 tiers after it: see region6.test.ts)
       expect(
-        a.tiers.map((t) => t.minIlvl),
+        a.tiers.slice(0, 8).map((t) => t.minIlvl),
         id,
       ).toEqual([1, 10, 20, 30, 40, 50, 60, 70]);
       for (const i of [6, 7]) {

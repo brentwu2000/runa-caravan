@@ -61,6 +61,7 @@ describe('leaderboards (GDD 15.2)', () => {
       'mvp/sand_whale_saha',
       'mvp/abyssal_angler',
       'mvp/nameless_codex',
+      'mvp/hrimthurs_king',
     ]);
     expect(errorCode(await call(t, s, 'GET', '/v1/leaderboards/gold'))).toBe(
       'LEADERBOARD_NOT_FOUND',

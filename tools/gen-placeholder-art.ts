@@ -1022,6 +1022,115 @@ const ICONS: Record<string, (img: Img) => void> = {
     img.set(7, 9, hex('#ffe066'));
     img.outline(hex('#14152a'));
   },
+  // M25 frost giant king cues (Stage _ability_cue: frost stomp / blizzard / bone rise /
+  // glacial wrath) and the frozen mark over a member at three frost stacks
+  fx_stomp: (img) => {
+    // a giant's boot (side view, toe forward) slamming down on cracked ice: every member
+    // takes a frost stack
+    const boot: Rgba = hex('#4a90c8');
+    img.rect(3, 0, 5, 7, boot);
+    img.rect(3, 6, 10, 3, boot);
+    img.set(13, 7, boot);
+    img.set(13, 8, boot);
+    img.rect(3, 9, 11, 1, hex('#023e8a'));
+    img.rect(4, 1, 1, 7, hex('#90e0ef'));
+    img.rect(5, 6, 6, 1, hex('#90e0ef'));
+    img.rect(3, 2, 5, 1, hex('#023e8a'));
+    const crack: Rgba = hex('#caf0f8');
+    img.line(8, 11, 3, 15, crack);
+    img.line(8, 11, 13, 15, crack);
+    img.line(8, 11, 0, 12, crack);
+    img.line(8, 11, 15, 11, crack);
+    img.line(8, 11, 8, 15, crack);
+    img.set(1, 6, hex('#ffffff'));
+    img.set(0, 8, hex('#ffffff'));
+    img.set(15, 5, hex('#ffffff'));
+    img.outline(hex('#011a40'));
+  },
+  fx_blizzard: (img) => {
+    // a snow swirl with flakes blowing off it (the blizzard hits the party)
+    const wind: Rgba = hex('#90e0ef');
+    img.line(2, 5, 11, 3, wind);
+    img.line(11, 3, 13, 6, wind);
+    img.line(13, 6, 9, 8, wind);
+    img.line(3, 10, 12, 9, hex('#caf0f8'));
+    img.line(12, 9, 13, 11, hex('#caf0f8'));
+    const flake = (x: number, y: number): void => {
+      img.set(x, y, hex('#ffffff'));
+      img.set(x - 1, y, hex('#caf0f8'));
+      img.set(x + 1, y, hex('#caf0f8'));
+      img.set(x, y - 1, hex('#caf0f8'));
+      img.set(x, y + 1, hex('#caf0f8'));
+    };
+    flake(4, 13);
+    flake(10, 13);
+    flake(6, 7);
+    img.set(14, 2, hex('#ffffff'));
+    img.set(1, 8, hex('#ffffff'));
+    img.outline(hex('#023e8a'));
+  },
+  fx_bone: (img) => {
+    // a skull and a bony hand rising out of a snow drift (two rimebone thralls rise)
+    const bone: Rgba = hex('#edf6f9');
+    const hole: Rgba = hex('#006d77');
+    // skull, left
+    img.ellipse(4.5, 6.5, 3.5, 3.5, bone);
+    img.rect(3, 9, 4, 2, bone);
+    img.set(3, 6, hole);
+    img.set(6, 6, hole);
+    img.set(4, 10, hole);
+    img.set(6, 10, hole);
+    // hand, right: forearm and three fingers
+    img.rect(11, 6, 2, 7, bone);
+    img.rect(10, 4, 4, 2, bone);
+    img.set(9, 2, bone);
+    img.set(9, 3, bone);
+    img.set(11, 1, bone);
+    img.set(11, 2, bone);
+    img.set(11, 3, bone);
+    img.set(13, 2, bone);
+    img.set(13, 3, bone);
+    img.set(14, 5, bone);
+    img.set(11, 9, hex('#83c5be'));
+    // snow drift
+    img.ellipse(8, 13.5, 8, 2.5, hex('#a8c8dc'));
+    img.rect(0, 13, 16, 2, hex('#dceaf4'));
+    img.outline(hex('#00363c'));
+  },
+  fx_wrath: (img) => {
+    // a jagged ice crown with shards bursting out (glacial wrath: the king hits harder)
+    const ice: Rgba = hex('#90e0ef');
+    img.rect(3, 9, 10, 4, ice);
+    for (const [x, h] of [
+      [3, 3],
+      [6, 5],
+      [9, 5],
+      [12, 3],
+    ] as const)
+      img.rect(x, 9 - h, 1, h, ice);
+    img.rect(3, 12, 10, 1, hex('#4a90c8'));
+    img.set(7, 10, hex('#ef233c'));
+    img.set(8, 10, hex('#ef233c'));
+    img.set(6, 5, hex('#ffffff'));
+    img.set(9, 5, hex('#ffffff'));
+    img.line(0, 3, 2, 6, hex('#caf0f8'));
+    img.line(15, 3, 13, 6, hex('#caf0f8'));
+    img.line(1, 14, 3, 13, hex('#caf0f8'));
+    img.line(14, 14, 12, 13, hex('#caf0f8'));
+    img.outline(hex('#011a40'));
+  },
+  fx_frozen: (img) => {
+    // a faceted ice block (the member is frozen solid)
+    img.rect(3, 2, 10, 12, hex('#90e0ef'));
+    img.rect(3, 2, 10, 2, hex('#caf0f8'));
+    img.rect(3, 4, 2, 10, hex('#caf0f8'));
+    img.rect(11, 4, 2, 10, hex('#4a90c8'));
+    img.rect(5, 12, 6, 2, hex('#4a90c8'));
+    img.line(6, 5, 9, 9, hex('#ffffff'));
+    img.set(10, 6, hex('#ffffff'));
+    img.set(4, 3, hex('#ffffff'));
+    img.outline(hex('#023e8a'));
+  },
   // M20 promotion celebration on the strip (Stage set_party, base -> advanced)
   fx_promote: (img) => {
     // a gold four-point sparkle over a rising chevron

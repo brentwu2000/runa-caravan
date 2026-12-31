@@ -191,6 +191,28 @@
       },
       "source": "cc0"
     },
+    "monster/bone_windchime": {
+      "file": "res://art/generated/monsters/bone_windchime.png",
+      "frameW": 11,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/bookmark_moth": {
       "file": "res://art/generated/monsters/bookmark_moth.png",
       "frameW": 17,
@@ -631,10 +653,76 @@
       },
       "source": "cc0"
     },
+    "monster/frost_tangyuan": {
+      "file": "res://art/generated/monsters/frost_tangyuan.png",
+      "frameW": 22,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/frostfang_lynx": {
+      "file": "res://art/generated/monsters/frostfang_lynx.png",
+      "frameW": 27,
+      "frameH": 16,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/gilded_mochi": {
       "file": "res://art/generated/monsters/gilded_mochi.png",
       "frameW": 28,
       "frameH": 20,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/glacier_crab": {
+      "file": "res://art/generated/monsters/glacier_crab.png",
+      "frameW": 26,
+      "frameH": 21,
       "frames": 7,
       "anims": {
         "idle": [
@@ -701,6 +789,28 @@
       "file": "res://art/generated/monsters/hel_queen.png",
       "frameW": 34,
       "frameH": 34,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/hoarfrost_shroom": {
+      "file": "res://art/generated/monsters/hoarfrost_shroom.png",
+      "frameW": 13,
+      "frameH": 18,
       "frames": 7,
       "anims": {
         "idle": [
@@ -787,8 +897,56 @@
     },
     "monster/hrimthurs_king": {
       "file": "res://art/generated/monsters/hrimthurs_king.png",
-      "frameW": 33,
-      "frameH": 34,
+      "frameW": 44,
+      "frameH": 45,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0",
+      "cardAt": [
+        27,
+        12
+      ]
+    },
+    "monster/icespring_shaman": {
+      "file": "res://art/generated/monsters/icespring_shaman.png",
+      "frameW": 23,
+      "frameH": 26,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/icicle_bat": {
+      "file": "res://art/generated/monsters/icicle_bat.png",
+      "frameW": 24,
+      "frameH": 18,
       "frames": 7,
       "anims": {
         "idle": [
@@ -1207,6 +1365,28 @@
       },
       "source": "cc0"
     },
+    "monster/ossuary_warden": {
+      "file": "res://art/generated/monsters/ossuary_warden.png",
+      "frameW": 26,
+      "frameH": 31,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/paper_lantern_jelly": {
       "file": "res://art/generated/monsters/paper_lantern_jelly.png",
       "frameW": 20,
@@ -1298,6 +1478,50 @@
     "monster/rice_paper_ghost": {
       "file": "res://art/generated/monsters/rice_paper_ghost.png",
       "frameW": 21,
+      "frameH": 21,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/rift_wolf_pup": {
+      "file": "res://art/generated/monsters/rift_wolf_pup.png",
+      "frameW": 18,
+      "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/rimebone_thrall": {
+      "file": "res://art/generated/monsters/rimebone_thrall.png",
+      "frameW": 17,
       "frameH": 21,
       "frames": 7,
       "anims": {
@@ -1543,10 +1767,54 @@
       },
       "source": "cc0"
     },
+    "monster/shaved_ice_sprite": {
+      "file": "res://art/generated/monsters/shaved_ice_sprite.png",
+      "frameW": 24,
+      "frameH": 17,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
     "monster/skoll_sunchaser": {
       "file": "res://art/generated/monsters/skoll_sunchaser.png",
       "frameW": 33,
       "frameH": 34,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/snowball_marmot": {
+      "file": "res://art/generated/monsters/snowball_marmot.png",
+      "frameW": 14,
+      "frameH": 18,
       "frames": 7,
       "anims": {
         "idle": [
@@ -1830,6 +2098,50 @@
       "file": "res://art/generated/monsters/windmill_moth.png",
       "frameW": 21,
       "frameH": 18,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/yeti_brute": {
+      "file": "res://art/generated/monsters/yeti_brute.png",
+      "frameW": 28,
+      "frameH": 29,
+      "frames": 7,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5
+        ],
+        "hurt": [
+          6
+        ]
+      },
+      "source": "cc0"
+    },
+    "monster/yeti_cub": {
+      "file": "res://art/generated/monsters/yeti_cub.png",
+      "frameW": 27,
+      "frameH": 21,
       "frames": 7,
       "anims": {
         "idle": [
@@ -2384,6 +2696,36 @@
       "frameH": 16,
       "frames": 1
     },
+    "icon/fx_stomp": {
+      "file": "res://art/generated/icons/fx_stomp.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_blizzard": {
+      "file": "res://art/generated/icons/fx_blizzard.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_bone": {
+      "file": "res://art/generated/icons/fx_bone.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_wrath": {
+      "file": "res://art/generated/icons/fx_wrath.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
+    "icon/fx_frozen": {
+      "file": "res://art/generated/icons/fx_frozen.png",
+      "frameW": 16,
+      "frameH": 16,
+      "frames": 1
+    },
     "icon/fx_promote": {
       "file": "res://art/generated/icons/fx_promote.png",
       "frameW": 16,
@@ -2442,6 +2784,27 @@
     },
     "bg/bg_fogharbor_temple": {
       "file": "res://art/generated/bg/bg_fogharbor_temple.png",
+      "frameW": 320,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0"
+    },
+    "bg/bg_frostfang_1": {
+      "file": "res://art/generated/bg/bg_frostfang_1.png",
+      "frameW": 320,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0"
+    },
+    "bg/bg_frostfang_2": {
+      "file": "res://art/generated/bg/bg_frostfang_2.png",
+      "frameW": 320,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0"
+    },
+    "bg/bg_frostfang_ossuary": {
+      "file": "res://art/generated/bg/bg_frostfang_ossuary.png",
       "frameW": 320,
       "frameH": 24,
       "frames": 1,
@@ -2662,8 +3025,32 @@
       "source": "cc0",
       "bodyW": 22
     },
+    "icon/legendary_frostking_hornbow": {
+      "file": "res://art/generated/icons/legendary_frostking_hornbow.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0",
+      "bodyW": 14
+    },
+    "icon/legendary_giantbone_greatsword": {
+      "file": "res://art/generated/icons/legendary_giantbone_greatsword.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0",
+      "bodyW": 22
+    },
     "icon/legendary_harbor_fog_mantle": {
       "file": "res://art/generated/icons/legendary_harbor_fog_mantle.png",
+      "frameW": 24,
+      "frameH": 24,
+      "frames": 1,
+      "source": "cc0",
+      "bodyW": 22
+    },
+    "icon/legendary_icespring_pendant": {
+      "file": "res://art/generated/icons/legendary_icespring_pendant.png",
       "frameW": 24,
       "frameH": 24,
       "frames": 1,

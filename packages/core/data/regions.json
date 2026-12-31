@@ -198,9 +198,36 @@
     "order": 6,
     "town": "冰泉驛站",
     "town_en": "Icespring Post",
-    "levelRange": [75, 85],
+    "levelRange": [75, 90],
     "theme": "冰川裂谷、雪怪洞窟、巨人遺骨",
-    "mvp": false
+    "mvp": true,
+    "cardPage": {
+      "cards": [
+        "shaved_ice_sprite_card",
+        "snowball_marmot_card",
+        "icicle_bat_card",
+        "frost_tangyuan_card",
+        "glacier_crab_card",
+        "rift_wolf_pup_card",
+        "yeti_cub_card",
+        "hoarfrost_shroom_card",
+        "bone_windchime_card",
+        "rimebone_thrall_card",
+        "frostfang_lynx_card",
+        "icespring_shaman_card",
+        "yeti_brute_card",
+        "ossuary_warden_card",
+        "hrimthurs_king_card"
+      ],
+      "bonus": [
+        {
+          "kind": "economy",
+          "stat": "goldFind",
+          "value": 0.05
+        }
+      ]
+    },
+    "releaseGate": "post_demo"
   },
   {
     "id": "ashabbey",

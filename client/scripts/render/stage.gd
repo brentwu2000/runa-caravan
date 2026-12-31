@@ -10,8 +10,9 @@ extends Node2D
 ## angler's lantern shocking the party, its deep tide, and the lights going out while paper
 ## lantern jellies glow in the dark; the nameless codex turning pages with a page count,
 ## burning them on a fire hit, erasing the party's names and letting bookmark moths out of
-## its forbidden chapter), with conduction arcs between shocked members on a "conduct"
-## reaction.
+## its forbidden chapter; the frost giant king's stomps counting the party's frost stacks up
+## to the freeze, its blizzard, the rimebone thralls rising from the bones and its glacial
+## wrath encasing the party in ice), with conduction arcs between shocked members on a "conduct" reaction.
 ##
 ## M23 formation (docs/plans/combat-formation.md): every unit stands in a loose formation
 ## (Formation: role anchors from the class rows, id-hash jitter, depth lanes drawn y-sorted,
@@ -68,10 +69,17 @@ const ABILITY_CUES: Dictionary = {
 	"burn_pages": ["焚頁", Color("ff9a4a")],
 	"erase_name": ["抹名", Color("c8b6ff")],
 	"forbidden_chapter": ["禁章", Color("ef6b7b")],
+	"frost_stomp": ["霜踏", Color("bde0fe")],
+	"blizzard": ["暴風雪", Color("e0fbfc")],
+	"bone_rise": ["骨塚甦醒", Color("e9ecef")],
+	"glacial_wrath": ["冰河之怒", Color("74c0fc")],
 }
 ## The codex's page count shown with its page-turn cue stops here (monsters.json maxStacks of
 ## its codex_pages buff; display only: the server decides every number).
 const CODEX_MAX_PAGES: int = 6
+## The frost stacks that freeze a member (combat.json statuses.freeze.freezeAtStacks): the
+## stomp cue shows the event's `stacks` (the server's count) out of this; display only.
+const FROST_TOLL: int = 3
 ## The lights-out cue: idle ticks the strip stays dark (about 2 s). The monsters it brings
 ## (the event's summonId / count / durationMs, the server's numbers) glow above the dark.
 const BLACKOUT_TICKS: int = 6
@@ -214,6 +222,8 @@ var _shock_until_tick: int = -1
 var _blackout: ColorRect = null
 ## Pages the codex turned since its last burn this fight (the page-turn cue's count).
 var _codex_pages: int = 0
+## The party's frost stacks as the king's last stomp cue counted them (FROST_TOLL = frozen).
+var _frost_stacks: int = 0
 ## Ability cue label per line (a newer cue on the same line hides the older one).
 var _cue_lines: Dictionary = {}
 
@@ -302,6 +312,7 @@ func play_mvp(attempt: Dictionary, title: String, result: String) -> void:
 		_despawn(i, false)
 	_mvp_id = Js.s(attempt, "mvpId")
 	_codex_pages = 0
+	_frost_stacks = 0
 	var script: Array = Js.arr(attempt, "script")
 	var last: int = 0
 	var has_spawn: bool = false
@@ -477,7 +488,7 @@ func play_event(ev: Dictionary) -> void:
 		"summon":
 			_on_tick.append(_summon.bind(Js.i(ev, "member"), Js.s(ev, "summonId"), Js.i(ev, "durationMs")))
 		"ability":
-			_on_tick.append(_ability_cue.bind(Js.s(ev, "monsterId", _mvp_id), Js.s(ev, "fx"), Js.i(ev, "durationMs"), Js.s(ev, "summonId"), Js.i(ev, "count"), _uid_key(ev)))
+			_on_tick.append(_ability_cue.bind(Js.s(ev, "monsterId", _mvp_id), Js.s(ev, "fx"), Js.i(ev, "durationMs"), Js.s(ev, "summonId"), Js.i(ev, "count"), _uid_key(ev), Js.i(ev, "stacks")))
 		"mvpEnd":
 			_hide_boss_bar()
 			_mvp_id = ""
@@ -2109,8 +2120,13 @@ func _step_tick_fx() -> void:
 ## the paper lantern jellies; "page_turn" flips a page beside the codex and counts it,
 ## "burn_pages" sets the counted pages alight (nothing when none are counted), "erase_name"
 ## marks every member for durationMs, "forbidden_chapter" bursts pages out of the book and
-## brings the bookmark moths. Unknown fx or a monster not on the field show nothing.
-func _ability_cue(monster_id: String, fx: String, duration_ms: int, summon_id: String = "", count: int = 0, key: String = "") -> void:
+## brings the bookmark moths; "frost_stomp" cracks frost at the king's feet and counts the
+## party's frost stacks (the event's `stacks`), and at FROST_TOLL encases every member in ice
+## for durationMs (the freeze), "blizzard" blows snow over the party, "bone_rise" raises the
+## rimebone thralls it names from the bones, "glacial_wrath" flares an ice crown over the king
+## and encases every member in ice for durationMs (the party is stunned).
+## Unknown fx or a monster not on the field show nothing.
+func _ability_cue(monster_id: String, fx: String, duration_ms: int, summon_id: String = "", count: int = 0, key: String = "", stacks: int = 0) -> void:
 	var idx: int = -1
 	for i: int in _monsters.size():
 		if not key.is_empty() and Js.s(_monsters[i], "key") == key:
@@ -2136,6 +2152,9 @@ func _ability_cue(monster_id: String, fx: String, duration_ms: int, summon_id: S
 	elif fx == "page_turn":
 		_codex_pages = mini(_codex_pages + 1, CODEX_MAX_PAGES)
 		text = "%s %d / %d" % [text, _codex_pages, CODEX_MAX_PAGES]
+	elif fx == "frost_stomp":
+		_frost_stacks = clampi(stacks, 0, FROST_TOLL)
+		text = "冰封" if _frost_stacks >= FROST_TOLL else "%s %d / %d" % [text, _frost_stacks, FROST_TOLL]
 	if fx == "lights_out":
 		# the dark first, so the cue's name and the jellies stay bright above it
 		_lights_out(summon_id, count, duration_ms, mon)
@@ -2143,7 +2162,7 @@ func _ability_cue(monster_id: String, fx: String, duration_ms: int, summon_id: S
 	# the same tick as a page turn or a burn: their names go one line lower
 	# (M23: the names stand still, one per line, below the boss hp bar: a newer name on the
 	# same line hides the older one, so page counts never pile up)
-	var row: int = 1 if fx in ["abyss_tide", "erase_name", "forbidden_chapter"] else 0
+	var row: int = 1 if fx in ["abyss_tide", "erase_name", "forbidden_chapter", "blizzard", "bone_rise"] else 0
 	# (top band: above the heads of a melee member standing at the boss, below the bar)
 	var top: float = lane.position.y + BOSS_BAR_Y + BOSS_BAR_H + 2 + row * 14
 	var label_y: float = top + 16
@@ -2178,6 +2197,23 @@ func _ability_cue(monster_id: String, fx: String, duration_ms: int, summon_id: S
 		"forbidden_chapter":
 			_mark("icon/fx_chapter", node.position + Vector2(-half_w * 0.5, -h * 0.7), -1.0 * px, TICK_FX_TICKS + 1, 1.2)
 			_summon_in_place(summon_id, count, duration_ms, mon)
+		"frost_stomp":
+			_mark("icon/fx_stomp", node.position + Vector2(-half_w * 0.8, -6 * px), 0.0, TICK_FX_TICKS, 1.0)
+			if _frost_stacks >= FROST_TOLL:
+				var ticks: int = maxi(1, roundi(duration_ms * FpsGovernor.IDLE_ANIM_FPS / 1000.0))
+				for m: AnimatedSprite2D in _party:
+					_mark("icon/fx_frozen", m.position + Vector2(0, -10 * px), 0.0, ticks + 1, 1.0)
+		"blizzard":
+			for m: AnimatedSprite2D in _party:
+				_mark("icon/fx_blizzard", m.position + Vector2(6 * px, -14 * px), 1.0 * px)
+		"bone_rise":
+			_mark("icon/fx_bone", node.position + Vector2(-half_w * 0.9, -8 * px), -1.0 * px, TICK_FX_TICKS + 1, 1.2)
+			_summon_in_place(summon_id, count, duration_ms, mon)
+		"glacial_wrath":
+			_mark("icon/fx_wrath", node.position + Vector2(0, -h * 0.85), 0.0, TICK_FX_TICKS + 2, 1.2)
+			var wrath_ticks: int = maxi(1, roundi(duration_ms * FpsGovernor.IDLE_ANIM_FPS / 1000.0))
+			for m: AnimatedSprite2D in _party:
+				_mark("icon/fx_frozen", m.position + Vector2(0, -10 * px), 0.0, wrath_ticks + 1, 1.0)
 
 
 ## The angler's lantern flares in front of its face and every member is shocked for the
@@ -2250,6 +2286,11 @@ func _summon_in_place(summon_id: String, count: int, life_ms: int, summoner: Dic
 ## Pages the codex's page-turn cue has counted this fight (tests, screenshots).
 func codex_pages() -> int:
 	return _codex_pages
+
+
+## The party's frost stacks the king's stomp cue last showed (tests, screenshots).
+func frost_stacks() -> int:
+	return _frost_stacks
 
 
 ## Whether the lights-out overlay is up (tests, screenshots).

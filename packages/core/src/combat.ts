@@ -1485,18 +1485,44 @@ export class Combat {
   /** Display cue of a trigger that fired (no rng, no state: script `ability`). */
   private emitFx(owner: Combatant, e: TriggerEffect): void {
     if (e.fx === undefined) return;
-    const a = e.action as { do: string; durationSec?: number; summonId?: string; count?: number };
+    const a = e.action as {
+      do: string;
+      durationSec?: number;
+      summonId?: string;
+      count?: number;
+      status?: string;
+      stacks?: number;
+      target?: string;
+    };
     // a summoning cue also names what it brings, how many and for how long (display only)
     const summon =
       a.do === 'summon' && a.summonId !== undefined
         ? { summonId: a.summonId, count: a.count ?? 1 }
         : {};
+    let durationSec = a.durationSec ?? 0;
+    // M25: a whole-party status cue with explicit stacks (hrimthurs_king's frost stomp) also
+    // carries the stacks the party now holds; when the stacks just froze the party, the full
+    // count and the freeze time instead (display only: reads state, no rng)
+    let toll = {};
+    if (a.do === 'applyStatus' && a.stacks !== undefined && a.target === 'all') {
+      const sid = a.status ?? '';
+      const held = this.enemies(owner)
+        .filter((c) => c.alive)
+        .map((c) => c.statuses.get(sid)?.stacks ?? 0);
+      let stacks = held.length > 0 ? Math.max(...held) : 0;
+      if (sid === 'freeze' && held.length > 0 && stacks === 0) {
+        stacks = this.statusNum('freeze', 'freezeAtStacks');
+        durationSec = this.statusNum('freeze', 'freezeSec');
+      }
+      toll = { status: sid, stacks };
+    }
     this.emit('ability', {
       src: owner.uid,
       id: owner.recordId,
       fx: e.fx,
-      durationSec: a.durationSec ?? 0,
+      durationSec,
       ...summon,
+      ...toll,
     });
   }
 

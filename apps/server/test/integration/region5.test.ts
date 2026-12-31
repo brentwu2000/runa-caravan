@@ -116,6 +116,8 @@ describe('nameless_codex (fifth MVP)', () => {
     const next = await t.app.rune.mvpScheduler.nextSpawns();
     expect(next.map((n) => [n.mapId, n.mvpId]).sort()).toEqual([
       ['fogharbor_temple', 'abyssal_angler'],
+      // (M25 adds the sixth: see region6.test.ts)
+      ['frostfang_ossuary', 'hrimthurs_king'],
       ['mossgrove_hollow', 'ancient_mossking'],
       ['redsand_nest', 'sand_whale_saha'],
       ['skylibrary_vault', 'nameless_codex'],

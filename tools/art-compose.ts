@@ -149,6 +149,13 @@ export interface TileLayout {
     cols?: number;
     size?: number;
     flipX?: boolean;
+    /**
+     * Cut [x, y, w, h] instead of the `tile` grid cell (a prop from a 32 px creature or item
+     * tile, e.g. giant bones half-buried in snow); `tile` is then ignored.
+     */
+    rect?: readonly [number, number, number, number];
+    /** Drop the cast shadow of a DCSS item tile (see SpriteMapEntry.unshadow). */
+    unshadow?: boolean;
     /** Recolours of this tile alone (red sand over a shared floor tile). */
     ops?: readonly Op[];
   }[];
@@ -879,9 +886,10 @@ function composeLayout(l: TileLayout, load: Loader): Img {
     const cols = p.cols ?? 12;
     let t = cut(
       load(p.src),
-      [(p.tile % cols) * size, Math.floor(p.tile / cols) * size, size, size],
+      p.rect ?? [(p.tile % cols) * size, Math.floor(p.tile / cols) * size, size, size],
       p.src,
     );
+    if (p.unshadow === true) t = unshadow(t);
     if (p.flipX === true) t = flipped(t);
     for (const op of p.ops ?? []) applyOp(t, op);
     out.blit(t, p.x, p.y);

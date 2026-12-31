@@ -587,5 +587,120 @@
     "progressToBoss": 200,
     "unlockAfter": "skylibrary_2",
     "background": "bg_skylibrary_vault"
+  },
+  {
+    "id": "frostfang_1",
+    "name": "冰川裂谷",
+    "name_en": "Glacier Rift",
+    "regionId": "frostfang",
+    "levelRange": [75, 80],
+    "density": 6,
+    "eliteRate": 0.15,
+    "elementBias": ["ice", "wind", "water"],
+    "spawns": [
+      {
+        "monsterId": "shaved_ice_sprite",
+        "weight": 25
+      },
+      {
+        "monsterId": "snowball_marmot",
+        "weight": 25
+      },
+      {
+        "monsterId": "icicle_bat",
+        "weight": 25
+      },
+      {
+        "monsterId": "frost_tangyuan",
+        "weight": 20
+      },
+      {
+        "monsterId": "icespring_shaman",
+        "weight": 5
+      }
+    ],
+    "progressToBoss": 150,
+    "unlockAfter": "skylibrary_vault",
+    "background": "bg_frostfang_1"
+  },
+  {
+    "id": "frostfang_2",
+    "name": "雪怪洞窟",
+    "name_en": "Yeti Caverns",
+    "regionId": "frostfang",
+    "levelRange": [80, 85],
+    "density": 6,
+    "eliteRate": 0.15,
+    "elementBias": ["ice", "water", "poison"],
+    "spawns": [
+      {
+        "monsterId": "glacier_crab",
+        "weight": 20
+      },
+      {
+        "monsterId": "rift_wolf_pup",
+        "weight": 20
+      },
+      {
+        "monsterId": "yeti_cub",
+        "weight": 20
+      },
+      {
+        "monsterId": "hoarfrost_shroom",
+        "weight": 20
+      },
+      {
+        "monsterId": "frost_tangyuan",
+        "weight": 15
+      },
+      {
+        "monsterId": "icespring_shaman",
+        "weight": 5
+      }
+    ],
+    "progressToBoss": 180,
+    "unlockAfter": "frostfang_1",
+    "background": "bg_frostfang_2"
+  },
+  {
+    "id": "frostfang_ossuary",
+    "name": "巨人遺骨",
+    "name_en": "Giant's Ossuary",
+    "regionId": "frostfang",
+    "levelRange": [85, 90],
+    "density": 6,
+    "eliteRate": 0.16,
+    "elementBias": ["ice", "wind", "dark"],
+    "spawns": [
+      {
+        "monsterId": "bone_windchime",
+        "weight": 25
+      },
+      {
+        "monsterId": "rimebone_thrall",
+        "weight": 25
+      },
+      {
+        "monsterId": "frostfang_lynx",
+        "weight": 20
+      },
+      {
+        "monsterId": "yeti_cub",
+        "weight": 20
+      },
+      {
+        "monsterId": "yeti_brute",
+        "weight": 5
+      },
+      {
+        "monsterId": "icespring_shaman",
+        "weight": 5
+      }
+    ],
+    "bossId": "ossuary_warden",
+    "mvpId": "hrimthurs_king",
+    "progressToBoss": 200,
+    "unlockAfter": "frostfang_2",
+    "background": "bg_frostfang_ossuary"
   }
 ]

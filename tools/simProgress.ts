@@ -176,8 +176,8 @@ export function autoEquip(
 }
 
 /** Levels whose party runProgress keeps (M19 sand_whale_saha uses Lv 45, M21 abyssal_angler
- * Lv 60, M22 nameless_codex Lv 75). */
-export const SNAPSHOT_LEVELS = [45, 60, 75] as const;
+ * Lv 60, M22 nameless_codex Lv 75, M25 hrimthurs_king Lv 90). */
+export const SNAPSHOT_LEVELS = [45, 60, 75, 90] as const;
 
 export function runProgress(data: GameData, opts: ProgressOptions): ProgressResult {
   const members = opts.party.map((id) => buildMember(data, id, 1));
@@ -455,6 +455,8 @@ export interface Gdd14Input {
   angler?: readonly MvpTrial[];
   /** M22: nameless_codex with each run's Lv 75 drop-geared party (omitted: no row). */
   codex?: readonly MvpTrial[];
+  /** M25: hrimthurs_king with each run's Lv 90 drop-geared party (omitted: no row). */
+  king?: readonly MvpTrial[];
 }
 
 /** Progress runs at least this long also report the region 3 (M19) rows. */
@@ -463,6 +465,8 @@ export const REGION3_MIN_HOURS = 16;
 export const REGION4_MIN_HOURS = 36;
 /** Progress runs at least this long also report the region 5 (M22) rows. */
 export const REGION5_MIN_HOURS = 52;
+/** Progress runs at least this long also report the region 6 (M25) rows. */
+export const REGION6_MIN_HOURS = 76;
 
 /** Median hours from entering `region` to its first legendary / soul card (+Infinity: none). */
 function afterEntry(
@@ -629,6 +633,46 @@ export function gdd14Rows(input: Gdd14Input): Gdd14Row[] {
     const s = killSeconds(input.codex);
     rows.push({
       metric: 'nameless_codex Lv75 drops',
+      band: '60-120',
+      median: s,
+      unit: 's',
+      ok: s >= 60 && s <= 120,
+    });
+  }
+  if (p.length > 0 && p.every((r) => r.hours >= REGION6_MIN_HOURS)) {
+    // M25 target (DECISIONS): the level curve puts Lv 75 -> 90 at about 1.41x the kills of
+    // Lv 60 -> 75 (about 19 h measured in M22 / M23), about 27 h
+    const lv75to90 = median(p.map((r) => hoursOr(r.levelAtSec[90]) - hoursOr(r.levelAtSec[75])));
+    const leg6 = afterEntry(p, 'frostfang', 'firstLegendarySec');
+    const card6 = afterEntry(p, 'frostfang', 'firstCardSec');
+    rows.push(
+      {
+        metric: 'Lv 75 -> 90',
+        band: '22-32',
+        median: lv75to90,
+        unit: 'h',
+        ok: lv75to90 >= 22 && lv75to90 <= 32,
+      },
+      {
+        metric: 'frostfang first legendary',
+        band: '2-6',
+        median: leg6,
+        unit: 'h',
+        ok: leg6 >= 2 && leg6 <= 6,
+      },
+      {
+        metric: 'frostfang first soul card',
+        band: '1-4',
+        median: card6,
+        unit: 'h',
+        ok: card6 >= 1 && card6 <= 4,
+      },
+    );
+  }
+  if (input.king !== undefined && input.king.length > 0) {
+    const s = killSeconds(input.king);
+    rows.push({
+      metric: 'hrimthurs_king Lv90 drops',
       band: '60-120',
       median: s,
       unit: 's',

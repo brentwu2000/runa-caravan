@@ -102,6 +102,9 @@ export const ScriptEventDto = z.strictObject({
   count: z.number().int().optional(),
   /** ability: the monster trigger's display cue (MVP fights). */
   fx: z.enum(MONSTER_FX).optional(),
+  /** M25 ability (frost_stomp): the party status and the stacks it now holds. */
+  status: z.string().optional(),
+  stacks: z.number().int().optional(),
   /** M23 monster instance in this script (settle: 1, 2, ...; MVP / guild boss: combat uid). */
   uid: z.number().int().optional(),
   /** hit: the monster attacks `member` (default: `member` attacks monster `uid`). */

@@ -58,8 +58,8 @@ func _run() -> void:
 	if not only_map.is_empty():
 		quit(0)
 		return
-	# every MVP on the strip (the five region MVPs on their own maps)
-	var homes: Dictionary = {"great_mochi": "wheatfield_cellar", "ancient_mossking": "mossgrove_hollow", "sand_whale_saha": "redsand_nest", "abyssal_angler": "fogharbor_temple", "nameless_codex": "skylibrary_vault"}
+	# every MVP on the strip (the six region MVPs on their own maps)
+	var homes: Dictionary = {"great_mochi": "wheatfield_cellar", "ancient_mossking": "mossgrove_hollow", "sand_whale_saha": "redsand_nest", "abyssal_angler": "fogharbor_temple", "nameless_codex": "skylibrary_vault", "hrimthurs_king": "frostfang_ossuary"}
 	for m: Dictionary in data.rows("monsters"):
 		if Js.s(m, "tier") == "mvp":
 			var mid: String = Js.s(m, "id")
@@ -182,7 +182,7 @@ func _cards() -> void:
 	var keys: Array[Array] = []
 	for m: Dictionary in data.rows("monsters"):
 		var tier: String = Js.s(m, "tier")
-		if tier == "mvp" or Js.s(m, "id") in ["mochi_strawberry", "bog_frog", "toxic_parasol", "boarman_grunt", "hollow_warden", "windmill_keeper", "datepalm_crab", "camelbell_brigand", "sandpit_wormmother", "chestnut_urchin", "paper_lantern_jelly", "ropeknot_bosun", "fogbreath_clam", "bookmark_moth", "brushtail_fox", "abacus_clerk", "bookshelf_colossus"]:
+		if tier == "mvp" or Js.s(m, "id") in ["mochi_strawberry", "bog_frog", "toxic_parasol", "boarman_grunt", "hollow_warden", "windmill_keeper", "datepalm_crab", "camelbell_brigand", "sandpit_wormmother", "chestnut_urchin", "paper_lantern_jelly", "ropeknot_bosun", "fogbreath_clam", "bookmark_moth", "brushtail_fox", "abacus_clerk", "bookshelf_colossus", "frost_tangyuan", "frostfang_lynx", "yeti_brute", "ossuary_warden"]:
 			keys.append([Js.s(m, "id"), tier == "mvp"])
 	var i: int = 0
 	for k: Array in keys:
@@ -243,7 +243,28 @@ func _mvp(mvp_id: String, map_id: String) -> void:
 		script.append({"tMs": 1700, "kind": "ability", "monsterId": mvp_id, "fx": "burn_pages", "durationMs": 0})
 		script.append({"tMs": 1750, "kind": "ability", "monsterId": mvp_id, "fx": "forbidden_chapter", "durationMs": 30000, "summonId": "bookmark_moth", "count": 3})
 		script.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Js.i(a, "tMs") < Js.i(b, "tMs"))
+	if mvp_id == "hrimthurs_king":
+		# the king's cues as a challenge script carries them: the frost stomps (the party's
+		# frost stacks, the third freezes it for 1 s), the blizzard; at 66% hp the two rimebone
+		# thralls rise (they stay 40 s) and glacial wrath encases the party for 5 s
+		script.append({"tMs": 200, "kind": "ability", "monsterId": mvp_id, "fx": "frost_stomp", "durationMs": 30000, "status": "freeze", "stacks": 2})
+		script.append({"tMs": 600, "kind": "ability", "monsterId": mvp_id, "fx": "frost_stomp", "durationMs": 1000, "status": "freeze", "stacks": 3})
+		script.append({"tMs": 800, "kind": "ability", "monsterId": mvp_id, "fx": "blizzard", "durationMs": 0})
+		script.append({"tMs": 1500, "kind": "ability", "monsterId": mvp_id, "fx": "bone_rise", "durationMs": 40000, "summonId": "rimebone_thrall", "count": 2})
+		script.append({"tMs": 1550, "kind": "ability", "monsterId": mvp_id, "fx": "glacial_wrath", "durationMs": 5000})
+		script.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Js.i(a, "tMs") < Js.i(b, "tMs"))
 	stage.play_mvp({"mvpId": mvp_id, "script": script}, "MVP「%s」" % data.name_of("monsters", mvp_id), "")
+	if mvp_id == "hrimthurs_king":
+		# the freeze and the blizzard in view; then the thralls risen and the wrath
+		await _wait(1.0)
+		await _capture("mvp-%s" % mvp_id)
+		for _i: int in 20:
+			if stage.monster_count() >= 3:
+				break
+			await _wait(0.05)
+		await _wait(0.2)
+		await _capture("mvp-%s-bones" % mvp_id)
+		return
 	if mvp_id == "nameless_codex":
 		# three pages counted and the erased names in view; then the burn and the moths
 		await _wait(1.3)

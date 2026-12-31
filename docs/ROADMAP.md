@@ -359,3 +359,26 @@
 - [ ] 效能 A/B：閒置與刷怪各 120 s 兩輪，CPU 差 ≤ 0.3 個百分點、閒置 < 2%
 - [x] 截圖 `M23-*.png`（站位、接戰與 6 格連續畫面、衝鋒與攔截、MVP、8 怪寬 / 窄、live 結算與衝鋒），無穿模、無文字超框；`--acceptance=m23` live 15 項通過
 - [x] `pnpm check` 全通過（含 check:client）
+
+## M25 區域 6 霜牙雪嶺（依 GDD 7.2 區域總表，Lv 75–90）
+
+- [x] core：`maps.json` 新增 frostfang_1 / frostfang_2 / frostfang_ossuary（Lv 75–90，unlockAfter 接 skylibrary_vault）；`regions.json` frostfang 改 Lv 75–90、加 `releaseGate: "post_demo"`、`cardPage` 並 `mvp: true`
+- [x] core：`monsters.json` 新增 14 隻（11 一般、2 精英、Boss `ossuary_warden`），hrimthurs_king（Lv 85 → 90 MVP）由空殼補上能力，全部用既有 DSL；衝鋒者 4 隻（M23 規則）；名稱依 GDD 1 命名規則原創
+- [x] core：`cards.json` 補新怪魂卡；`legendaries.json` +3（frostfang 全區、Boss、MVP 來源）；`items.json` 武器補 ilvl 80 / 85 / 90、盾 / 珠 / 箭袋與防具補 84、項鍊 / 戒指補 90；`affixes.json` 補 minIlvl 80 / 90 tier；`loot.refine.goldByIlvl` 補 ilvl 76 起一段
+- [x] core：MVP 演出事件 `ability` 帶 `status` / `stacks`（全隊狀態且資料寫明 stacks 的 trigger：霜踏的冰霜層數，凍結時為 3 並帶凍結秒數）；舊 MVP 的腳本不變
+- [x] core 測試（`region6.test.ts`）：解鎖鏈、試玩版 MAP_GATED、第 6 隻 MVP 排程、霜巨人王能力（霜踏 1 / 2 / 凍結、暴風雪、66% 霜骨傀儡 + 冰河之怒、33% 冰河之怒）與演出 fx / stacks、衝鋒名單、3 件傳說、ilvl 90 底材與 tier 80 / 90 詞綴、精煉金幣段
+- [x] server：第 6 隻 MVP 排程與挑戰（回應 schema 帶 stacks）、排行榜新增一榜、frostfang_1 解鎖條件、試玩版 MAP_GATED 的整合測試（`region6.test.ts`）
+- [x] sim：`--progress=1 --hours` ≥ 76 時加報 Lv 75→90、區域 6 首件傳說 / 首張魂卡、hrimthurs_king（Lv 90 掉落裝）
+- [x] 平衡報告 `docs/balance/m25-region6.md`；GDD 6.3 / 6.4 / 7.2 / 7.3 / 9 / 14 補區域 6；決定記 DECISIONS.md
+- [x] client：地圖選擇、魂卡冊頁籤、MVP 倒數顯示區域 6（含試玩版鎖）；霜巨人王演出 cue（霜踏層數 n / 3 與冰封、暴風雪、骨塚甦醒放霜骨傀儡、冰河之怒冰封全隊）；`tools/art-map.json` 補 14 隻怪物、霜巨人王與地圖背景、3 件傳說圖示（CC0 來源記 CREDITS.md），art-compose 測試讓霜巨人王可到 45 px；`client/tests/m25_region_test.gd`、`--acceptance=m25`
+
+**驗收**
+- [x] sim 20 種子中位數（7 組）：Lv 75→90 22–32 小時（23.11–28.33 h）；區域 6 同等級地圖死亡 < 3 / 小時（進度跑 0、藍裝固定跑 ≤ 0.5）
+- [x] hrimthurs_king（Lv 90 隊伍、進度跑的掉落裝）60–120 秒：7 組 62.2–102.6 s（衝鋒調整後重跑），140 場全殺、沒有團滅
+- [ ] 進區後第一件傳說 2–6 小時（含保底）、第一張魂卡 1–4 小時——魂卡 7 組達標（1.09–1.73 h）；首件傳說 4 組 1.26–1.98 h 低於 2 h，由全域保底與進區時殘留的保底計數決定（同 M22），未調整（見 docs/balance/m25-region6.md）
+- [x] 8 小時離線結算與逐 tick sim 差距 < 15%（−2.5% ~ +3.2%）；8 小時金幣收入與精煉消耗記到 DECISIONS.md
+- [x] Lv 75 以下與 HEAD 相同：140 組進度跑中 137 組 Lv 2–74 時間線、區域 3–4 與區域 4 以前每張地圖統計逐字相同；3 組只有 Lv 74 早 ≤ 0.17 h（領先成員到 Lv 75 就換圖，同 M22），7 組 Lv 60→75 中位數差 ≤ 0.04 h
+- [x] 無前排隊伍（arcanist,ranger,cleric）區域 6 藍裝固定跑後排死亡 1–5 / h（3.0 / 2.0 / 4.0，衝鋒 damageMul 8、狼崽 9），有前排組 < 1 / h、經驗差 ±3% 內；經驗仍不低於有前排組（同 M23 觀察項）
+- [x] 截圖 `M25-*.png`（三張地圖、MVP 演出與冰封、圖鑑、魂卡冊頁、地圖頁含鎖），無破圖與文字超框；`--acceptance=m25` live 15 項通過
+- [x] 工作列閒置 CPU 新地圖不高於 wheatfield_1（交替 3 對 × 120 s：wheatfield_1 2.21 / 2.60 / 2.93%，frostfang_1 2.35 / 2.53 / 2.69%，中位數 2.60 → 2.53）
+- [x] `pnpm check` 全通過兩次（含 ip-check、check:client；core+tools 529、server 167、client 311）

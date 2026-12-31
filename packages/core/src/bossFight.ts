@@ -77,6 +77,9 @@ function eventToScript(
         ...(e['summonId'] !== undefined
           ? { summonId: String(e['summonId']), count: Number(e['count']) }
           : {}),
+        ...(e['stacks'] !== undefined
+          ? { status: String(e['status']), stacks: Number(e['stacks']) }
+          : {}),
       };
     }
     default:

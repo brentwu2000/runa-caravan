@@ -172,6 +172,7 @@ describe('export-client-data', () => {
       ['redsand', 15, '寶物發現 +3%'],
       ['fogharbor', 15, '防禦 +5%'],
       ['skylibrary', 15, '魔防 +5%'],
+      ['frostfang', 15, '金幣 +5%'],
     ]);
   });
 

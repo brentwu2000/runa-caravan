@@ -3139,7 +3139,53 @@
         "rect": [1, 0, 31, 32]
       },
       "attackDx": -4,
-      "hurtFlash": 0.55
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#011a40", "#023e8a", "#4a90c8", "#90e0ef", "#e8fbff"]
+        },
+        {
+          "op": "stamp",
+          "pixels": [
+            [-5, 3, "#b07a10"],
+            [-5, 2, "#f5c542"],
+            [-4, 3, "#b07a10"],
+            [-4, 2, "#f5c542"],
+            [-3, 3, "#b07a10"],
+            [-3, 2, "#f5c542"],
+            [-2, 3, "#b07a10"],
+            [-2, 2, "#f5c542"],
+            [-1, 3, "#b07a10"],
+            [-1, 2, "#f5c542"],
+            [0, 3, "#b07a10"],
+            [0, 2, "#f5c542"],
+            [1, 3, "#b07a10"],
+            [1, 2, "#f5c542"],
+            [2, 3, "#b07a10"],
+            [2, 2, "#f5c542"],
+            [3, 3, "#b07a10"],
+            [3, 2, "#f5c542"],
+            [4, 3, "#b07a10"],
+            [4, 2, "#f5c542"],
+            [5, 3, "#b07a10"],
+            [5, 2, "#f5c542"],
+            [-5, 1, "#f5c542"],
+            [-5, 0, "#f5c542"],
+            [0, 1, "#f5c542"],
+            [0, 0, "#fff3b0"],
+            [5, 1, "#f5c542"],
+            [5, 0, "#f5c542"],
+            [-3, 1, "#f5c542"],
+            [3, 1, "#f5c542"],
+            [0, 2, "#ef233c"]
+          ]
+        }
+      ],
+      "hurtFlash": 0.55,
+      "grow": 1,
+      "fit": [52, 43],
+      "note": "hrimthurs, frost giant king: the frost-giant tile in glacier blues, grown with Scale2x and fit to 52x43 (45 px tall with the ring, like the sand whale and the angler: the tallest region 6 figure); a gold crown stamped on its head; card portrait on its face",
+      "cardAt": [27, 12]
     },
     "monster/mini_mochi": {
       "draw": {
@@ -6721,6 +6767,1524 @@
         ]
       },
       "note": "Forbidden Stacks: deep violet floor (Kenney Tiny Dungeon floor recoloured), dusky shelves speckled with book spines, sealed chests and red warding-lamp vials (props start past x 84: never behind the party)"
+    },
+    "monster/shaved_ice_sprite": {
+      "still": {
+        "src": "dcss/monster/amorphous/jelly.png",
+        "rect": [0, 7, 32, 22]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#2a4a5e", "#6a98b4", "#a8cce0", "#d8f0f6", "#f6feff"]
+        },
+        {
+          "op": "stamp",
+          "pixels": [
+            [-2, 0, "#ee6c4d"],
+            [-1, 0, "#ee6c4d"],
+            [0, 0, "#f4a07c"],
+            [1, 0, "#ee6c4d"],
+            [-2, 1, "#c84a30"],
+            [-1, 1, "#ee6c4d"],
+            [0, 1, "#ee6c4d"],
+            [1, 1, "#c84a30"],
+            [2, 1, "#ee6c4d"],
+            [-1, 2, "#c84a30"],
+            [2, 2, "#c84a30"]
+          ]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "shaved-ice sprite: a lumpy blob tile turned into a heap of shaved ice, syrup dripped on top"
+    },
+    "monster/snowball_marmot": {
+      "still": {
+        "src": "dcss/monster/animals/quokka_old.png",
+        "rect": [7, 1, 23, 30]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#4a3a30", "#8a6e58", "#c8b4a0", "#ece6de", "#ffffff"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "snowball marmot: upright rodent tile in snow white and marmot brown"
+    },
+    "monster/icicle_bat": {
+      "still": {
+        "src": "dcss/monster/animals/bat.png",
+        "rect": [0, 1, 32, 24]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#03045e", "#1e4a8a", "#48cae4", "#a8e4f2", "#eefbff"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "icicle bat: spread-wing bat tile in glacier blues, frosty wing membranes"
+    },
+    "monster/frost_tangyuan": {
+      "still": {
+        "src": "dcss/monster/giant_amoeba_new.png",
+        "rect": [1, 5, 30, 25]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#a05a78", "#d888a8", "#ffc8dd", "#ffe0ec", "#fff4f8"],
+          "hue": [0, 120],
+          "minSat": 0.15
+        },
+        {
+          "op": "ramp",
+          "colors": ["#7a8aac", "#bcc8e0", "#e6eef8", "#f8fbff", "#ffffff"],
+          "hue": [150, 300]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "frost tangyuan: a round glutinous-rice ball (domed jelly tile in rice white), its core read as pink filling"
+    },
+    "monster/glacier_crab": {
+      "still": {
+        "src": "dcss/monster/abyss/apocalypse_crab.png",
+        "rect": [0, 3, 32, 26]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#0e2a5e", "#3a86ff", "#7ab4ff", "#a2d2ff", "#e8f4ff"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "glacier crab: wide-clawed crab tile in glacier ice blue"
+    },
+    "monster/rift_wolf_pup": {
+      "still": {
+        "src": "dcss/monster/animals/wolf.png",
+        "rect": [1, 1, 31, 31]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#1e2630", "#4a525c", "#6c757d", "#b8c0c8", "#eef2f6"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "rift wolf pup: lean wolf tile in frost grey, an ice-blue eye"
+    },
+    "monster/yeti_cub": {
+      "still": {
+        "src": "dcss/monster/animals/ice_beast.png",
+        "rect": [0, 4, 32, 25]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#244a6a", "#457b9d", "#a8dadc", "#d8eef0", "#f8fdff"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "yeti cub: hunched shaggy beast tile in snow-white fur with icy blue shading"
+    },
+    "monster/hoarfrost_shroom": {
+      "still": {
+        "src": "dcss/monster/fungi_plants/wandering_mushroom_old.png",
+        "rect": [6, 0, 25, 32]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#2a0a4a", "#7209b7", "#9a5ad8", "#cfe0f0", "#f4f8fc"]
+        },
+        {
+          "op": "speckle",
+          "on": ["#9a5ad8"],
+          "color": "#4cc9f0",
+          "every": 4
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "hoarfrost shroom: walking mushroom tile, violet cap rimed with frost"
+    },
+    "monster/bone_windchime": {
+      "still": {
+        "src": "dcss/item/misc/misc_lantern.png",
+        "rect": [7, 1, 23, 30]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#2a2440", "#5e548e", "#a89cb4", "#d6ccc2", "#f5ebe0"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "unshadow": true,
+      "note": "bone windchime: a hanging skull bell hung with pale bone tubes, dusk-violet shadows"
+    },
+    "monster/rimebone_thrall": {
+      "still": {
+        "src": "dcss/monster/undead/skeletal_warrior_new.png",
+        "rect": [2, 0, 28, 32]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#00363c", "#006d77", "#83c5be", "#c4e6e8", "#edf6f9"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "rimebone thrall: skeleton warrior tile rimed in sea-glass frost"
+    },
+    "monster/frostfang_lynx": {
+      "still": {
+        "src": "dcss/player/felids/cat_8.png",
+        "rect": [3, 15, 27, 16]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#1d3557", "#5a6a80", "#b0b8c4", "#e0e4e8", "#ffffff"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "frostfang lynx: crouching striped cat tile in snow grey with navy stripes, tufted ears"
+    },
+    "monster/icespring_shaman": {
+      "still": {
+        "src": "dcss/monster/deep_elf_sorcerer.png",
+        "rect": [6, 2, 26, 30]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#03264a", "#0077b6", "#4aa8d8", "#90e0ef", "#f1faee"]
+        }
+      ],
+      "attackDx": -3,
+      "hurtFlash": 0.55,
+      "note": "icespring shaman: robed caster tile in spring-water blues, an ice-spark in its hand"
+    },
+    "monster/yeti_brute": {
+      "still": {
+        "src": "dcss/monster/troll.png",
+        "rect": [1, 0, 31, 32]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#2b2d42", "#8d99ae", "#c8d0da", "#eceff2", "#ffffff"]
+        }
+      ],
+      "attackDx": -4,
+      "hurtFlash": 0.55,
+      "note": "yeti brute: long-armed shaggy brute tile in white fur and slate hide"
+    },
+    "monster/ossuary_warden": {
+      "still": {
+        "src": "dcss/monster/death_knight.png",
+        "rect": [4, 0, 26, 32]
+      },
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#1a3456", "#4a6e98", "#8cb4dc", "#c8dcec", "#f4f4f4"]
+        }
+      ],
+      "attackDx": -4,
+      "hurtFlash": 0.55,
+      "note": "ossuary warden: armoured grave-knight tile in bone white and frozen steel blue"
+    },
+    "icon/legendary_icespring_pendant": {
+      "frames": [
+        {
+          "src": "dcss/item/amulet/crystal_white.png",
+          "rect": [0, 2, 30, 24]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center",
+      "fit": [22, 22],
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#0a2440", "#2a6a96", "#90e0ef", "#cff4fa", "#ffffff"]
+        }
+      ],
+      "unshadow": true,
+      "note": "crystal-drop pendant on a silver chain, spring-ice blue"
+    },
+    "icon/legendary_giantbone_greatsword": {
+      "frames": [
+        {
+          "src": "dcss/item/weapon/greatsword_1_new.png",
+          "rect": [0, 0, 32, 32]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center",
+      "fit": [22, 22],
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#2a2420", "#6a5e50", "#bfb4a0", "#e8e0cc", "#fffaf0"]
+        }
+      ],
+      "unshadow": true,
+      "note": "greatsword with a blade of giant's bone, ivory and frost"
+    },
+    "icon/legendary_frostking_hornbow": {
+      "frames": [
+        {
+          "src": "dcss/item/weapon/ranged/longbow.png",
+          "rect": [7, 1, 24, 30]
+        }
+      ],
+      "cell": [24, 24],
+      "align": "center",
+      "fit": [22, 22],
+      "ops": [
+        {
+          "op": "ramp",
+          "colors": ["#0e1e3a", "#2a4a7a", "#8ab8e0", "#d8ecf8", "#ffffff"]
+        }
+      ],
+      "unshadow": true,
+      "note": "recurve bow of frost-giant horn, ice-white limbs on a blue grip"
+    },
+    "bg/bg_frostfang_1": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 0,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 16,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 32,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 48,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 51,
+            "x": 64,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 80,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 96,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1e3a5a", "#3a6a96", "#6aa6d0", "#a8d8f0", "#e0f6ff"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 112,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1e3a5a", "#3a6a96", "#6aa6d0", "#a8d8f0", "#e0f6ff"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 128,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 144,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 51,
+            "x": 160,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 176,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 192,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 208,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1e3a5a", "#3a6a96", "#6aa6d0", "#a8d8f0", "#e0f6ff"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 224,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1e3a5a", "#3a6a96", "#6aa6d0", "#a8d8f0", "#e0f6ff"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 240,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 51,
+            "x": 256,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 272,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1e3a5a", "#3a6a96", "#6aa6d0", "#a8d8f0", "#e0f6ff"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 288,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 304,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#3c4c66", "#6f86a6", "#a6bcd6", "#cfdcec", "#eef4fa"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 4,
+            "x": 88,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c2228", "#1d4a50", "#3a7a80", "#a8d0d8", "#f0f8ff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 106,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#16304e", "#3a6a96", "#7ab8e0", "#c0e8f8", "#f4fcff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 28,
+            "x": 122,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c2228", "#1d4a50", "#3a7a80", "#a8d0d8", "#f0f8ff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 92,
+            "x": 140,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 160,
+            "y": 2,
+            "flipX": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#16304e", "#3a6a96", "#7ab8e0", "#c0e8f8", "#f4fcff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 4,
+            "x": 178,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c2228", "#1d4a50", "#3a7a80", "#a8d0d8", "#f0f8ff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 16,
+            "x": 198,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c2228", "#1d4a50", "#3a7a80", "#a8d0d8", "#f0f8ff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 220,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#16304e", "#3a6a96", "#7ab8e0", "#c0e8f8", "#f4fcff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 92,
+            "x": 238,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 28,
+            "x": 256,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c2228", "#1d4a50", "#3a7a80", "#a8d0d8", "#f0f8ff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 276,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#16304e", "#3a6a96", "#7ab8e0", "#c0e8f8", "#f4fcff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 4,
+            "x": 296,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c2228", "#1d4a50", "#3a7a80", "#a8d0d8", "#f0f8ff"],
+                "keepDark": 40
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Glacier Rift: snow floor with bands of blue glacier ice (Kenney Tiny Dungeon floor recoloured), frosted pines, ice slabs and snow-capped rocks (props start past x 86: never behind the party)"
+    },
+    "bg/bg_frostfang_2": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 0,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 16,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 32,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c1422", "#182640", "#24405e", "#3c6488", "#6a94bc"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 51,
+            "x": 48,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 64,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 80,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c1422", "#182640", "#24405e", "#3c6488", "#6a94bc"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 96,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 112,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 128,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 51,
+            "x": 144,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c1422", "#182640", "#24405e", "#3c6488", "#6a94bc"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 160,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 176,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 192,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c1422", "#182640", "#24405e", "#3c6488", "#6a94bc"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 208,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 224,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 51,
+            "x": 240,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 256,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c1422", "#182640", "#24405e", "#3c6488", "#6a94bc"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 272,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 288,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 304,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#101a2a", "#1c2c44", "#2c4464", "#466890", "#7a9cc0"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 92,
+            "x": 88,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 104,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0a2a44", "#1a5a86", "#48cae4", "#a8ecf8", "#f4feff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 64,
+            "x": 122,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a0630", "#4a0a7a", "#7209b7", "#b088e0", "#e8f0fc"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 92,
+            "x": 138,
+            "y": 2,
+            "flipX": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 156,
+            "y": 2,
+            "flipX": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0a2a44", "#1a5a86", "#48cae4", "#a8ecf8", "#f4feff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "dcss/item/food/bone.png",
+            "tile": 0,
+            "x": 172,
+            "y": 3,
+            "rect": [4, 8, 27, 21],
+            "unshadow": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2a2a3a", "#6a6a80", "#b8b8c8", "#e0e0e8", "#f8f8fc"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 92,
+            "x": 206,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 224,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0a2a44", "#1a5a86", "#48cae4", "#a8ecf8", "#f4feff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 64,
+            "x": 242,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a0630", "#4a0a7a", "#7209b7", "#b088e0", "#e8f0fc"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 92,
+            "x": 258,
+            "y": 2,
+            "flipX": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 278,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0a2a44", "#1a5a86", "#48cae4", "#a8ecf8", "#f4feff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 64,
+            "x": 298,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a0630", "#4a0a7a", "#7209b7", "#b088e0", "#e8f0fc"],
+                "keepDark": 40
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Yeti Caverns: dark ice-cave floor (Kenney Tiny Dungeon floor recoloured), boulders, blue ice crystals, frost-violet mushrooms and a gnawed bone pile (DCSS bone tile) (props start past x 86: never behind the party)"
+    },
+    "bg/bg_frostfang_ossuary": {
+      "layout": {
+        "w": 320,
+        "h": 24,
+        "parts": [
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 0,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 16,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 32,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 48,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#262c40", "#4c5472", "#8890ac", "#b8bed4", "#dce0ec"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 51,
+            "x": 64,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 80,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 96,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 112,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 128,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#262c40", "#4c5472", "#8890ac", "#b8bed4", "#dce0ec"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 144,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 51,
+            "x": 160,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 176,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#262c40", "#4c5472", "#8890ac", "#b8bed4", "#dce0ec"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 192,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 208,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 224,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 240,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#262c40", "#4c5472", "#8890ac", "#b8bed4", "#dce0ec"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 51,
+            "x": 256,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 48,
+            "x": 272,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 50,
+            "x": 288,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#2e3448", "#5a6280", "#9aa2bc", "#c8cee0", "#e8ecf4"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 49,
+            "x": 304,
+            "y": 16,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#262c40", "#4c5472", "#8890ac", "#b8bed4", "#dce0ec"]
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 88,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "dcss/item/food/bone.png",
+            "tile": 0,
+            "x": 102,
+            "y": 3,
+            "rect": [4, 8, 27, 21],
+            "unshadow": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#5e548e", "#a89cb4", "#d6ccc2", "#ece4d8", "#fffaf0"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 92,
+            "x": 132,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "dcss/monster/undead/curse_skull.png",
+            "tile": 0,
+            "x": 146,
+            "y": 0,
+            "rect": [4, 1, 23, 22],
+            "unshadow": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#8a84a8", "#c4bccc", "#e0d8d0", "#f0eae0", "#fffaf0"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 172,
+            "y": 2,
+            "flipX": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "dcss/item/food/bone.png",
+            "tile": 0,
+            "x": 190,
+            "y": 3,
+            "rect": [4, 8, 27, 21],
+            "unshadow": true,
+            "flipX": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#5e548e", "#a89cb4", "#d6ccc2", "#ece4d8", "#fffaf0"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 4,
+            "x": 220,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#0c2228", "#1d4a50", "#3a7a80", "#a8d0d8", "#f0f8ff"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-dungeon/tilemap_packed.png",
+            "tile": 65,
+            "x": 238,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "dcss/monster/undead/curse_skull.png",
+            "tile": 0,
+            "x": 254,
+            "y": 0,
+            "rect": [4, 1, 23, 22],
+            "unshadow": true,
+            "flipX": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#8a84a8", "#c4bccc", "#e0d8d0", "#f0eae0", "#fffaf0"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "dcss/item/food/bone.png",
+            "tile": 0,
+            "x": 280,
+            "y": 3,
+            "rect": [4, 8, 27, 21],
+            "unshadow": true,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#5e548e", "#a89cb4", "#d6ccc2", "#ece4d8", "#fffaf0"],
+                "keepDark": 40
+              }
+            ]
+          },
+          {
+            "src": "kenney-tiny-town/tilemap_packed.png",
+            "tile": 92,
+            "x": 304,
+            "y": 2,
+            "ops": [
+              {
+                "op": "ramp",
+                "colors": ["#1a2030", "#3a4458", "#66728a", "#a8b4c8", "#e8eef6"],
+                "keepDark": 40
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Giant's Ossuary: dusk snow floor (Kenney Tiny Dungeon floor recoloured), giant skulls and rib bones half-buried in the snow (DCSS skull and bone tiles), standing stones, a frosted pine (props start past x 86: never behind the party)"
     }
   }
 }

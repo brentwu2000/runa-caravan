@@ -2098,6 +2098,423 @@
     "cardId": "nameless_codex_card"
   },
   {
+    "id": "shaved_ice_sprite",
+    "name": "剉冰精",
+    "name_en": "Shaved Ice Sprite",
+    "tier": "normal",
+    "level": 76,
+    "race": "spirit",
+    "element": "ice",
+    "size": "small",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.15,
+        "action": {
+          "do": "applyStatus",
+          "status": "freeze",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "blob",
+    "palette": ["#e0fbfc", "#ee6c4d", "#98c1d9"],
+    "artNote": "一碗淋了紅糖漿的剉冰長出眼睛，吐出冰屑",
+    "dropTableId": "frostfang_normal",
+    "cardId": "shaved_ice_sprite_card"
+  },
+  {
+    "id": "snowball_marmot",
+    "name": "雪球土撥鼠",
+    "name_en": "Snowball Marmot",
+    "tier": "normal",
+    "level": 77,
+    "race": "beast",
+    "element": "ice",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": 20
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#f8f9fa", "#a98467", "#6c584c"],
+    "artNote": "把自己滾成雪球的土撥鼠，只露出門牙",
+    "dropTableId": "frostfang_normal",
+    "cardId": "snowball_marmot_card"
+  },
+  {
+    "id": "icicle_bat",
+    "name": "冰柱蝙蝠",
+    "name_en": "Icicle Bat",
+    "tier": "normal",
+    "level": 78,
+    "race": "beast",
+    "element": "wind",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "flyer",
+    "palette": ["#caf0f8", "#48cae4", "#03045e"],
+    "artNote": "倒掛在裂谷頂的冰柱蝙蝠，俯衝撲向後排施法者",
+    "dropTableId": "frostfang_normal",
+    "cardId": "icicle_bat_card",
+    "dive": {
+      "chance": 0.45,
+      "cooldownSec": 8,
+      "target": "caster",
+      "speedMul": 1.8,
+      "damageMul": 8,
+      "triggerRange": 7
+    }
+  },
+  {
+    "id": "frost_tangyuan",
+    "name": "霜湯圓",
+    "name_en": "Frost Tangyuan",
+    "tier": "normal",
+    "level": 79,
+    "race": "plant",
+    "element": "ice",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "death",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "freeze",
+          "stacks": 1,
+          "target": "aoe",
+          "radius": 1.5
+        }
+      }
+    ],
+    "shape": "blob",
+    "palette": ["#ffffff", "#ffc8dd", "#bde0fe"],
+    "artNote": "凍成冰球的湯圓，碎掉時噴出寒氣",
+    "dropTableId": "frostfang_normal",
+    "cardId": "frost_tangyuan_card"
+  },
+  {
+    "id": "glacier_crab",
+    "name": "冰川寒蟹",
+    "name_en": "Glacier Crab",
+    "tier": "normal",
+    "level": 80,
+    "race": "beast",
+    "element": "water",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.4
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#a2d2ff", "#3a86ff", "#e63946"],
+    "artNote": "背殼結了一層厚冰的寒蟹",
+    "dropTableId": "frostfang_normal",
+    "cardId": "glacier_crab_card"
+  },
+  {
+    "id": "rift_wolf_pup",
+    "name": "裂谷狼崽",
+    "name_en": "Rift Wolf Pup",
+    "tier": "normal",
+    "level": 81,
+    "race": "beast",
+    "element": "ice",
+    "size": "small",
+    "behavior": "aggressive",
+    "shape": "quad",
+    "palette": ["#dee2e6", "#6c757d", "#4dabf7"],
+    "artNote": "在冰川裂谷間跳躍的灰狼崽，繞過前排撲咬弓手",
+    "dropTableId": "frostfang_normal",
+    "cardId": "rift_wolf_pup_card",
+    "dive": {
+      "chance": 0.45,
+      "cooldownSec": 8,
+      "target": "caster",
+      "speedMul": 1.8,
+      "damageMul": 9,
+      "triggerRange": 7
+    }
+  },
+  {
+    "id": "yeti_cub",
+    "name": "雪怪幼崽",
+    "name_en": "Yeti Cub",
+    "tier": "normal",
+    "level": 83,
+    "race": "beast",
+    "element": "ice",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.3
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#f1faee", "#a8dadc", "#457b9d"],
+    "artNote": "毛茸茸的雪怪小孩，抱著一顆冰塊當玩具",
+    "dropTableId": "frostfang_normal",
+    "cardId": "yeti_cub_card"
+  },
+  {
+    "id": "hoarfrost_shroom",
+    "name": "霜花菇",
+    "name_en": "Hoarfrost Shroom",
+    "tier": "normal",
+    "level": 84,
+    "race": "plant",
+    "element": "poison",
+    "size": "small",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "death",
+        "chance": 1,
+        "action": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 2,
+          "target": "aoe",
+          "radius": 1.5
+        }
+      }
+    ],
+    "shape": "plant",
+    "palette": ["#e9ecef", "#7209b7", "#4cc9f0"],
+    "artNote": "傘蓋結滿霜花的紫菇，倒下時灑出毒孢子",
+    "dropTableId": "frostfang_normal",
+    "cardId": "hoarfrost_shroom_card"
+  },
+  {
+    "id": "bone_windchime",
+    "name": "骨風鈴",
+    "name_en": "Bone Windchime",
+    "tier": "normal",
+    "level": 86,
+    "race": "undead",
+    "element": "wind",
+    "size": "small",
+    "behavior": "ranged",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.15,
+        "action": {
+          "do": "applyStatus",
+          "status": "curse",
+          "stacks": 1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "object",
+    "palette": ["#f5ebe0", "#d6ccc2", "#5e548e"],
+    "artNote": "巨人指骨串成的風鈴，叮噹聲帶著詛咒",
+    "dropTableId": "frostfang_normal",
+    "cardId": "bone_windchime_card"
+  },
+  {
+    "id": "rimebone_thrall",
+    "name": "霜骨傀儡",
+    "name_en": "Rimebone Thrall",
+    "tier": "normal",
+    "level": 87,
+    "race": "undead",
+    "element": "ice",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 0.2,
+        "cooldownSec": 6,
+        "action": {
+          "do": "buff",
+          "effect": {
+            "kind": "stat",
+            "stat": "def",
+            "op": "mul",
+            "value": 0.5
+          },
+          "durationSec": 3,
+          "target": "self",
+          "id": "rimebone_thrall_rime"
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#edf6f9", "#83c5be", "#006d77"],
+    "artNote": "巨人遺骨間結霜的骨傀儡；霜巨人王召喚的僕從，被擊中時結冰變硬",
+    "dropTableId": "frostfang_normal",
+    "cardId": "rimebone_thrall_card"
+  },
+  {
+    "id": "frostfang_lynx",
+    "name": "霜牙山貓",
+    "name_en": "Frostfang Lynx",
+    "tier": "normal",
+    "level": 88,
+    "race": "beast",
+    "element": "ice",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.15,
+        "action": {
+          "do": "applyStatus",
+          "status": "mark",
+          "durationSec": 4,
+          "value": 0.1,
+          "target": "self_target"
+        }
+      }
+    ],
+    "shape": "quad",
+    "palette": ["#f8f9fa", "#adb5bd", "#1d3557"],
+    "artNote": "長著兩根冰牙的山貓，專挑最虛弱的隊員下手",
+    "dropTableId": "frostfang_normal",
+    "cardId": "frostfang_lynx_card",
+    "dive": {
+      "chance": 0.5,
+      "cooldownSec": 8,
+      "target": "lowest_hp",
+      "speedMul": 1.8,
+      "damageMul": 8,
+      "triggerRange": 7
+    }
+  },
+  {
+    "id": "icespring_shaman",
+    "name": "冰泉巫祝",
+    "name_en": "Icespring Shaman",
+    "tier": "elite",
+    "level": 82,
+    "race": "spirit",
+    "element": "water",
+    "size": "medium",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 8,
+        "action": {
+          "do": "heal",
+          "percentMaxHp": 0.06,
+          "target": "party"
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#90e0ef", "#0077b6", "#f1faee"],
+    "artNote": "捧著冰泉水碗的巫祝，灑水替身邊的怪物療傷",
+    "dropTableId": "tier_elite",
+    "cardId": "icespring_shaman_card"
+  },
+  {
+    "id": "yeti_brute",
+    "name": "雪怪蠻兵",
+    "name_en": "Yeti Brute",
+    "tier": "elite",
+    "level": 87,
+    "race": "beast",
+    "element": "ice",
+    "size": "large",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 12,
+        "action": {
+          "do": "applyStatus",
+          "status": "bind",
+          "durationSec": 1,
+          "target": "aoe",
+          "radius": 2
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#f8f9fa", "#8d99ae", "#2b2d42"],
+    "artNote": "扛著冰柱的成年雪怪，捶地凍住周圍，衝過前排撞向最虛弱的人",
+    "dropTableId": "tier_elite",
+    "cardId": "yeti_brute_card",
+    "dive": {
+      "chance": 0.5,
+      "cooldownSec": 8,
+      "target": "lowest_hp",
+      "speedMul": 1.6,
+      "damageMul": 8,
+      "triggerRange": 7
+    }
+  },
+  {
+    "id": "ossuary_warden",
+    "name": "骨塚守衛",
+    "name_en": "Ossuary Warden",
+    "tier": "boss",
+    "level": 89,
+    "race": "undead",
+    "element": "ice",
+    "size": "large",
+    "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.3
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 12,
+        "action": {
+          "do": "damage",
+          "element": "ice",
+          "multiplier": 1.0,
+          "target": "aoe",
+          "radius": 3
+        }
+      }
+    ],
+    "shape": "biped",
+    "palette": ["#e5e5e5", "#a3cef1", "#274c77"],
+    "artNote": "區域 Boss，用巨人肋骨與冰塊拼成的守衛，周期性引發雪崩",
+    "dropTableId": "tier_boss",
+    "cardId": "ossuary_warden_card"
+  },
+  {
     "id": "skoll_sunchaser",
     "name": "斯庫爾",
     "name_en": "Skoll the Sunchaser",
@@ -2119,17 +2536,91 @@
     "name": "赫列姆．霜巨人王",
     "name_en": "Hrimthurs, Frost Giant King",
     "tier": "mvp",
-    "level": 85,
+    "level": 90,
     "race": "humanoid",
     "element": "ice",
     "size": "large",
     "behavior": "aggressive",
+    "abilities": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 1.4
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 8,
+        "fx": "frost_stomp",
+        "action": {
+          "do": "applyStatus",
+          "status": "freeze",
+          "stacks": 1,
+          "durationSec": 30,
+          "target": "all"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "tick",
+        "chance": 1,
+        "cooldownSec": 18,
+        "fx": "blizzard",
+        "action": {
+          "do": "damage",
+          "element": "ice",
+          "multiplier": 1.2,
+          "target": "aoe",
+          "radius": 8
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "chance": 1,
+        "threshold": 0.66,
+        "fx": "bone_rise",
+        "action": {
+          "do": "summon",
+          "summonId": "rimebone_thrall",
+          "durationSec": 40,
+          "count": 2
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "chance": 1,
+        "threshold": 0.66,
+        "fx": "glacial_wrath",
+        "action": {
+          "do": "applyStatus",
+          "status": "stun",
+          "durationSec": 5,
+          "target": "all"
+        }
+      },
+      {
+        "kind": "trigger",
+        "on": "hpBelow",
+        "chance": 1,
+        "threshold": 0.33,
+        "fx": "glacial_wrath",
+        "action": {
+          "do": "applyStatus",
+          "status": "stun",
+          "durationSec": 5,
+          "target": "all"
+        }
+      }
+    ],
     "shape": "biped",
     "palette": ["#caf0f8", "#90e0ef", "#023e8a"],
-    "artNote": "巨人遺骨間甦醒的霜巨人王",
+    "artNote": "霜牙雪嶺巨人遺骨間甦醒的霜巨人王（生命 ×2.4）；每 8 秒霜踏，全隊累積一層冰霜（第 3 層凍結 1 秒）；每 18 秒暴風雪；66% 血量喚起 2 具霜骨傀儡並發動冰河之怒（全隊冰封 5 秒），33% 血量再一次冰河之怒",
     "dropTableId": "tier_mvp",
-    "cardId": "hrimthurs_king_card",
-    "shell": true
+    "cardId": "hrimthurs_king_card"
   },
   {
     "id": "ash_bishop",

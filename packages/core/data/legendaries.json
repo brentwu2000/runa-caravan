@@ -568,5 +568,84 @@
     },
     "text": "每 10 秒在空白頁寫下一行字，魔法攻擊 +6%（最多 5 層，15 秒內沒有續寫就消失）",
     "weaponType": "staff"
+  },
+  {
+    "id": "icespring_pendant",
+    "name": "冰泉墜飾",
+    "name_en": "Icespring Pendant",
+    "slot": "amulet",
+    "baseId": "amulet_75",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "struck",
+        "chance": 0.15,
+        "cooldownSec": 8,
+        "action": {
+          "do": "shield",
+          "scale": "maxHp",
+          "multiplier": 0.1,
+          "durationSec": 4,
+          "target": "self"
+        }
+      }
+    ],
+    "sources": {
+      "regions": ["frostfang"]
+    },
+    "text": "被擊中時 15% 機率結出冰殼，擋下最大生命 10% 的傷害 4 秒（冷卻 8 秒）"
+  },
+  {
+    "id": "giantbone_greatsword",
+    "name": "巨骨大劍",
+    "name_en": "Giantbone Greatsword",
+    "slot": "weapon",
+    "baseId": "sword_85",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 0.2,
+        "cooldownSec": 3,
+        "action": {
+          "do": "damage",
+          "element": "ice",
+          "multiplier": 0.6,
+          "target": "aoe",
+          "radius": 1.5
+        }
+      }
+    ],
+    "sources": {
+      "monsters": ["ossuary_warden"]
+    },
+    "text": "命中時 20% 機率震落冰錐，周圍（半徑 1.5）冰屬性 ×0.6（冷卻 3 秒）",
+    "weaponType": "sword"
+  },
+  {
+    "id": "frostking_hornbow",
+    "name": "霜王角弓",
+    "name_en": "Frost King's Hornbow",
+    "slot": "weapon",
+    "baseId": "bow_90",
+    "effects": [
+      {
+        "kind": "trigger",
+        "on": "hit",
+        "chance": 1,
+        "everyN": 4,
+        "action": {
+          "do": "damage",
+          "element": "ice",
+          "multiplier": 1.0,
+          "target": "self_target"
+        }
+      }
+    ],
+    "sources": {
+      "monsters": ["hrimthurs_king"]
+    },
+    "text": "每第 4 次命中多射一支冰箭，冰屬性 ×1.0",
+    "weaponType": "bow"
   }
 ]

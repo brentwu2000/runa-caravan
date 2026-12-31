@@ -141,7 +141,7 @@ export const CLASS_MODS = ['hpMod', 'mpMod', 'baseAps'] as const;
 /** M23 monster dive target rules (monsters.json `dive.target`). */
 export const DIVE_TARGETS = ['lowest_hp', 'ranged', 'caster', 'back_random'] as const;
 /** Display cues a monster trigger may carry (`fx`, event script `ability`): M19 sand whale,
- * M21 abyssal angler, M22 nameless codex. */
+ * M21 abyssal angler, M22 nameless codex, M25 hrimthurs king. */
 export const MONSTER_FX = [
   'burrow',
   'sand_wave',
@@ -153,6 +153,10 @@ export const MONSTER_FX = [
   'burn_pages',
   'erase_name',
   'forbidden_chapter',
+  'frost_stomp',
+  'blizzard',
+  'bone_rise',
+  'glacial_wrath',
 ] as const;
 export type MonsterFx = (typeof MONSTER_FX)[number];
 

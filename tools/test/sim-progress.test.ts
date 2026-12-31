@@ -15,6 +15,7 @@ import {
   median,
   REGION4_MIN_HOURS,
   REGION5_MIN_HOURS,
+  REGION6_MIN_HOURS,
   runProgress,
   unlockedMaps,
   type ProgressResult,
@@ -327,5 +328,73 @@ describe('sim progression mode', () => {
     });
     expect(mid.some((r) => r.metric === 'Lv 45 -> 60')).toBe(true);
     expect(mid.some((r) => r.metric === 'Lv 60 -> 75')).toBe(false);
+  });
+  it('adds the region 6 rows (M25) for runs of REGION6_MIN_HOURS and the king row', () => {
+    const h = 3600;
+    const run = (lv75: number, lv90: number, entry: number, leg: number): ProgressResult => ({
+      seed: 0,
+      hours: REGION6_MIN_HOURS,
+      levelAtSec: { 1: 0, 15: h, 30: 5 * h, 45: 13 * h, 60: 27 * h, 75: lv75, 90: lv90 },
+      endLevels: [90, 90, 90],
+      endClasses: [],
+      endGear: [],
+      promotedAtSec: [],
+      maps: [],
+      kills: 0,
+      deaths: 0,
+      wipes: 0,
+      deathsByMember: [],
+      dives: 0,
+      intercepts: 0,
+      peels: 0,
+      inRange: {},
+      entryParty: {},
+      byMap: {},
+      regions: {
+        redsand: { entrySec: 5 * h, firstLegendarySec: 8 * h, firstCardSec: 7 * h },
+        fogharbor: { entrySec: 13 * h, firstLegendarySec: 16 * h, firstCardSec: 15 * h },
+        skylibrary: { entrySec: 27 * h, firstLegendarySec: 30 * h, firstCardSec: 29 * h },
+        frostfang: { entrySec: entry, firstLegendarySec: leg, firstCardSec: entry + 2 * h },
+      },
+      levelParty: {},
+      loot: {
+        byRarity: {},
+        items: 0,
+        cards: 0,
+        runes: 0,
+        materials: 0,
+        legendaries: [],
+        cardIds: {},
+        firstLegendarySec: h,
+        firstCardSec: h,
+      },
+      endPity: 0,
+    });
+    const rows = gdd14Rows({
+      progress: [run(47 * h, 74 * h, 47 * h, 50 * h), run(46 * h, 73 * h, 46 * h, 50 * h)],
+      wheatKillsPerHour: [800],
+      mochi: {},
+      entryDeaths: {},
+      king: [
+        { seed: 0, killed: true, seconds: 80, deaths: 0, wiped: false },
+        { seed: 1, killed: true, seconds: 110, deaths: 1, wiped: false },
+        { seed: 2, killed: false, seconds: 180, deaths: 3, wiped: true },
+      ],
+    });
+    const by = Object.fromEntries(rows.map((r) => [r.metric, r]));
+    expect(by['Lv 75 -> 90']).toMatchObject({ median: 27, ok: true });
+    expect(by['frostfang first legendary']).toMatchObject({ median: 3.5, ok: true });
+    expect(by['frostfang first soul card']).toMatchObject({ median: 2, ok: true });
+    expect(by['hrimthurs_king Lv90 drops']).toMatchObject({ median: 110, ok: true });
+    expect(by['Lv 60 -> 75']).toBeDefined();
+    // region 5 length runs leave the region 6 rows out
+    const mid = gdd14Rows({
+      progress: [{ ...run(47 * h, 74 * h, 47 * h, 50 * h), hours: REGION5_MIN_HOURS }],
+      wheatKillsPerHour: [800],
+      mochi: {},
+      entryDeaths: {},
+    });
+    expect(mid.some((r) => r.metric === 'Lv 60 -> 75')).toBe(true);
+    expect(mid.some((r) => r.metric === 'Lv 75 -> 90')).toBe(false);
   });
 });

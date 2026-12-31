@@ -65,6 +65,13 @@ export interface ScriptEvent {
   count?: number;
   /** summon / ability: how long it lasts (ability: 0 when instant). */
   durationMs?: number;
+  /**
+   * M25 ability (whole-party status cue with explicit stacks, e.g. frost_stomp): the status
+   * and the most stacks a living member now holds; for freeze, the freeze count when the
+   * stomp froze the party (durationMs is then the freeze time).
+   */
+  status?: string;
+  stacks?: number;
   /** ability: the trigger's display fx (monsters.json `fx`). */
   fx?: MonsterFx;
   /**

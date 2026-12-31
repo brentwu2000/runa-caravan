@@ -134,13 +134,15 @@ describe('art-map (CC0 sprites)', () => {
     for (const m of monsters)
       if ((m.tier ?? 'normal') === 'normal')
         expect(figureH(`monster/${m.id}`), m.id).toBeLessThan(mvpMin);
-    // the sand whale (GDD: larger than the other MVPs) and the abyssal angler (M21, the largest
-    // MVP) are grown to the 45 px cap, taller than every other figure
-    const grown = ['sand_whale_saha', 'abyssal_angler'];
+    // the sand whale (GDD: larger than the other MVPs), the abyssal angler (M21, the largest
+    // MVP) and the frost giant king (M25, a giant) are grown to the 45 px cap, taller than every
+    // other figure
+    const grown = ['sand_whale_saha', 'abyssal_angler', 'hrimthurs_king'];
     const whale = figureH('monster/sand_whale_saha');
     const angler = figureH('monster/abyssal_angler');
     expect(angler).toBe(45);
     expect(angler).toBeGreaterThanOrEqual(whale);
+    expect(figureH('monster/hrimthurs_king')).toBe(45);
     for (const m of monsters)
       if (!grown.includes(m.id))
         expect(figureH(`monster/${m.id}`), m.id).toBeLessThan(Math.min(whale, angler));

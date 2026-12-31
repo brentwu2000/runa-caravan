@@ -550,9 +550,31 @@ tierMult = {
 
 區域 5 一般怪掉落表 `skylibrary_normal`（魂卡 0.04%，其餘同 `fogharbor_normal`）。
 
+**區域 6 霜牙雪嶺（Lv 75–90，M25，`releaseGate: post_demo`）**
+
+| id | 名稱 | Lv | tier | 種族 | 元素 | shape | 外型方向 / 能力 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| shaved_ice_sprite | 剉冰精 | 76 | normal | spirit | ice | blob | 淋紅糖漿的剉冰；遠程，命中 15% 冰凍 1 層 |
+| snowball_marmot | 雪球土撥鼠 | 77 | normal | beast | ice | quad | 滾成雪球的土撥鼠；迴避 +20 |
+| icicle_bat | 冰柱蝙蝠 | 78 | normal | beast | wind | flyer | 倒掛的冰柱蝙蝠；衝鋒後排施法者 |
+| frost_tangyuan | 霜湯圓 | 79 | normal | plant | ice | blob | 凍成冰球的湯圓；死亡時周圍（半徑 1.5）冰凍 1 層 |
+| glacier_crab | 冰川寒蟹 | 80 | normal | beast | water | quad | 背殼結厚冰；防禦 +40% |
+| rift_wolf_pup | 裂谷狼崽 | 81 | normal | beast | ice | quad | 灰狼崽；衝鋒後排施法者 |
+| yeti_cub | 雪怪幼崽 | 83 | normal | beast | ice | biped | 抱著冰塊的雪怪小孩；生命 +30% |
+| hoarfrost_shroom | 霜花菇 | 84 | normal | plant | poison | plant | 傘蓋結霜的紫菇；死亡時周圍（半徑 1.5）中毒 2 層 |
+| bone_windchime | 骨風鈴 | 86 | normal | undead | wind | object | 巨人指骨串成的風鈴；遠程，命中 15% 詛咒 |
+| rimebone_thrall | 霜骨傀儡 | 87 | normal | undead | ice | biped | 結霜的骨傀儡；被擊中 20% 結冰，3 秒防禦 +50%（冷卻 6 秒）；霜巨人王召喚的僕從 |
+| frostfang_lynx | 霜牙山貓 | 88 | normal | beast | ice | quad | 長冰牙的山貓；命中 15% 標記 4 秒（受到傷害 +10%）；衝鋒最虛弱的隊員 |
+| icespring_shaman | 冰泉巫祝 | 82 | elite | spirit | water | biped | 每 8 秒灑冰泉水，替周圍怪物回復 6% 最大生命 |
+| yeti_brute | 雪怪蠻兵 | 87 | elite | beast | ice | biped | 每 12 秒捶地，周圍（半徑 2）束縛 1 秒；衝鋒最虛弱的隊員 |
+| ossuary_warden | 骨塚守衛 | 89 | boss | undead | ice | biped | 防禦 +30%；每 12 秒雪崩（冰 ×1.0，半徑 3） |
+| hrimthurs_king | 赫列姆．霜巨人王 | 90 | mvp | humanoid | ice | biped | 生命 ×2.4；每 8 秒霜踏，全隊累積 1 層冰霜（30 秒內不消，第 3 層凍結 1 秒，演出顯示 1 / 3、2 / 3、冰封）；每 18 秒暴風雪（冰 ×1.2 全隊）；66% 血量喚起 2 具霜骨傀儡（40 秒）並發動冰河之怒（全隊冰封 5 秒）；33% 血量再一次冰河之怒 |
+
+區域 6 一般怪掉落表 `frostfang_normal`（魂卡 0.04%，其餘同 `skylibrary_normal`）。衝鋒（M23）：冰柱蝙蝠 caster、裂谷狼崽 caster、霜牙山貓 lowest_hp（chance 0.45 / 0.45 / 0.5）、雪怪蠻兵 lowest_hp（0.5），冷卻 8 秒、triggerRange 7；damageMul 8（狼崽 9，高於區域 4–5 的 5，讓沒有前排的隊伍後排每小時死 1–5 次）；霜巨人王召喚的霜骨傀儡不衝鋒。
+
 ### 6.4 完整版 MVP 清單（先建資料空殼）
 
-`sand_whale_saha` 沙鯨．薩哈（M19 已實裝，見 6.3）、`abyssal_angler` 深海鮟鱇（M21 已實裝，見 6.3）、`nameless_codex` 禁書．無名典（M22 已實裝，見 6.3）、`skoll_sunchaser` 斯庫爾、`hrimthurs_king` 赫列姆．霜巨人王、`ash_bishop` 灰燼主教、`tiger_granny` 虎姑婆、`nian_beast` 年獸、`hel_queen` 赫爾．冥界女王、`nidr_shadow` 尼德之影。
+`sand_whale_saha` 沙鯨．薩哈（M19 已實裝，見 6.3）、`abyssal_angler` 深海鮟鱇（M21 已實裝，見 6.3）、`nameless_codex` 禁書．無名典（M22 已實裝，見 6.3）、`hrimthurs_king` 赫列姆．霜巨人王（M25 已實裝，Lv 85 → 90，見 6.3）、`skoll_sunchaser` 斯庫爾、`ash_bishop` 灰燼主教、`tiger_granny` 虎姑婆、`nian_beast` 年獸、`hel_queen` 赫爾．冥界女王、`nidr_shadow` 尼德之影。
 
 ### 6.5 MVP（世界 Boss）規則
 
@@ -593,7 +615,7 @@ type MapDef = {
 | 3 | redsand | 赤砂荒原 | 駝鈴綠洲 | 30–45 | 風蝕石柱、沙海沉船墳場、沙鯨巢穴 [M19，試玩版關閉] |
 | 4 | fogharbor | 霧港群島 | 燈塔港 | 45–60 | 珊瑚淺灘、海盜船骸、沉沒神殿 [M21，試玩版關閉] |
 | 5 | skylibrary | 浮空書庫 | 羽筆城 | 60–75 | 漂浮書架迴廊、墨水池、禁書層 [M22，試玩版關閉] |
-| 6 | frostfang | 霜牙雪嶺 | 冰泉驛站 | 75–85 | 冰川裂谷、雪怪洞窟、巨人遺骨 |
+| 6 | frostfang | 霜牙雪嶺 | 冰泉驛站 | 75–90 | 冰川裂谷、雪怪洞窟、巨人遺骨 [M25，試玩版關閉；原表 75–85，M25 改成 15 級一區] |
 | 7 | ashabbey | 灰燼修道院 | 守夜人營地 | 85–95 | 燒毀聖堂、地下墓穴、鐘樓殘骸 |
 | 8 | mistisle | 霧嶼 | 燈籠街 | 95–100 | 台灣民俗：廟埕夜市、竹林古道、魔神仔谷 |
 | ∞ | rootrift | 根之裂隙 | 旅團營地 | 100+ | 隨機層數，每 10 層一隻守門 MVP |
@@ -618,12 +640,17 @@ type MapDef = {
 | skylibrary_1 | 漂浮書架迴廊 | 60–65 | 6 | 0.12 | 150 | — | — |
 | skylibrary_2 | 墨水池 | 65–70 | 6 | 0.14 | 180 | — | — |
 | skylibrary_vault | 禁書層 | 70–75 | 6 | 0.16 | 200 | bookshelf_colossus | nameless_codex |
+| frostfang_1 | 冰川裂谷 | 75–80 | 6 | 0.15 | 150 | — | — |
+| frostfang_2 | 雪怪洞窟 | 80–85 | 6 | 0.15 | 180 | — | — |
+| frostfang_ossuary | 巨人遺骨 | 85–90 | 6 | 0.16 | 200 | ossuary_warden | hrimthurs_king |
 
 區域 3（M19）接在 mossgrove_hollow 之後（unlockAfter 鏈 + 等級下限）。試玩版（`online.content.demo: true`）的 redsand 區域有 `releaseGate: post_demo`：地圖不會解鎖、換圖回 409 `MAP_GATED`、沙鯨不排程也不能挑戰。
 
 區域 4（M21）接在 redsand_nest 之後，fogharbor 區域同樣帶 `releaseGate: post_demo`（試玩版不解鎖、換圖 409 `MAP_GATED`、鮟鱇不排程也不能挑戰）。
 
 區域 5（M22）接在 fogharbor_temple 之後，skylibrary 區域同樣帶 `releaseGate: post_demo`（試玩版不解鎖、換圖 409 `MAP_GATED`、無名典不排程也不能挑戰）。
+
+區域 6（M25）接在 skylibrary_vault 之後，frostfang 區域同樣帶 `releaseGate: post_demo`（試玩版不解鎖、換圖 409 `MAP_GATED`、霜巨人王不排程也不能挑戰）。frostfang_1 / 2 的 eliteRate 是 0.15（不是 0.12 / 0.14）：沒有 Boss 的第一張圖用 0.12 時每分鐘經驗低於禁書層，sim 會留在區域 5。
 
 ---
 
@@ -727,12 +754,17 @@ tier：每條詞綴 8 階，minIlvl 1 / 10 / 20 / 30 / 40 / 50 / 60 / 70（30、
 | annotated_ring | 批註戒 | ring | 施放技能時 20% 機率 5 秒內傷害 +15%（冷卻 6 秒） | skylibrary 全區（M22） |
 | bookmark_longbow | 書籤長弓 | weapon(bow) | 命中時 20% 機率標記目標 4 秒（受到傷害 +15%，冷卻 3 秒） | bookshelf_colossus（M22） |
 | unwritten_tome | 無字之書 | weapon(staff) | 每 10 秒魔法攻擊 +6%，最多 5 層（15 秒沒續寫就消失） | nameless_codex（M22） |
+| icespring_pendant | 冰泉墜飾 | amulet | 被擊中時 15% 機率結出冰殼，護盾最大生命 10%、4 秒（冷卻 8 秒） | frostfang 全區（M25） |
+| giantbone_greatsword | 巨骨大劍 | weapon(sword) | 命中時 20% 機率震落冰錐，周圍（半徑 1.5）冰屬性 ×0.6（冷卻 3 秒） | ossuary_warden（M25） |
+| frostking_hornbow | 霜王角弓 | weapon(bow) | 每第 4 次命中多射一支冰箭，冰屬性 ×1.0 | hrimthurs_king（M25） |
 
 M19 底材：武器 sword / staff / bow 每 5 級一階延伸到 35 / 40 / 45；盾、珠、箭袋與防具每 12 級一階延伸到 36；項鍊、戒指每 15 級一階延伸到 30 / 45。ilvl 45 底材只會從 Lv 45 的 sand_whale_saha 掉落。
 
 M21 底材：武器每 5 級延伸到 50 / 55 / 60，盾、珠、箭袋與防具延伸到 48 / 60，項鍊、戒指延伸到 60；ilvl 60 底材只會從 Lv 60 的 abyssal_angler 掉落。
 
 M22 底材：武器每 5 級延伸到 65 / 70 / 75，盾、珠、箭袋與防具延伸到 72，項鍊、戒指延伸到 75；ilvl 75 底材只會從 Lv 75 的 nameless_codex 掉落。
+
+M25 底材：武器每 5 級延伸到 80 / 85 / 90，盾、珠、箭袋與防具延伸到 84，項鍊、戒指延伸到 90；ilvl 90 底材只會從 Lv 90 的 hrimthurs_king 掉落。詞綴補 minIlvl 80 / 90 兩階（每階增幅為上一階的 0.65 倍，整數詞綴至少 +1）。
 
 ### 9.5 精煉 [MVP 做到 +10]
 
@@ -745,7 +777,7 @@ M22 底材：武器每 5 級延伸到 65 / 70 / 75，盾、珠、箭袋與防具
 - 每 +1：武器 atk/matk +4%，防具 def +3%（`refineBonus`）。
 - 失敗：+5–+9 維持原等級，消耗材料；+10 起失敗降 1 級。使用「守護石」不降級。
 - 鍛冶屋（營地建築）每級成功率 +1%，最多 +5%。
-- 花費：材料 `refine_ore` × (目標等級)，金幣 `200 * 目標等級^2 * (ilvl/10 + 1) * ilvl 倍率`；ilvl 倍率取 `loot.refine.goldByIlvl` 中 minIlvl ≤ ilvl 的最高一段（M19：ilvl 31 起 ×1.5，ilvl 30 以下 ×1，區域 1–2 不變；M21：ilvl 46 起 ×2，區域 3 不變；M22：ilvl 61 起 ×2.5，區域 4 不變）。
+- 花費：材料 `refine_ore` × (目標等級)，金幣 `200 * 目標等級^2 * (ilvl/10 + 1) * ilvl 倍率`；ilvl 倍率取 `loot.refine.goldByIlvl` 中 minIlvl ≤ ilvl 的最高一段（M19：ilvl 31 起 ×1.5，ilvl 30 以下 ×1，區域 1–2 不變；M21：ilvl 46 起 ×2，區域 3 不變；M22：ilvl 61 起 ×2.5，區域 4 不變；M25：ilvl 76 起 ×3，區域 5 不變）。
 - +7 以上的裝備變成帳號綁定。
 
 ### 9.6 其他強化
@@ -958,5 +990,8 @@ MVP / 公會 Boss 戰的腳本另有 `ability`（M19）：怪物觸發效果帶�
 | Lv 60 → 75（M22，`--hours` ≥ 52） | 17–25 小時 |
 | 區域 5 進區後第一件傳說 / 第一張魂卡 | 2–6 / 1–4 小時 |
 | nameless_codex 擊殺時間（Lv 75 隊伍、進度跑的掉落裝） | 60–120 秒 |
+| Lv 75 → 90（M25，`--hours` ≥ 76） | 22–32 小時 |
+| 區域 6 進區後第一件傳說 / 第一張魂卡 | 2–6 / 1–4 小時 |
+| hrimthurs_king 擊殺時間（Lv 90 隊伍、進度跑的掉落裝） | 60–120 秒 |
 
 sim 跑 20 個不同種子取中位數。未達標就調資料，不要改公式結構；真的需要改公式，記到 DECISIONS.md。

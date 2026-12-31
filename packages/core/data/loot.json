@@ -76,7 +76,8 @@
     "goldByIlvl": [
       { "minIlvl": 31, "mult": 1.5 },
       { "minIlvl": 46, "mult": 2 },
-      { "minIlvl": 61, "mult": 2.5 }
+      { "minIlvl": 61, "mult": 2.5 },
+      { "minIlvl": 76, "mult": 3 }
     ],
     "accountBoundFrom": 7
   },

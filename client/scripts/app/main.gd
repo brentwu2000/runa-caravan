@@ -18,6 +18,7 @@ extends Control
 ## tree, a settle with the promoted party, the hero gallery),
 ## --acceptance=m21 (M21Acceptance: region 4 maps, a settle on fogharbor_1, the angler),
 ## --acceptance=m22 (M22Acceptance: region 5 maps, a settle on skylibrary_1, the codex),
+## --acceptance=m25 (M25Acceptance: region 6 maps, a settle on frostfang_1, the king),
 ## --acceptance=m23 (M23Acceptance: a settle on skylibrary_1 with hit / charge cues played
 ## on the strip: no box overlaps, whole texels, engagement, a charger past the front row),
 ## --session=<name> (own login file, see session.gd), --open-audio (opens the audio
@@ -256,6 +257,11 @@ func _ready() -> void:
 		drv22.name = "M22Acceptance"
 		add_child(drv22)
 		drv22.begin(self)
+	elif _acceptance == "m25":
+		var drv25: M25Acceptance = M25Acceptance.new()
+		drv25.name = "M25Acceptance"
+		add_child(drv25)
+		drv25.begin(self)
 	elif _acceptance == "m23":
 		var drv23: M23Acceptance = M23Acceptance.new()
 		drv23.name = "M23Acceptance"

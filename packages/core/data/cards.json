@@ -1278,6 +1278,235 @@
     ]
   },
   {
+    "id": "shaved_ice_sprite_card",
+    "monsterId": "shaved_ice_sprite",
+    "name": "剉冰精卡",
+    "name_en": "Shaved Ice Sprite Card",
+    "slot": "armor",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "res_ice",
+        "op": "add",
+        "value": 0.2
+      },
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "add",
+        "value": 170
+      }
+    ]
+  },
+  {
+    "id": "snowball_marmot_card",
+    "monsterId": "snowball_marmot",
+    "name": "雪球土撥鼠卡",
+    "name_en": "Snowball Marmot Card",
+    "slot": "boots",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "flee",
+        "op": "add",
+        "value": 14
+      }
+    ]
+  },
+  {
+    "id": "icicle_bat_card",
+    "monsterId": "icicle_bat",
+    "name": "冰柱蝙蝠卡",
+    "name_en": "Icicle Bat Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "dmg_ice",
+        "op": "add",
+        "value": 0.2
+      }
+    ]
+  },
+  {
+    "id": "frost_tangyuan_card",
+    "monsterId": "frost_tangyuan",
+    "name": "霜湯圓卡",
+    "name_en": "Frost Tangyuan Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "res_ice",
+        "op": "add",
+        "value": 0.25
+      }
+    ]
+  },
+  {
+    "id": "glacier_crab_card",
+    "monsterId": "glacier_crab",
+    "name": "冰川寒蟹卡",
+    "name_en": "Glacier Crab Card",
+    "slot": "offhand",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.1
+      },
+      {
+        "kind": "stat",
+        "stat": "mdef",
+        "op": "mul",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "rift_wolf_pup_card",
+    "monsterId": "rift_wolf_pup",
+    "name": "裂谷狼崽卡",
+    "name_en": "Rift Wolf Pup Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "race": "beast"
+        },
+        "value": 0.25
+      }
+    ]
+  },
+  {
+    "id": "yeti_cub_card",
+    "monsterId": "yeti_cub",
+    "name": "雪怪幼崽卡",
+    "name_en": "Yeti Cub Card",
+    "slot": "head",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "vit",
+        "op": "add",
+        "value": 4
+      }
+    ]
+  },
+  {
+    "id": "hoarfrost_shroom_card",
+    "monsterId": "hoarfrost_shroom",
+    "name": "霜花菇卡",
+    "name_en": "Hoarfrost Shroom Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "critChance",
+        "op": "add",
+        "value": 0.03
+      }
+    ]
+  },
+  {
+    "id": "bone_windchime_card",
+    "monsterId": "bone_windchime",
+    "name": "骨風鈴卡",
+    "name_en": "Bone Windchime Card",
+    "slot": "gloves",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "hit",
+        "op": "add",
+        "value": 20
+      }
+    ]
+  },
+  {
+    "id": "rimebone_thrall_card",
+    "monsterId": "rimebone_thrall",
+    "name": "霜骨傀儡卡",
+    "name_en": "Rimebone Thrall Card",
+    "slot": "head",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "mdef",
+        "op": "mul",
+        "value": 0.1
+      }
+    ]
+  },
+  {
+    "id": "frostfang_lynx_card",
+    "monsterId": "frostfang_lynx",
+    "name": "霜牙山貓卡",
+    "name_en": "Frostfang Lynx Card",
+    "slot": "weapon",
+    "effects": [
+      {
+        "kind": "damageVs",
+        "filter": {
+          "status": "freeze"
+        },
+        "value": 0.3
+      }
+    ]
+  },
+  {
+    "id": "icespring_shaman_card",
+    "monsterId": "icespring_shaman",
+    "name": "冰泉巫祝卡",
+    "name_en": "Icespring Shaman Card",
+    "slot": "accessory",
+    "effects": [
+      {
+        "kind": "economy",
+        "stat": "goldFind",
+        "value": 0.08
+      }
+    ]
+  },
+  {
+    "id": "yeti_brute_card",
+    "monsterId": "yeti_brute",
+    "name": "雪怪蠻兵卡",
+    "name_en": "Yeti Brute Card",
+    "slot": "gloves",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "atk",
+        "op": "mul",
+        "value": 0.06
+      }
+    ]
+  },
+  {
+    "id": "ossuary_warden_card",
+    "monsterId": "ossuary_warden",
+    "name": "骨塚守衛卡",
+    "name_en": "Ossuary Warden Card",
+    "slot": "any",
+    "effects": [
+      {
+        "kind": "stat",
+        "stat": "maxHp",
+        "op": "mul",
+        "value": 0.08
+      },
+      {
+        "kind": "stat",
+        "stat": "def",
+        "op": "mul",
+        "value": 0.08
+      }
+    ]
+  },
+  {
     "id": "skoll_sunchaser_card",
     "monsterId": "skoll_sunchaser",
     "name": "斯庫爾魂卡",

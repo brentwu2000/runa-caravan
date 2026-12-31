@@ -160,6 +160,36 @@
     "atk": 203
   },
   {
+    "id": "sword_80",
+    "name": "冰川劍",
+    "name_en": "Glacier Sword",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 80,
+    "classIds": ["blade_guard"],
+    "atk": 216
+  },
+  {
+    "id": "sword_85",
+    "name": "霜牙劍",
+    "name_en": "Frostfang Sword",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 85,
+    "classIds": ["blade_guard"],
+    "atk": 229
+  },
+  {
+    "id": "sword_90",
+    "name": "巨人遺劍",
+    "name_en": "Giant's Relic Blade",
+    "slot": "weapon",
+    "weaponType": "sword",
+    "minIlvl": 90,
+    "classIds": ["blade_guard"],
+    "atk": 242
+  },
+  {
     "id": "staff_1",
     "name": "樹枝杖",
     "name_en": "Twig Staff",
@@ -336,6 +366,39 @@
     "atk": 62
   },
   {
+    "id": "staff_80",
+    "name": "冰泉杖",
+    "name_en": "Icespring Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 80,
+    "classIds": ["arcanist"],
+    "matk": 216,
+    "atk": 66
+  },
+  {
+    "id": "staff_85",
+    "name": "雪晶杖",
+    "name_en": "Snowcrystal Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 85,
+    "classIds": ["arcanist"],
+    "matk": 229,
+    "atk": 70
+  },
+  {
+    "id": "staff_90",
+    "name": "霜冠杖",
+    "name_en": "Frostcrown Staff",
+    "slot": "weapon",
+    "weaponType": "staff",
+    "minIlvl": 90,
+    "classIds": ["arcanist"],
+    "matk": 242,
+    "atk": 74
+  },
+  {
     "id": "bow_1",
     "name": "竹弓",
     "name_en": "Bamboo Bow",
@@ -496,6 +559,36 @@
     "atk": 203
   },
   {
+    "id": "bow_80",
+    "name": "冰柱弓",
+    "name_en": "Icicle Bow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 80,
+    "classIds": ["ranger"],
+    "atk": 216
+  },
+  {
+    "id": "bow_85",
+    "name": "雪嶺長弓",
+    "name_en": "Snowridge Longbow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 85,
+    "classIds": ["ranger"],
+    "atk": 229
+  },
+  {
+    "id": "bow_90",
+    "name": "巨角弓",
+    "name_en": "Great Horn Bow",
+    "slot": "weapon",
+    "weaponType": "bow",
+    "minIlvl": 90,
+    "classIds": ["ranger"],
+    "atk": 242
+  },
+  {
     "id": "shield_1",
     "name": "木盾",
     "name_en": "Wooden Shield",
@@ -573,6 +666,17 @@
     "mdef": 23
   },
   {
+    "id": "shield_84",
+    "name": "冰川盾",
+    "name_en": "Glacier Shield",
+    "slot": "offhand",
+    "weaponType": "shield",
+    "minIlvl": 84,
+    "classIds": ["blade_guard"],
+    "def": 87,
+    "mdef": 27
+  },
+  {
     "id": "orb_1",
     "name": "玻璃珠",
     "name_en": "Glass Orb",
@@ -641,6 +745,16 @@
     "minIlvl": 72,
     "classIds": ["arcanist"],
     "matk": 75
+  },
+  {
+    "id": "orb_84",
+    "name": "雪晶珠",
+    "name_en": "Snow Crystal Orb",
+    "slot": "offhand",
+    "weaponType": "orb",
+    "minIlvl": 84,
+    "classIds": ["arcanist"],
+    "matk": 87
   },
   {
     "id": "quiver_1",
@@ -713,6 +827,16 @@
     "atk": 75
   },
   {
+    "id": "quiver_84",
+    "name": "狼皮箭袋",
+    "name_en": "Wolfhide Quiver",
+    "slot": "offhand",
+    "weaponType": "quiver",
+    "minIlvl": 84,
+    "classIds": ["ranger"],
+    "atk": 87
+  },
+  {
     "id": "head_1",
     "name": "布帽",
     "name_en": "Cloth Cap",
@@ -774,6 +898,15 @@
     "minIlvl": 72,
     "def": 44.2,
     "mdef": 22.1
+  },
+  {
+    "id": "head_84",
+    "name": "毛皮兜帽",
+    "name_en": "Fur Hood",
+    "slot": "head",
+    "minIlvl": 84,
+    "def": 51.4,
+    "mdef": 25.7
   },
   {
     "id": "body_1",
@@ -839,6 +972,15 @@
     "mdef": 44.2
   },
   {
+    "id": "body_84",
+    "name": "雪怪皮甲",
+    "name_en": "Yeti-hide Armor",
+    "slot": "body",
+    "minIlvl": 84,
+    "def": 102.8,
+    "mdef": 51.4
+  },
+  {
     "id": "gloves_1",
     "name": "布手套",
     "name_en": "Cloth Gloves",
@@ -900,6 +1042,15 @@
     "minIlvl": 72,
     "def": 31.2,
     "mdef": 15.8
+  },
+  {
+    "id": "gloves_84",
+    "name": "冰爪手套",
+    "name_en": "Iceclaw Gloves",
+    "slot": "gloves",
+    "minIlvl": 84,
+    "def": 36.3,
+    "mdef": 18.4
   },
   {
     "id": "boots_1",
@@ -965,6 +1116,15 @@
     "mdef": 17.8
   },
   {
+    "id": "boots_84",
+    "name": "雪鞋",
+    "name_en": "Snowshoes",
+    "slot": "boots",
+    "minIlvl": 84,
+    "def": 40.8,
+    "mdef": 20.7
+  },
+  {
     "id": "belt_1",
     "name": "麻繩腰帶",
     "name_en": "Rope Belt",
@@ -1026,6 +1186,15 @@
     "minIlvl": 72,
     "def": 26.4,
     "mdef": 13.4
+  },
+  {
+    "id": "belt_84",
+    "name": "獸骨腰帶",
+    "name_en": "Beastbone Belt",
+    "slot": "belt",
+    "minIlvl": 84,
+    "def": 30.7,
+    "mdef": 15.6
   },
   {
     "id": "amulet_1",
@@ -1118,6 +1287,21 @@
     ]
   },
   {
+    "id": "amulet_90",
+    "name": "冰泉項鍊",
+    "name_en": "Icespring Necklace",
+    "slot": "amulet",
+    "minIlvl": 90,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "maxMp",
+        "op": "add",
+        "value": 54
+      }
+    ]
+  },
+  {
     "id": "ring_1",
     "name": "銅戒",
     "name_en": "Copper Ring",
@@ -1204,6 +1388,21 @@
         "stat": "hit",
         "op": "add",
         "value": 22
+      }
+    ]
+  },
+  {
+    "id": "ring_90",
+    "name": "霜晶戒",
+    "name_en": "Frost Crystal Ring",
+    "slot": "ring",
+    "minIlvl": 90,
+    "implicit": [
+      {
+        "kind": "stat",
+        "stat": "hit",
+        "op": "add",
+        "value": 26
       }
     ]
   }
